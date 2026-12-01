@@ -44,13 +44,17 @@ export class SpinController {
     percentage: number;
   }> | null = null;
   private static cacheExpiry = 0;
+  private static cachedCooldowns: Record<number, number> | null = null;
+  private static cooldownCacheExpiry = 0;
 
   /**
-   * Invalidates in-memory rewards cache so admin changes take effect in real-time.
+   * Invalidates in-memory rewards & cooldown caches so admin changes take effect in real-time.
    */
   public static invalidateRewardsCache(): void {
     SpinController.cachedRewards = null;
     SpinController.cacheExpiry = 0;
+    SpinController.cachedCooldowns = null;
+    SpinController.cooldownCacheExpiry = 0;
   }
 
   /**
@@ -62,18 +66,28 @@ export class SpinController {
   }
 
   /**
-   * Helper to fetch dynamic cooldown in ms from DB system settings
+   * Helper to fetch dynamic cooldown in ms from cache or DB system settings
    */
   public static async getMilestoneCooldownMs(milestone: number): Promise<number> {
+    const now = Date.now();
+    if (SpinController.cachedCooldowns && SpinController.cooldownCacheExpiry > now) {
+      return SpinController.cachedCooldowns[milestone] || MILESTONE_COOLDOWNS[milestone] || 2 * 3600 * 1000;
+    }
+
     try {
       const setting = await prisma.systemSetting.findUnique({
         where: { key: 'spin_cooldowns_hours' },
       });
       if (setting) {
         const parsed = JSON.parse(setting.value);
-        if (milestone === 1 && typeof parsed.milestone1Hours === 'number') return parsed.milestone1Hours * 3600 * 1000;
-        if (milestone === 2 && typeof parsed.milestone2Hours === 'number') return parsed.milestone2Hours * 3600 * 1000;
-        if (milestone === 3 && typeof parsed.milestone3Hours === 'number') return parsed.milestone3Hours * 3600 * 1000;
+        const map: Record<number, number> = {
+          1: typeof parsed.milestone1Hours === 'number' ? parsed.milestone1Hours * 3600 * 1000 : MILESTONE_COOLDOWNS[1],
+          2: typeof parsed.milestone2Hours === 'number' ? parsed.milestone2Hours * 3600 * 1000 : MILESTONE_COOLDOWNS[2],
+          3: typeof parsed.milestone3Hours === 'number' ? parsed.milestone3Hours * 3600 * 1000 : MILESTONE_COOLDOWNS[3],
+        };
+        SpinController.cachedCooldowns = map;
+        SpinController.cooldownCacheExpiry = now + 30 * 1000; // 30s cache
+        return map[milestone] || 2 * 3600 * 1000;
       }
     } catch {}
     return MILESTONE_COOLDOWNS[milestone] || 2 * 3600 * 1000;

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import confetti from 'canvas-confetti';
 import { X, Sparkles, Trophy, CheckCircle2, Clock, AlertCircle } from 'lucide-react';
@@ -7,6 +7,9 @@ import { SPIN_REWARDS, SpinRewardConfig } from '../config/gameConfig';
 import { sound } from '../utils/sound';
 import { SpinClaimResultDto } from '../services/types';
 import { adManager } from '../services/adManager';
+
+const SPIN_CRUISE_DEG_PER_SEC = 1080; // Crisp 3 rotations/sec instant spin
+const MIN_FREE_SPIN_MS = 350; // Brief minimum spin even on ultra-fast network responses
 
 export const SpinWheelModal: React.FC = () => {
   const { 
@@ -19,7 +22,6 @@ export const SpinWheelModal: React.FC = () => {
   } = useGame();
 
   const [isSpinning, setIsSpinning] = useState(false);
-  const [rotationAngle, setRotationAngle] = useState(0);
   const [wonReward, setWonReward] = useState<SpinRewardConfig | null>(null);
   const [wonClaimData, setWonClaimData] = useState<SpinClaimResultDto | null>(null);
   const [showRewardModal, setShowRewardModal] = useState(false);
@@ -34,7 +36,39 @@ export const SpinWheelModal: React.FC = () => {
   const numSectors = SPIN_REWARDS.length;
   const sectorAngle = 360 / numSectors;
 
+  const wheelRef = useRef<HTMLDivElement | null>(null);
   const currentRotationRef = useRef(0);
+  const rafIdRef = useRef<number | null>(null);
+  const lastSectorRef = useRef(-1);
+  const lastTickSoundRef = useRef(0);
+
+  const stopWheelAnimation = useCallback(() => {
+    if (rafIdRef.current !== null) {
+      cancelAnimationFrame(rafIdRef.current);
+      rafIdRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => stopWheelAnimation();
+  }, [stopWheelAnimation]);
+
+  const applyWheelRotation = useCallback((angle: number) => {
+    currentRotationRef.current = angle;
+    if (wheelRef.current) {
+      wheelRef.current.style.transform = `rotate3d(0, 0, 1, ${angle}deg)`;
+    }
+
+    const sectorIdx = Math.floor(angle / sectorAngle);
+    if (sectorIdx !== lastSectorRef.current) {
+      lastSectorRef.current = sectorIdx;
+      const now = performance.now();
+      if (now - lastTickSoundRef.current >= 55) {
+        lastTickSoundRef.current = now;
+        sound.playWheelTick();
+      }
+    }
+  }, [sectorAngle]);
 
   const formatCountdown = (ms: number) => {
     const totalSec = Math.max(0, Math.ceil(ms / 1000));
@@ -53,63 +87,119 @@ export const SpinWheelModal: React.FC = () => {
       return;
     }
 
+    stopWheelAnimation();
     sound.playTap();
     setIsSpinning(true);
     setWonReward(null);
     setWonClaimData(null);
 
-    // 1. Immediately request the backend to determine winning reward and credit balance
+    const spinStartPerf = performance.now();
+    let lastFramePerf = spinStartPerf;
+    let cancelled = false;
+
+    // Deceleration phase target state (populated as soon as backend responds)
+    let landingState: {
+      startTime: number;
+      startAngle: number;
+      remainingAngle: number;
+      durationMs: number;
+      reward: SpinRewardConfig;
+      claimData: SpinClaimResultDto;
+    } | null = null;
+
+    // 1. Start wheel animation IMMEDIATELY at 0ms (never wait for API round-trip!)
+    const step = (now: number) => {
+      if (cancelled) return;
+      const dtSec = Math.min(0.05, Math.max(0, (now - lastFramePerf) / 1000));
+      lastFramePerf = now;
+
+      if (!landingState) {
+        // Phase 1: Quick ramp-up (150ms) into smooth cruising rotation while waiting for API
+        const elapsed = now - spinStartPerf;
+        const speedFactor = Math.min(1, elapsed / 150);
+        const easedRamp = speedFactor * (2 - speedFactor);
+        const nextAngle = currentRotationRef.current + SPIN_CRUISE_DEG_PER_SEC * easedRamp * dtSec;
+        applyWheelRotation(nextAngle);
+        rafIdRef.current = requestAnimationFrame(step);
+        return;
+      }
+
+      // Phase 2: Seamless C1-continuous cubic ease-out onto the exact winning sector
+      const elapsedLanding = now - landingState.startTime;
+      const t = Math.min(1, Math.max(0, elapsedLanding / landingState.durationMs));
+      const easedOut = 1 - Math.pow(1 - t, 3);
+      const nextAngle = landingState.startAngle + landingState.remainingAngle * easedOut;
+      applyWheelRotation(nextAngle);
+
+      if (t < 1) {
+        rafIdRef.current = requestAnimationFrame(step);
+      } else {
+        rafIdRef.current = null;
+        setIsSpinning(false);
+        setWonReward(landingState.reward);
+        setWonClaimData(landingState.claimData);
+        setShowRewardModal(true);
+
+        if (landingState.claimData.amount && landingState.claimData.amount > 0) {
+          sound.playWin();
+          try {
+            confetti({
+              particleCount: 90,
+              spread: 75,
+              origin: { y: 0.6 },
+              colors: ['#eab308', '#a855f7', '#ec4899', '#3b82f6', '#10b981'],
+            });
+          } catch {
+            // ignore
+          }
+        } else {
+          sound.playTap();
+        }
+      }
+    };
+
+    rafIdRef.current = requestAnimationFrame(step);
+
+    // 2. Fetch authoritative spin outcome in parallel while wheel is already spinning
     const result = await performSpin();
 
     if (!result.success || !result.reward || result.rewardIndex === undefined || !result.claimData) {
+      cancelled = true;
+      stopWheelAnimation();
       setIsSpinning(false);
       setSpinError(result.error || 'Free spin not ready or claim failed.');
       return;
     }
 
-    const { reward, rewardIndex, claimData } = result;
+    // Ensure at least a crisp brief cruise before locking landing angle if network returned ultra-fast
+    const elapsedSinceClick = performance.now() - spinStartPerf;
+    if (elapsedSinceClick < MIN_FREE_SPIN_MS) {
+      await new Promise((resolve) => setTimeout(resolve, MIN_FREE_SPIN_MS - elapsedSinceClick));
+    }
 
-    // 2. Calculate target rotation so golden pointer at top (12 o'clock) lands precisely on the won sector
+    const { reward, rewardIndex, claimData } = result;
+    const startAngle = currentRotationRef.current;
+
+    // Align winning sector center under 12 o'clock pointer with C1 velocity continuity
     const sectorCenter = rewardIndex * sectorAngle + sectorAngle / 2;
     const randomJitter = (Math.random() - 0.5) * (sectorAngle * 0.35);
-    const extraRotations = 5 * 360;
-    const targetAngle = currentRotationRef.current + extraRotations + (360 - (currentRotationRef.current % 360)) + (360 - sectorCenter) + randomJitter;
+    const desiredMod = ((360 - sectorCenter + randomJitter) % 360 + 360) % 360;
+    const curMod = ((startAngle % 360) + 360) % 360;
+    const deltaToAlign = (desiredMod - curMod + 360) % 360;
 
-    currentRotationRef.current = targetAngle;
-    setRotationAngle(targetAngle);
+    // 1 to 2 smooth revolutions remaining (480° - 840°) -> ~1.3s to 2.2s smooth deceleration
+    const extraTurns = deltaToAlign < 120 ? 2 * 360 : 360;
+    const remainingAngle = extraTurns + deltaToAlign;
+    const durationMs = Math.round((3 * remainingAngle / SPIN_CRUISE_DEG_PER_SEC) * 1000);
 
-    // Periodic wheel ticks during rotation
-    let tickCount = 0;
-    const tickInterval = setInterval(() => {
-      sound.playWheelTick();
-      tickCount++;
-      if (tickCount > 28) clearInterval(tickInterval);
-    }, 140);
-
-    // 3. Complete animation & reveal real reward
-    setTimeout(() => {
-      clearInterval(tickInterval);
-      setIsSpinning(false);
-      setWonReward(reward);
-      setWonClaimData(claimData);
-      setShowRewardModal(true);
-      if (claimData.amount && claimData.amount > 0) {
-        sound.playWin();
-        // Trigger Confetti for wins
-        try {
-          confetti({
-            particleCount: 90,
-            spread: 75,
-            origin: { y: 0.6 },
-            colors: ['#eab308', '#a855f7', '#ec4899', '#3b82f6', '#10b981']
-          });
-        } catch {
-          // ignore
-        }
-      } else {
-        sound.playTap();
-      }
-    }, 4500);
+    landingState = {
+      startTime: performance.now(),
+      startAngle,
+      remainingAngle,
+      durationMs,
+      reward,
+      claimData,
+    };
   };
 
   const handleCloseRewardModal = () => {
@@ -169,22 +259,16 @@ export const SpinWheelModal: React.FC = () => {
             <div className="w-2.5 h-2.5 rounded-full bg-yellow-200 -mt-7 shadow-sm border border-amber-500" />
           </div>
 
-          {/* Rotating Wheel Canvas/SVG */}
-          <motion.div
-            animate={{ rotate: rotationAngle }}
-            transition={{
-              duration: 4.5,
-              ease: [0.15, 0.95, 0.25, 1.0]
+          {/* GPU-Accelerated Rotating Wheel */}
+          <div
+            ref={wheelRef}
+            style={{
+              transform: `rotate3d(0, 0, 1, ${currentRotationRef.current}deg)`,
+              willChange: 'transform',
             }}
             className="w-full h-full rounded-full overflow-hidden shadow-2xl relative border-2 border-amber-400/80 bg-[#14062a]"
           >
             <svg viewBox="0 0 300 300" className="w-full h-full">
-              <defs>
-                <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
-                  <feDropShadow dx="0" dy="1" stdDeviation="1" floodColor="#000" floodOpacity="0.8" />
-                </filter>
-              </defs>
-
               {SPIN_REWARDS.map((reward, i) => {
                 const angle = 360 / numSectors;
                 const startAngle = i * angle;
@@ -217,11 +301,13 @@ export const SpinWheelModal: React.FC = () => {
                         x="150"
                         y="46"
                         fill={reward.textColor}
+                        stroke="rgba(0,0,0,0.45)"
+                        strokeWidth="2.5"
+                        paintOrder="stroke"
                         fontSize="11"
                         fontWeight="800"
                         fontFamily="Outfit, sans-serif"
                         textAnchor="middle"
-                        filter="url(#shadow)"
                       >
                         {reward.label}
                       </text>
@@ -237,7 +323,7 @@ export const SpinWheelModal: React.FC = () => {
                 TOM
               </text>
             </svg>
-          </motion.div>
+          </div>
         </div>
 
         {/* Spin Error Banner */}
