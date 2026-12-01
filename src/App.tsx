@@ -69,11 +69,11 @@ export default function App() {
     return () => cleanupPeriodic();
   }, [isAdminRoute]);
 
-  // Global Cat Meow Sound on any click/tap across the mini app
+  // Global Gold Coin & Chain Drop Sound on any click/tap across the mini app
   useEffect(() => {
     if (isAdminRoute) return;
     const handleGlobalClick = () => {
-      sound.playCatMeow();
+      sound.playGoldDrop();
     };
     window.addEventListener('pointerdown', handleGlobalClick, { passive: true });
     return () => window.removeEventListener('pointerdown', handleGlobalClick);

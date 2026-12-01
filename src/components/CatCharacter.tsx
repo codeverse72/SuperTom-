@@ -40,7 +40,7 @@ export const CatCharacter: React.FC<CatCharacterProps> = ({ onNavigateToDeposit 
 
   const handleCatClick = (e: React.MouseEvent<HTMLDivElement>) => {
     petCat();
-    sound.playCatMeow();
+    sound.playGoldDrop();
 
     const rect = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - rect.left;
@@ -81,7 +81,7 @@ export const CatCharacter: React.FC<CatCharacterProps> = ({ onNavigateToDeposit 
             transition={{ duration: 0.25 }}
             onClick={(e) => {
               e.stopPropagation();
-              sound.playCatMeow();
+              sound.playGoldDrop();
               if (currentSpeech.isDeposit && onNavigateToDeposit) {
                 onNavigateToDeposit();
               }

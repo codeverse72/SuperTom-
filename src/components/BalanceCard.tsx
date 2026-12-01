@@ -59,7 +59,7 @@ export const BalanceCard: React.FC<BalanceCardProps> = ({ onNavigateToDeposit })
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  sound.playCatMeow();
+                  sound.playGoldDrop();
                   onNavigateToDeposit();
                 }}
                 className="py-0.5 px-2 rounded-full bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-400 hover:brightness-110 active:scale-95 text-slate-950 font-black text-[10px] uppercase tracking-wider shadow-[0_0_10px_rgba(245,158,11,0.5)] cursor-pointer flex items-center gap-1 shrink-0"

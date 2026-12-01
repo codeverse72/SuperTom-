@@ -1,14 +1,15 @@
 /**
- * Web Audio API synthesizer for mobile game sound effects
+ * Web Audio API synthesizer for mobile game sound effects.
  * Zero external audio file dependencies.
- * Features an organic, responsive cat meow sound for every UI click.
+ * Features a tactile, premium "gold coins & chain drop on carpet" sound effect for UI clicks.
  */
 
 class SoundController {
   private ctx: AudioContext | null = null;
+  private noiseBuffer: AudioBuffer | null = null;
   public enabled: boolean = true;
-  private lastMeowTime: number = 0;
-  private meowIndex: number = 0;
+  private lastDropTime: number = 0;
+  private variantIndex: number = 0;
 
   private initCtx() {
     if (!this.ctx && typeof window !== 'undefined') {
@@ -20,88 +21,162 @@ class SoundController {
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
+    if (this.ctx && !this.noiseBuffer) {
+      const sampleRate = this.ctx.sampleRate;
+      const length = Math.floor(sampleRate * 0.25);
+      const buffer = this.ctx.createBuffer(1, length, sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < length; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+      this.noiseBuffer = buffer;
+    }
   }
 
   /**
-   * Synthesizes an adorable, responsive cat "Meow / Mew" sound using Web Audio API formants.
-   * Responsive (~160ms), snappy and pleasant for every click/tap in the mini app.
+   * Synthesizes a premium sound of gold coins & fine metallic chain dropping onto soft carpet:
+   * - Warm, damped carpet-pile impact thud (lowpass noise + sub impulse)
+   * - Tightly clustered inharmonic gold-coin clinks damped quickly by carpet fibers
+   * - Micro chain-link shimmer settling burst
    */
-  public playCatMeow(forcedPitch?: number) {
+  public playGoldDrop(forcedPitch?: number) {
     if (!this.enabled) return;
     const nowMs = Date.now();
-    if (nowMs - this.lastMeowTime < 60) return; // Prevent double-trigger flutter within 60ms
-    this.lastMeowTime = nowMs;
+    if (nowMs - this.lastDropTime < 60) return; // Prevent double-trigger flutter within 60ms
+    this.lastDropTime = nowMs;
 
     try {
       this.initCtx();
       if (!this.ctx) return;
-      const now = this.ctx.currentTime;
+      const ctx = this.ctx;
+      const now = ctx.currentTime;
 
-      // Rotate through subtle pitch variants for cute dynamic feline character
-      this.meowIndex = (this.meowIndex + 1) % 4;
-      const pitchVariants = [1.0, 1.07, 0.95, 1.03];
-      const pitchMult = forcedPitch ?? pitchVariants[this.meowIndex];
+      // Subtle organic variation across consecutive taps
+      this.variantIndex = (this.variantIndex + 1) % 4;
+      const pitchVariants = [1.0, 1.04, 0.97, 1.02];
+      const pitchMult = forcedPitch ?? pitchVariants[this.variantIndex];
 
-      const startFreq = 420 * pitchMult;  // "m" vocal onset
-      const peakFreq = 780 * pitchMult;   // "ee" pitch apex
-      const endFreq = 490 * pitchMult;    // "ow" gentle vocal drop
-      const duration = 0.16;
+      // Master warmth & ceiling bus to keep metallic transients silky
+      const masterBus = ctx.createBiquadFilter();
+      masterBus.type = 'lowpass';
+      masterBus.frequency.setValueAtTime(8600, now);
+      const masterGain = ctx.createGain();
+      masterGain.gain.setValueAtTime(0.85, now);
+      masterBus.connect(masterGain);
+      masterGain.connect(ctx.destination);
 
-      // 1. Primary vocal body oscillator (Sine for warm cat vocalization)
-      const osc1 = this.ctx.createOscillator();
-      const gain1 = this.ctx.createGain();
-      osc1.type = 'sine';
-      osc1.frequency.setValueAtTime(startFreq, now);
-      osc1.frequency.exponentialRampToValueAtTime(peakFreq, now + 0.055);
-      osc1.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+      // 1. Soft Carpet Impact Thud (warm damped weight, 0-48ms)
+      const thudOsc = ctx.createOscillator();
+      const thudGain = ctx.createGain();
+      thudOsc.type = 'sine';
+      thudOsc.frequency.setValueAtTime(118 * pitchMult, now);
+      thudOsc.frequency.exponentialRampToValueAtTime(42, now + 0.048);
+      thudGain.gain.setValueAtTime(0.001, now);
+      thudGain.gain.linearRampToValueAtTime(0.16, now + 0.005);
+      thudGain.gain.exponentialRampToValueAtTime(0.001, now + 0.052);
+      thudOsc.connect(thudGain);
+      thudGain.connect(masterBus);
+      thudOsc.start(now);
+      thudOsc.stop(now + 0.055);
 
-      gain1.gain.setValueAtTime(0.001, now);
-      gain1.gain.linearRampToValueAtTime(0.18, now + 0.025);
-      gain1.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      if (this.noiseBuffer) {
+        const carpetNoise = ctx.createBufferSource();
+        carpetNoise.buffer = this.noiseBuffer;
+        const carpetFilter = ctx.createBiquadFilter();
+        carpetFilter.type = 'lowpass';
+        carpetFilter.frequency.setValueAtTime(420, now);
+        const carpetGain = ctx.createGain();
+        carpetGain.gain.setValueAtTime(0.13, now);
+        carpetGain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+        carpetNoise.connect(carpetFilter);
+        carpetFilter.connect(carpetGain);
+        carpetGain.connect(masterBus);
+        carpetNoise.start(now);
+        carpetNoise.stop(now + 0.05);
+      }
 
-      // 2. Harmonic overtone oscillator (adds vocal throat / purr texture)
-      const osc2 = this.ctx.createOscillator();
-      const gain2 = this.ctx.createGain();
-      osc2.type = 'triangle';
-      osc2.frequency.setValueAtTime(startFreq * 2.05, now);
-      osc2.frequency.exponentialRampToValueAtTime(peakFreq * 2.0, now + 0.055);
-      osc2.frequency.exponentialRampToValueAtTime(endFreq * 1.9, now + duration);
+      // 2. Damped Gold Coin Clinks (3 quick settles into carpet pile)
+      const coinImpacts = [
+        { offset: 0.0, baseFreq: 2380, amp: 0.14, decay: 0.075 },
+        { offset: 0.022, baseFreq: 2840, amp: 0.1, decay: 0.06 },
+        { offset: 0.048, baseFreq: 2560, amp: 0.055, decay: 0.048 },
+      ];
 
-      gain2.gain.setValueAtTime(0.001, now);
-      gain2.gain.linearRampToValueAtTime(0.05, now + 0.03);
-      gain2.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      // Characteristic inharmonic coin/metal partials
+      const partialRatios = [
+        { ratio: 1.0, weight: 0.55 },
+        { ratio: 1.56, weight: 0.4 },
+        { ratio: 2.34, weight: 0.25 },
+        { ratio: 3.12, weight: 0.15 },
+      ];
 
-      // 3. Low-pass filter to soften high frequencies and keep the meow silky and organic
-      const filter = this.ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(3000, now);
-      filter.frequency.exponentialRampToValueAtTime(1800, now + duration);
+      for (const impact of coinImpacts) {
+        const t = now + impact.offset;
+        for (const partial of partialRatios) {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = partial.ratio > 2 ? 'triangle' : 'sine';
+          const f = impact.baseFreq * partial.ratio * pitchMult;
+          osc.frequency.setValueAtTime(f, t);
 
-      osc1.connect(gain1);
-      osc2.connect(gain2);
-      gain1.connect(filter);
-      gain2.connect(filter);
-      filter.connect(this.ctx.destination);
+          const peak = impact.amp * partial.weight;
+          const partialDecay = impact.decay / Math.sqrt(partial.ratio);
+          g.gain.setValueAtTime(0.0005, t);
+          g.gain.linearRampToValueAtTime(peak, t + 0.002);
+          g.gain.exponentialRampToValueAtTime(0.0005, t + partialDecay);
 
-      osc1.start(now);
-      osc2.start(now);
-      osc1.stop(now + duration + 0.01);
-      osc2.stop(now + duration + 0.01);
+          osc.connect(g);
+          g.connect(masterBus);
+          osc.start(t);
+          osc.stop(t + partialDecay + 0.008);
+        }
+      }
+
+      // 3. Fine Gold Chain Link Settling Texture (high bandpass micro-glints)
+      if (this.noiseBuffer) {
+        const chainGlints = [
+          { offset: 0.01, freq: 5200, amp: 0.05, dur: 0.024 },
+          { offset: 0.032, freq: 6400, amp: 0.038, dur: 0.022 },
+          { offset: 0.06, freq: 5700, amp: 0.022, dur: 0.02 },
+          { offset: 0.088, freq: 6800, amp: 0.012, dur: 0.018 },
+        ];
+
+        for (const glint of chainGlints) {
+          const t = now + glint.offset;
+          const src = ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          const bp = ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(glint.freq * pitchMult, t);
+          bp.Q.setValueAtTime(3.2, t);
+
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.0005, t);
+          g.gain.linearRampToValueAtTime(glint.amp, t + 0.002);
+          g.gain.exponentialRampToValueAtTime(0.0005, t + glint.dur);
+
+          src.connect(bp);
+          bp.connect(g);
+          g.connect(masterBus);
+          src.start(t);
+          src.stop(t + glint.dur + 0.005);
+        }
+      }
     } catch {
       // AudioContext policy suppression fallback
     }
   }
 
   public playTap() {
-    this.playCatMeow();
+    this.playGoldDrop();
   }
 
   public playClick() {
-    this.playCatMeow();
+    this.playGoldDrop();
   }
 
   public playTabSwitch() {
-    this.playCatMeow(1.08); // Slightly higher perkier mew for tab navigation
+    this.playGoldDrop(1.06); // Slightly brighter coin settle on tab navigation
   }
 
   public playCoin() {

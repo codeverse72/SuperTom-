@@ -54,7 +54,7 @@ export const VipDepositBanner: React.FC<VipDepositBannerProps> = ({ onNavigateTo
         <button
           type="button"
           onClick={() => {
-            sound.playCatMeow();
+            sound.playGoldDrop();
             if (onNavigateToDeposit) {
               onNavigateToDeposit();
             } else {

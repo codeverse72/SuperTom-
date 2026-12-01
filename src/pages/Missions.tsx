@@ -540,7 +540,7 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
         <button
           type="button"
           onClick={() => {
-            sound.playCatMeow();
+            sound.playGoldDrop();
             if (onNavigateToDeposit) {
               onNavigateToDeposit();
             } else {
