@@ -87,11 +87,11 @@ export const Profile: React.FC = () => {
   return (
     <div className="space-y-4 pb-20">
       {/* Player Profile Card */}
-      <div className="rounded-3xl glass-panel p-5 border border-purple-500/30 shadow-2xl relative overflow-hidden">
+      <div className="rounded-3xl bg-[#171426] p-5 border border-[#2A2442] shadow-2xl relative overflow-hidden">
         <div className="flex items-center gap-4">
-          {/* Avatar with golden border */}
+          {/* Avatar with Solar Gold border */}
           <div className="relative shrink-0">
-            <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-amber-400 p-0.5 bg-purple-900 shadow-[0_0_20px_rgba(234,179,8,0.3)]">
+            <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-[#FFB800] p-0.5 bg-[#0D0B14] shadow-[0_0_20px_rgba(255,184,0,0.3)]">
               <img
                 src="/assets/dashboard/avatar.png"
                 alt="Profile Avatar"
@@ -99,7 +99,7 @@ export const Profile: React.FC = () => {
                 referrerPolicy="no-referrer"
               />
             </div>
-            <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-amber-400 text-purple-950 flex items-center justify-center text-xs font-black shadow-md">
+            <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-gradient-to-r from-[#FFB800] to-[#FF8A00] text-[#0D0B14] flex items-center justify-center text-xs font-black shadow-md">
               👑
             </div>
           </div>
@@ -110,16 +110,16 @@ export const Profile: React.FC = () => {
               <h2 className="text-lg font-black text-white font-display truncate">
                 {displayUsername}
               </h2>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 shrink-0">
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FFB800]/15 text-[#FFB800] border border-[#FFB800]/40 shrink-0">
                 {displayLevel}
               </span>
             </div>
 
-            <p className="text-xs text-purple-300/80 font-mono mt-0.5">
+            <p className="text-xs text-[#9E98B3] font-mono mt-0.5">
               Player ID: <span className="text-white font-bold">{displayPlayerId}</span>
             </p>
 
-            <div className="flex items-center gap-1.5 mt-2 text-[11px] text-amber-300 font-bold">
+            <div className="flex items-center gap-1.5 mt-2 text-[11px] text-[#FFB800] font-bold">
               <Crown className="w-3.5 h-3.5" />
               <span>{displayRank}</span>
             </div>
@@ -127,24 +127,24 @@ export const Profile: React.FC = () => {
         </div>
 
         {/* Highlight Stats Row */}
-        <div className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-purple-500/20 text-center">
-          <div className="p-2 rounded-2xl bg-purple-950/40 border border-purple-500/20">
-            <span className="text-[10px] uppercase font-bold text-amber-300/80 block">TomCoins</span>
-            <span className="text-sm font-black text-amber-400 font-mono tabular-nums">
+        <div className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-[#2A2442] text-center">
+          <div className="p-2 rounded-2xl bg-[#0D0B14] border border-[#2A2442]">
+            <span className="text-[10px] uppercase font-bold text-[#9E98B3] block">TomCoins</span>
+            <span className="text-sm font-black text-[#FFB800] font-mono tabular-nums">
               {formatNumber(balance)}
             </span>
           </div>
 
-          <div className="p-2 rounded-2xl bg-purple-950/40 border border-purple-500/20">
-            <span className="text-[10px] uppercase font-bold text-purple-300/80 block">USDT Value</span>
-            <span className="text-sm font-black text-emerald-400 font-mono tabular-nums">
+          <div className="p-2 rounded-2xl bg-[#0D0B14] border border-[#2A2442]">
+            <span className="text-[10px] uppercase font-bold text-[#9E98B3] block">USDT Value</span>
+            <span className="text-sm font-black text-[#22C55E] font-mono tabular-nums">
               {poopsToUsdt(balance) === '--' ? '--' : `$${poopsToUsdt(balance)}`}
             </span>
           </div>
 
-          <div className="p-2 rounded-2xl bg-purple-950/40 border border-purple-500/20">
-            <span className="text-[10px] uppercase font-bold text-purple-300/80 block">Mining Rate</span>
-            <span className="text-sm font-black text-purple-200 font-mono tabular-nums">
+          <div className="p-2 rounded-2xl bg-[#0D0B14] border border-[#2A2442]">
+            <span className="text-[10px] uppercase font-bold text-[#9E98B3] block">Mining Rate</span>
+            <span className="text-sm font-black text-[#A855F7] font-mono tabular-nums">
               {productionRate !== null ? `+${productionRate}/h` : '--/h'}
             </span>
           </div>
@@ -152,65 +152,65 @@ export const Profile: React.FC = () => {
 
         {/* Empty state disclaimer if unauthenticated */}
         {!user && (
-          <div className="mt-3.5 p-2.5 rounded-2xl bg-purple-950/80 border border-purple-500/30 text-[11px] text-purple-200/90 text-center">
+          <div className="mt-3.5 p-2.5 rounded-2xl bg-[#0D0B14] border border-[#2A2442] text-[11px] text-[#9E98B3] text-center">
             <span>No account data available. Connect your account to access this feature.</span>
           </div>
         )}
       </div>
 
       {/* Profile Menu Sections */}
-      <div className="rounded-3xl glass-panel p-2 border border-purple-500/30 shadow-2xl space-y-1">
+      <div className="rounded-3xl bg-[#171426] p-2 border border-[#2A2442] shadow-2xl space-y-1">
         {/* 1. My Stats */}
         <button
           onClick={() => setActiveModal('stats')}
-          className="w-full p-3.5 rounded-2xl flex items-center justify-between hover:bg-purple-900/30 transition-all text-left"
+          className="w-full p-3.5 rounded-2xl flex items-center justify-between hover:bg-[#0D0B14]/70 transition-all text-left"
         >
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-purple-600/30 border border-purple-400/40 flex items-center justify-center text-amber-300">
+            <div className="w-9 h-9 rounded-xl bg-[#A855F7]/20 border border-[#A855F7]/40 flex items-center justify-center text-[#FFB800]">
               <Trophy className="w-4 h-4" />
             </div>
             <div>
               <span className="text-sm font-bold text-white font-display">My Stats & Records</span>
-              <p className="text-[11px] text-purple-300/70">Feeding totals, missions & achievements</p>
+              <p className="text-[11px] text-[#9E98B3]">Feeding totals, missions & achievements</p>
             </div>
           </div>
-          <ChevronRight className="w-4 h-4 text-purple-400" />
+          <ChevronRight className="w-4 h-4 text-[#9E98B3]" />
         </button>
 
         {/* 2. Referral Program */}
         <button
           onClick={() => setActiveModal('referral')}
-          className="w-full p-3.5 rounded-2xl flex items-center justify-between hover:bg-purple-900/30 transition-all text-left"
+          className="w-full p-3.5 rounded-2xl flex items-center justify-between hover:bg-[#0D0B14]/70 transition-all text-left"
         >
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-pink-600/30 border border-pink-400/40 flex items-center justify-center text-pink-300">
+            <div className="w-9 h-9 rounded-xl bg-[#A855F7]/20 border border-[#A855F7]/40 flex items-center justify-center text-[#A855F7]">
               <Users className="w-4 h-4" />
             </div>
             <div>
               <span className="text-sm font-bold text-white font-display">Referral Program</span>
-              <p className="text-[11px] text-purple-300/70">{user?.friendsInvited ?? 0} friends invited · +{user?.referralEarnings ?? 0} TomCoins earned</p>
+              <p className="text-[11px] text-[#9E98B3]">{user?.friendsInvited ?? 0} friends invited · +{user?.referralEarnings ?? 0} TomCoins earned</p>
             </div>
           </div>
-          <ChevronRight className="w-4 h-4 text-purple-400" />
+          <ChevronRight className="w-4 h-4 text-[#9E98B3]" />
         </button>
 
         {/* 3. Audio & Haptics Toggle */}
         <div className="p-3.5 rounded-2xl flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300">
+            <div className="w-9 h-9 rounded-xl bg-[#FFB800]/15 border border-[#FFB800]/40 flex items-center justify-center text-[#FFB800]">
               {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
             </div>
             <div>
               <span className="text-sm font-bold text-white font-display">Sound Effects</span>
-              <p className="text-[11px] text-purple-300/70">Crunch, coin dings and fanfare</p>
+              <p className="text-[11px] text-[#9E98B3]">Premium gold coin drop & reward chimes</p>
             </div>
           </div>
           <button
             onClick={toggleSound}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
               soundEnabled
-                ? 'bg-amber-400 text-purple-950 shadow-md'
-                : 'bg-purple-950/60 text-purple-400 border border-purple-500/20'
+                ? 'bg-gradient-to-r from-[#FFB800] to-[#FF8A00] text-[#0D0B14] shadow-md'
+                : 'bg-[#0D0B14] text-[#9E98B3] border border-[#2A2442]'
             }`}
           >
             {soundEnabled ? 'ON' : 'OFF'}

@@ -217,8 +217,8 @@ export const SpinWheelModal: React.FC = () => {
   if (!isWheelOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/85 backdrop-blur-lg animate-in fade-in duration-200">
-      <div className="relative w-full max-w-sm rounded-3xl glass-panel p-5 border border-purple-500/40 shadow-2xl flex flex-col items-center">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-[#0D0B14]/88 backdrop-blur-lg animate-in fade-in duration-200">
+      <div className="relative w-full max-w-sm rounded-3xl bg-[#171426] p-5 border border-[#2A2442] shadow-2xl flex flex-col items-center">
         {/* Top Close Button */}
         <button
           onClick={() => {
@@ -228,21 +228,21 @@ export const SpinWheelModal: React.FC = () => {
             }
           }}
           disabled={isSpinning}
-          className="absolute top-4 right-4 p-1.5 rounded-full text-purple-300 hover:text-white bg-purple-950/60 border border-purple-500/30 transition-colors disabled:opacity-40"
+          className="absolute top-4 right-4 p-1.5 rounded-full text-[#9E98B3] hover:text-white bg-[#0D0B14] border border-[#2A2442] transition-colors disabled:opacity-40"
         >
           <X className="w-4 h-4" />
         </button>
 
         {/* Modal Title */}
         <div className="text-center mb-3">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold mb-1">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFB800]/15 border border-[#FFB800]/40 text-[#FFB800] text-xs font-bold mb-1">
             <Sparkles className="w-3.5 h-3.5" />
             <span>LUCKY REWARD WHEEL</span>
           </div>
           <h2 className="text-lg font-black text-white font-display tracking-tight">
             Spin King Tom’s Wheel
           </h2>
-          <p className="text-[11px] text-purple-300/80">
+          <p className="text-[11px] text-[#9E98B3]">
             Win up to 1,000 TomCoins!
           </p>
         </div>
@@ -250,7 +250,7 @@ export const SpinWheelModal: React.FC = () => {
         {/* Wheel Container with Top Pointer */}
         <div className="relative w-72 h-72 my-2 flex items-center justify-center select-none">
           {/* Outer Neon Glow Ring */}
-          <div className="absolute inset-0 rounded-full border-4 border-amber-400/40 shadow-[0_0_35px_rgba(168,85,247,0.4)] pointer-events-none" />
+          <div className="absolute inset-0 rounded-full border-4 border-[#FFB800]/35 shadow-[0_0_35px_rgba(168,85,247,0.35)] pointer-events-none" />
 
           {/* Golden Pointer at 12 o'clock pointing downward */}
           <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center pointer-events-none">

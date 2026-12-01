@@ -125,15 +125,15 @@ export default function App() {
   return (
     <I18nProvider>
       <GameProvider>
-        <div className="min-h-screen bg-[#070114] text-white flex justify-center items-center sm:py-4 selection:bg-purple-600 selection:text-white">
-        {/* Mobile-first Telegram Mini App container with neon glowing border matching reference */}
+        <div className="min-h-screen bg-[#0D0B14] text-white flex justify-center items-center sm:py-4 selection:bg-[#A855F7] selection:text-white">
+        {/* Mobile-first Telegram Mini App container: Dopamine Gold & Deep Space */}
         <div
-          className="w-full max-w-[440px] min-h-screen sm:min-h-[920px] flex flex-col relative bg-gradient-to-b from-[#14052e] via-[#0c021d] to-[#070112] shadow-[0_0_50px_rgba(168,85,247,0.35)] sm:rounded-[36px] border sm:border-2 border-fuchsia-500/40 overflow-hidden"
+          className="w-full max-w-[440px] min-h-screen sm:min-h-[920px] flex flex-col relative bg-[#0D0B14] shadow-[0_0_50px_rgba(168,85,247,0.25)] sm:rounded-[36px] border sm:border-2 border-[#2A2442] overflow-hidden"
           style={{ minHeight: 'var(--tg-viewport-height, 100vh)' }}
         >
-          {/* Subtle cosmic glow overlay */}
-          <div className="absolute top-0 left-0 right-0 h-64 bg-[radial-gradient(ellipse_at_top,rgba(192,38,211,0.25),transparent_70%)] pointer-events-none" />
-          <div className="absolute bottom-20 left-0 right-0 h-64 bg-[radial-gradient(ellipse_at_bottom,rgba(147,51,234,0.2),transparent_70%)] pointer-events-none" />
+          {/* Subtle Electric Orchid & Solar Gold ambient glow */}
+          <div className="absolute top-0 left-0 right-0 h-64 bg-[radial-gradient(ellipse_at_top,rgba(168,85,247,0.18),transparent_70%)] pointer-events-none" />
+          <div className="absolute bottom-20 left-0 right-0 h-64 bg-[radial-gradient(ellipse_at_bottom,rgba(255,184,0,0.08),transparent_70%)] pointer-events-none" />
 
           {/* Notification Toast */}
           <Toast />

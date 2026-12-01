@@ -26,9 +26,9 @@ export const Header: React.FC<HeaderProps> = ({ activeTab = 'home' }) => {
         <div className="flex items-center justify-between">
           {/* Logo & Brand Zone */}
           <div className="flex items-center gap-2.5">
-            {/* Avatar with golden circular ring */}
+            {/* Avatar with Solar Gold circular ring */}
             <div className="relative">
-              <div className="w-11 h-11 rounded-full p-[2px] bg-gradient-to-b from-amber-300 via-amber-500 to-yellow-600 shadow-[0_0_12px_rgba(245,158,11,0.5)]">
+              <div className="w-11 h-11 rounded-full p-[2px] bg-gradient-to-b from-[#FFB800] to-[#FF8A00] shadow-[0_0_14px_rgba(255,184,0,0.45)]">
                 <img
                   src="/assets/dashboard/avatar.png"
                   alt="SuperTom"
@@ -49,28 +49,28 @@ export const Header: React.FC<HeaderProps> = ({ activeTab = 'home' }) => {
                   </svg>
                 </div>
               </div>
-              <p className="text-[12px] font-medium text-purple-200/90 tracking-wide mt-0.5">
+              <p className="text-[12px] font-medium text-[#9E98B3] tracking-wide mt-0.5">
                 Mine • Feed • Earn
               </p>
             </div>
           </div>
 
-          {/* Right Action Icons: Telegram-style circular buttons */}
+          {/* Right Action Icons: Twilight Plum circular buttons */}
           <div className="flex items-center gap-2">
-            {/* Language Switcher Button (Left side of Customer Support) */}
+            {/* Language Switcher Button */}
             <button
               onClick={() => {
                 sound.playTap();
                 setShowLanguageModal(true);
               }}
-              className="relative w-9 h-9 rounded-full bg-[#180a33]/90 hover:bg-[#281353] border border-indigo-400/50 hover:border-indigo-300 flex items-center justify-center transition-all active:scale-95 shadow-md shadow-black/40 cursor-pointer group overflow-hidden"
+              className="relative w-9 h-9 rounded-full bg-[#171426] hover:bg-[#211C38] border border-[#2A2442] hover:border-[#A855F7]/60 flex items-center justify-center transition-all active:scale-95 shadow-md shadow-black/40 cursor-pointer group overflow-hidden"
               title={t('profile.language')}
               aria-label={t('profile.language')}
             >
               <LanguageFlag code={language} circle className="w-5.5 h-5.5 shadow-sm group-hover:scale-110 transition-transform" />
             </button>
 
-            {/* Customer Support SVG Button (Left side to "...") */}
+            {/* Customer Support SVG Button */}
             <button
               onClick={() => {
                 sound.playTap();
@@ -80,19 +80,19 @@ export const Header: React.FC<HeaderProps> = ({ activeTab = 'home' }) => {
                   window.open('https://t.me/SuperTomCare', '_blank');
                 }
               }}
-              className="relative w-9 h-9 rounded-full bg-[#180a33]/80 hover:bg-[#281353] border border-emerald-500/40 hover:border-emerald-400 flex items-center justify-center text-emerald-400 hover:text-emerald-300 transition-all active:scale-95 shadow-md shadow-black/40 cursor-pointer group"
+              className="relative w-9 h-9 rounded-full bg-[#171426] hover:bg-[#211C38] border border-[#22C55E]/40 hover:border-[#22C55E] flex items-center justify-center text-[#22C55E] transition-all active:scale-95 shadow-md shadow-black/40 cursor-pointer group"
               title="Customer Support (@SuperTomCare)"
               aria-label="Customer Support (@SuperTomCare)"
             >
-              <Headset className="w-4 h-4 text-emerald-400 group-hover:scale-110 transition-transform" />
+              <Headset className="w-4 h-4 text-[#22C55E] group-hover:scale-110 transition-transform" />
               {/* Online Live Status Pulse */}
-              <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-emerald-400 border border-[#180a33] animate-pulse" />
+              <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#22C55E] border border-[#171426] animate-pulse" />
             </button>
 
             {/* ... Menu Button */}
             <button
               onClick={() => setShowMenu(true)}
-              className="w-9 h-9 rounded-full bg-[#180a33]/80 hover:bg-[#281353] border border-purple-500/30 flex items-center justify-center text-white/90 hover:text-white transition-all active:scale-95 shadow-md shadow-black/40 cursor-pointer"
+              className="w-9 h-9 rounded-full bg-[#171426] hover:bg-[#211C38] border border-[#2A2442] hover:border-[#A855F7]/50 flex items-center justify-center text-white/90 hover:text-white transition-all active:scale-95 shadow-md shadow-black/40 cursor-pointer"
               title="More options"
             >
               <div className="flex items-center gap-0.5">

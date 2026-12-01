@@ -54,19 +54,19 @@ export const FeedingModal: React.FC<FeedingModalProps> = ({ isOpen, onClose, onN
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="w-full max-w-md rounded-t-3xl sm:rounded-3xl glass-panel p-5 border border-purple-500/40 shadow-2xl bg-[#140628] animate-in slide-in-from-bottom duration-250">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#0D0B14]/85 backdrop-blur-md animate-in fade-in duration-200">
+      <div className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-[#171426] p-5 border border-[#2A2442] shadow-2xl animate-in slide-in-from-bottom duration-250">
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-purple-500/20">
+        <div className="flex items-center justify-between pb-3 border-b border-[#2A2442]">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-400">
+            <div className="w-8 h-8 rounded-xl bg-[#FFB800]/15 border border-[#FFB800]/40 flex items-center justify-center text-[#FFB800]">
               <Cookie className="w-4 h-4" />
             </div>
             <div>
               <h3 className="text-base font-extrabold text-white font-display">
                 Feed King Tom
               </h3>
-              <p className="text-[11px] text-purple-300/80">
+              <p className="text-[11px] text-[#9E98B3]">
                 Give crunchy biscuits to boost hourly TomCoin production
               </p>
             </div>
@@ -74,7 +74,7 @@ export const FeedingModal: React.FC<FeedingModalProps> = ({ isOpen, onClose, onN
 
           <button
             onClick={onClose}
-            className="p-1.5 rounded-full text-purple-300 hover:text-white bg-purple-950/60 border border-purple-500/30 cursor-pointer"
+            className="p-1.5 rounded-full text-[#9E98B3] hover:text-white bg-[#0D0B14] border border-[#2A2442] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -92,8 +92,8 @@ export const FeedingModal: React.FC<FeedingModalProps> = ({ isOpen, onClose, onN
                 onClick={() => setSelectedBiscuitId(biscuit.id)}
                 className={`relative rounded-2xl p-2.5 text-left transition-all flex flex-col justify-between min-h-[96px] cursor-pointer ${
                   isSelected
-                    ? 'bg-purple-800/40 border-2 border-amber-400 shadow-[0_0_15px_rgba(234,179,8,0.3)] scale-[1.02]'
-                    : 'bg-purple-950/40 border border-purple-500/20 hover:border-purple-400/40'
+                    ? 'bg-[#211B38] border-2 border-[#FFB800] shadow-[0_0_16px_rgba(255,184,0,0.3)] scale-[1.02]'
+                    : 'bg-[#0D0B14] border border-[#2A2442] hover:border-[#A855F7]/50'
                 }`}
               >
                 <div className="flex items-start justify-between gap-1.5">
@@ -104,7 +104,7 @@ export const FeedingModal: React.FC<FeedingModalProps> = ({ isOpen, onClose, onN
                       size={28}
                     />
                     <div>
-                      <span className="text-[9px] font-bold px-1 py-0.2 rounded bg-purple-900/60 text-purple-200 border border-purple-400/20">
+                      <span className="text-[9px] font-bold px-1 py-0.2 rounded bg-[#171426] text-[#A855F7] border border-[#2A2442]">
                         {biscuit.badge}
                       </span>
                       <h4 className="text-xs font-bold text-white mt-0.5 font-display truncate max-w-[85px]">
@@ -113,16 +113,16 @@ export const FeedingModal: React.FC<FeedingModalProps> = ({ isOpen, onClose, onN
                     </div>
                   </div>
 
-                  <span className="text-[11px] font-mono font-bold text-amber-300 shrink-0">
+                  <span className="text-[11px] font-mono font-bold text-[#FFB800] shrink-0">
                     +{biscuit.productionBoost}/h
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between mt-2 pt-1.5 border-t border-purple-500/20 text-[11px]">
-                  <span className="text-purple-300/70">
-                    Owned: <strong className={count > 0 ? 'text-amber-400' : 'text-slate-400'}>{count}</strong>
+                <div className="flex items-center justify-between mt-2 pt-1.5 border-t border-[#2A2442] text-[11px]">
+                  <span className="text-[#9E98B3]">
+                    Owned: <strong className={count > 0 ? 'text-[#FFB800]' : 'text-[#9E98B3]'}>{count}</strong>
                   </span>
-                  <span className="text-amber-400 font-bold font-mono text-[10px]">
+                  <span className="text-[#FFB800] font-bold font-mono text-[10px]">
                     {biscuit.cost} 💩
                   </span>
                 </div>
@@ -132,21 +132,21 @@ export const FeedingModal: React.FC<FeedingModalProps> = ({ isOpen, onClose, onN
         </div>
 
         {/* Selected Biscuit Detail & Action */}
-        <div className="p-3.5 rounded-2xl bg-purple-950/60 border border-purple-500/30 mb-4">
+        <div className="p-3.5 rounded-2xl bg-[#0D0B14] border border-[#2A2442] mb-4">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-purple-300">Selected:</span>
+            <span className="text-[#9E98B3]">Selected:</span>
             <span className="font-bold text-white font-display text-sm">
               {currentConfig.name}
             </span>
           </div>
 
-          <p className="text-[11px] text-purple-200/80 my-1 leading-relaxed">
+          <p className="text-[11px] text-[#9E98B3] my-1 leading-relaxed">
             {currentConfig.description}
           </p>
 
-          <div className="flex items-center justify-between pt-2 border-t border-purple-500/20 text-xs">
-            <span className="text-purple-300">Boost per biscuit:</span>
-            <span className="font-extrabold text-emerald-400 font-mono">
+          <div className="flex items-center justify-between pt-2 border-t border-[#2A2442] text-xs">
+            <span className="text-[#9E98B3]">Boost per biscuit:</span>
+            <span className="font-extrabold text-[#22C55E] font-mono">
               +{currentConfig.productionBoost} TomCoins / hr
             </span>
           </div>
@@ -160,12 +160,12 @@ export const FeedingModal: React.FC<FeedingModalProps> = ({ isOpen, onClose, onN
           >
             {ownedCount > 0 ? (
               <>
-                <Cookie className="w-4 h-4 text-purple-950" />
+                <Cookie className="w-4 h-4 text-[#0D0B14]" />
                 <span>Feed King Tom (+{currentConfig.productionBoost}/hr)</span>
               </>
             ) : (
               <>
-                <Sparkles className="w-4 h-4 text-purple-950" />
+                <Sparkles className="w-4 h-4 text-[#0D0B14]" />
                 <span>Get {currentConfig.name} in Store</span>
               </>
             )}
@@ -176,7 +176,7 @@ export const FeedingModal: React.FC<FeedingModalProps> = ({ isOpen, onClose, onN
               onClose();
               onNavigateToStore();
             }}
-            className="w-full py-2 rounded-xl bg-purple-950/40 hover:bg-purple-900/40 text-purple-300 hover:text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors border border-purple-500/20 cursor-pointer"
+            className="w-full py-2 rounded-xl bg-[#0D0B14] hover:bg-[#211C38] text-[#9E98B3] hover:text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors border border-[#2A2442] cursor-pointer"
           >
             <span>View All Store Categories</span>
             <ArrowRight className="w-3.5 h-3.5" />

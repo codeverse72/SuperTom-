@@ -401,42 +401,42 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
   return (
     <div className="space-y-4 pb-20 select-none">
       {/* 3. REWARD BANNER featuring SuperTom cat mascot & 3D treasure chest */}
-      <div className="rounded-3xl glass-panel p-4.5 border border-purple-500/40 shadow-2xl relative overflow-hidden bg-gradient-to-br from-[#1b0838] via-[#120526] to-[#080214]">
-        {/* Ambient neon purple and gold glow rings */}
-        <div className="absolute -top-14 -right-14 w-40 h-40 bg-purple-600/30 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-10 -left-10 w-36 h-36 bg-amber-500/20 rounded-full blur-2xl pointer-events-none" />
+      <div className="rounded-3xl bg-[#171426] p-4.5 border border-[#2A2442] shadow-2xl relative overflow-hidden">
+        {/* Ambient Electric Orchid and Solar Gold glow rings */}
+        <div className="absolute -top-14 -right-14 w-40 h-40 bg-[#A855F7]/20 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-10 -left-10 w-36 h-36 bg-[#FFB800]/15 rounded-full blur-2xl pointer-events-none" />
 
         <div className="relative flex items-center justify-between gap-3">
           {/* Text & Headlines */}
           <div className="flex-1 min-w-0 pr-1">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[10px] font-bold uppercase tracking-wider mb-1">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FFB800]/15 border border-[#FFB800]/40 text-[#FFB800] text-[10px] font-bold uppercase tracking-wider mb-1">
               <Gift className="w-3 h-3" />
               <span>Royal Bounty</span>
             </div>
 
-            <h2 className="text-xl sm:text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-300 font-display tracking-tight leading-tight drop-shadow-[0_2px_8px_rgba(234,179,8,0.3)]">
+            <h2 className="text-xl sm:text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-[#FFD24D] via-[#FFB800] to-[#FF8A00] font-display tracking-tight leading-tight drop-shadow-[0_2px_8px_rgba(255,184,0,0.3)]">
               Complete Missions!
             </h2>
             <h3 className="text-base sm:text-lg font-black text-white font-display leading-tight">
               Earn Free TomCoins!
             </h3>
 
-            <p className="text-xs text-purple-200/80 mt-1 leading-snug">
+            <p className="text-xs text-[#9E98B3] mt-1 leading-snug">
               Complete tasks to unlock instant TomCoin rewards and boost King Tom!
             </p>
 
             {/* Total Rewards Available in Catalogue */}
-            <div className="flex items-center gap-3 mt-3 pt-2.5 border-t border-purple-500/20 text-xs">
+            <div className="flex items-center gap-3 mt-3 pt-2.5 border-t border-[#2A2442] text-xs">
               <div>
-                <span className="text-[10px] text-purple-300/70 block uppercase font-bold">Total Rewards Pool</span>
-                <span className="text-sm font-black text-amber-400 font-mono">
+                <span className="text-[10px] text-[#9E98B3] block uppercase font-bold">Total Rewards Pool</span>
+                <span className="text-sm font-black text-[#FFB800] font-mono">
                   +{totalRewardsAvailable.toLocaleString()} 👑
                 </span>
               </div>
-              <div className="w-[1px] h-6 bg-purple-500/30" />
+              <div className="w-[1px] h-6 bg-[#2A2442]" />
               <div>
-                <span className="text-[10px] text-purple-300/70 block uppercase font-bold">Quests</span>
-                <span className="text-sm font-black text-purple-200 font-mono">
+                <span className="text-[10px] text-[#9E98B3] block uppercase font-bold">Quests</span>
+                <span className="text-sm font-black text-white font-mono">
                   {missions.length} Available
                 </span>
               </div>
@@ -446,7 +446,7 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
           {/* Dual 3D Graphic: Cat Mascot with Treasure Chest */}
           <div className="relative shrink-0 flex items-center">
             {/* Treasure Chest */}
-            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border border-amber-400/50 p-0.5 bg-purple-950/80 shadow-[0_0_20px_rgba(234,179,8,0.35)] -mr-4 z-10">
+            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border border-[#FFB800]/50 p-0.5 bg-[#0D0B14] shadow-[0_0_20px_rgba(255,184,0,0.3)] -mr-4 z-10">
               <img
                 src={chestPurpleImg}
                 alt="Treasure Chest"
@@ -455,7 +455,7 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
             </div>
 
             {/* Cat Mascot Avatar */}
-            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden border-2 border-amber-400 p-0.5 bg-purple-900 shadow-[0_0_25px_rgba(168,85,247,0.5)] z-20">
+            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden border-2 border-[#FFB800] p-0.5 bg-[#171426] shadow-[0_0_25px_rgba(168,85,247,0.45)] z-20">
               <img
                 src="/assets/dashboard/avatar.png"
                 alt="SuperTom Cat Mascot"
@@ -466,16 +466,16 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
         </div>
 
         {/* Live Quests Banner */}
-        <div className="mt-3.5 p-2.5 rounded-2xl bg-purple-950/80 border border-purple-500/30 text-[11px] text-purple-200/90 flex items-start gap-2">
-          <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+        <div className="mt-3.5 p-2.5 rounded-2xl bg-[#0D0B14] border border-[#2A2442] text-[11px] text-[#9E98B3] flex items-start gap-2">
+          <ShieldCheck className="w-4 h-4 text-[#22C55E] shrink-0 mt-0.5" />
           <p className="leading-snug">
-            <strong className="text-emerald-300">Live Quests:</strong> Complete quests and claim verified rewards directly to your balance. All progress is server-validated.
+            <strong className="text-[#22C55E]">Live Quests:</strong> Complete quests and claim verified rewards directly to your balance. All progress is server-validated.
           </p>
         </div>
       </div>
 
       {/* 4. MISSION CATEGORIES (4 Filters: All, Daily, Social, Special) */}
-      <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-purple-950/60 border border-purple-500/25">
+      <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-[#171426] border border-[#2A2442]">
         {categories.map((cat) => {
           const isActive = activeCategory === cat.id;
 
@@ -492,13 +492,13 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
               }}
               className={`flex-1 py-2 px-2 rounded-xl text-xs font-extrabold tracking-wide transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer ${
                 isActive
-                  ? 'bg-gradient-to-r from-purple-600 via-pink-600 to-amber-500 text-white shadow-[0_0_15px_rgba(168,85,247,0.4)] border border-amber-300/50 scale-[1.02]'
-                  : 'text-purple-300/70 hover:text-white hover:bg-purple-900/40'
+                  ? 'bg-gradient-to-r from-[#FFB800] to-[#FF8A00] text-[#0D0B14] shadow-[0_0_15px_rgba(255,184,0,0.4)] scale-[1.02]'
+                  : 'text-[#9E98B3] hover:text-white hover:bg-[#0D0B14]/60'
               }`}
             >
               <span>{cat.label}</span>
               <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
-                isActive ? 'bg-black/40 text-amber-200' : 'bg-purple-900/60 text-purple-300'
+                isActive ? 'bg-[#0D0B14]/25 text-[#0D0B14]' : 'bg-[#0D0B14] text-[#9E98B3]'
               }`}>
                 {cat.count}
               </span>
@@ -508,29 +508,29 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
       </div>
 
       {/* 5. FEATURED VIP DEPOSIT QUEST */}
-      <div className="rounded-3xl p-4 border-2 border-amber-400/60 bg-gradient-to-br from-[#24103a] via-[#160829] to-[#0c0318] shadow-[0_0_25px_rgba(245,158,11,0.25)] relative overflow-hidden">
-        <div className="absolute top-0 right-0 bg-gradient-to-l from-amber-400 to-amber-500 text-slate-950 font-black text-[9px] uppercase px-3 py-0.5 rounded-bl-xl tracking-wider shadow-md">
+      <div className="rounded-3xl p-4 border border-[#FFB800]/55 bg-[#171426] shadow-[0_0_25px_rgba(255,184,0,0.18)] relative overflow-hidden">
+        <div className="absolute top-0 right-0 bg-gradient-to-l from-[#FFB800] to-[#FF8A00] text-[#0D0B14] font-black text-[9px] uppercase px-3 py-0.5 rounded-bl-xl tracking-wider shadow-md">
           VIP QUEST • +30% BONUS
         </div>
 
         <div className="flex items-start gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 shadow-[0_0_15px_rgba(245,158,11,0.5)] shrink-0 mt-0.5">
-            <Crown className="w-6 h-6 fill-slate-950" />
+          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#FFB800] to-[#FF8A00] flex items-center justify-center text-[#0D0B14] shadow-[0_0_15px_rgba(255,184,0,0.45)] shrink-0 mt-0.5">
+            <Crown className="w-6 h-6 fill-[#0D0B14]" />
           </div>
 
           <div className="flex-1 min-w-0 pr-16">
             <h4 className="text-sm font-black text-white font-display flex items-center gap-1.5">
               <span>Make First Deposit</span>
-              <span className="text-[10px] text-amber-300 font-bold">($1.00+)</span>
+              <span className="text-[10px] text-[#FFB800] font-bold">($1.00+)</span>
             </h4>
-            <p className="text-xs text-purple-200/80 mt-0.5 leading-snug">
+            <p className="text-xs text-[#9E98B3] mt-0.5 leading-snug">
               Deposit crypto to unlock cashouts, get 2,000+ TomCoins & +30% mining speed boost!
             </p>
             <div className="flex items-center gap-2 mt-2">
-              <span className="px-2 py-0.5 rounded-md bg-amber-400/20 border border-amber-400/40 text-amber-300 font-mono font-black text-xs">
+              <span className="px-2 py-0.5 rounded-md bg-[#FFB800]/15 border border-[#FFB800]/40 text-[#FFB800] font-mono font-black text-xs">
                 +2,000 TomCoins
               </span>
-              <span className="text-[10px] text-emerald-400 font-bold">
+              <span className="text-[10px] text-[#22C55E] font-bold">
                 ✓ Unlocks Cashouts
               </span>
             </div>
@@ -547,9 +547,9 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
               window.location.hash = '#payout';
             }
           }}
-          className="mt-3 w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 hover:brightness-110 active:scale-95 text-slate-950 font-black text-xs uppercase tracking-wider shadow-[0_0_15px_rgba(245,158,11,0.5)] transition-all cursor-pointer flex items-center justify-center gap-1.5"
+          className="mt-3 w-full py-2.5 rounded-xl bg-gradient-to-r from-[#FFB800] to-[#FF8A00] hover:brightness-110 active:scale-95 text-[#0D0B14] font-black text-xs uppercase tracking-wider shadow-[0_0_15px_rgba(255,184,0,0.45)] transition-all cursor-pointer flex items-center justify-center gap-1.5"
         >
-          <Zap className="w-3.5 h-3.5 fill-slate-950 text-slate-950" />
+          <Zap className="w-3.5 h-3.5 fill-[#0D0B14] text-[#0D0B14]" />
           <span>DEPOSIT & CLAIM VIP PASS (FROM $1.00)</span>
           <ArrowRight className="w-3.5 h-3.5 stroke-[3]" />
         </button>
@@ -566,11 +566,11 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
           return (
             <div
               key={mission.id}
-              className="rounded-3xl p-4 glass-panel border border-purple-500/25 hover:border-purple-400/50 bg-[#120524] transition-all duration-200 flex flex-col justify-between"
+              className="rounded-3xl p-4 bg-[#171426] border border-[#2A2442] hover:border-[#A855F7]/50 transition-all duration-200 flex flex-col justify-between"
             >
               <div className="flex items-start justify-between gap-3">
                 {/* 3D Icon Container */}
-                <div className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border border-purple-400/50 bg-gradient-to-br from-purple-700 to-pink-700 text-white shadow-lg shadow-purple-600/30">
+                <div className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border border-[#A855F7]/40 bg-gradient-to-br from-[#A855F7] to-[#7E22CE] text-white shadow-lg shadow-[#A855F7]/25">
                   <Icon className="w-6 h-6 drop-shadow-md" />
                 </div>
 
@@ -581,28 +581,28 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
                       {mission.title}
                     </h4>
                     {mission.badge && (
-                      <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-md bg-purple-900/60 text-amber-300 border border-purple-400/30">
+                      <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-md bg-[#0D0B14] text-[#FFB800] border border-[#2A2442]">
                         {mission.badge}
                       </span>
                     )}
                   </div>
 
-                  <p className="text-xs text-purple-200/80 mt-1 leading-relaxed">
+                  <p className="text-xs text-[#9E98B3] mt-1 leading-relaxed">
                     {mission.description}
                   </p>
 
                   {/* Progress Indicator */}
                   {mission.total > 1 && (
                     <div className="mt-2.5">
-                      <div className="flex justify-between items-center text-[10px] font-semibold text-purple-300/80 mb-1">
+                      <div className="flex justify-between items-center text-[10px] font-semibold text-[#9E98B3] mb-1">
                         <span>Progress</span>
-                        <span className="font-mono text-amber-300 font-bold">
+                        <span className="font-mono text-[#FFB800] font-bold">
                           {Math.min(mission.progress || 0, mission.total)} / {mission.total}
                         </span>
                       </div>
-                      <div className="w-full h-1.5 rounded-full bg-purple-950 border border-purple-500/30 overflow-hidden">
+                      <div className="w-full h-1.5 rounded-full bg-[#0D0B14] border border-[#2A2442] overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-gradient-to-r from-purple-500 to-amber-400 transition-all duration-300"
+                          className="h-full rounded-full bg-gradient-to-r from-[#A855F7] to-[#FFB800] transition-all duration-300"
                           style={{ width: `${Math.min(100, Math.round(((mission.progress || 0) / mission.total) * 100))}%` }}
                         />
                       </div>
@@ -614,11 +614,11 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
                 <div className="shrink-0 text-right">
                   <div className="flex items-center gap-1 justify-end">
                     <span className="text-xs">👑</span>
-                    <span className="text-sm font-black text-amber-400 font-mono">
+                    <span className="text-sm font-black text-[#FFB800] font-mono">
                       +{formatNumber(mission.reward)}
                     </span>
                   </div>
-                  <span className="text-[9px] uppercase font-bold text-amber-300/80">
+                  <span className="text-[9px] uppercase font-bold text-[#9E98B3]">
                     TOM
                   </span>
                 </div>
