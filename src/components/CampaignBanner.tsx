@@ -22,10 +22,10 @@ interface CampaignBannerProps {
 
 const DEFAULT_CAMPAIGN_DATA: CampaignStatusResponseDto = {
   campaign: {
-    id: '5k-members-celebration',
+    id: '20k-active-users-celebration',
     slug: '5k_members_celebration',
-    title: '5K Members Celebration',
-    description: 'Special Achievement Rewards celebrating 5,000 Telegram Members! 30% Instant Cashback + $1 USDT Daily Rewards for up to 13 days.',
+    title: '20K Active Users Celebration',
+    description: 'Special Achievement Rewards celebrating 20,000 Active Users! 30% Instant Cashback + $1 USDT Daily Rewards for up to 13 days.',
     isActive: true,
     minDepositUsdt: 5.0,
     maxDepositUsdt: 10.0,
@@ -41,12 +41,24 @@ const DEFAULT_CAMPAIGN_DATA: CampaignStatusResponseDto = {
   participation: null,
 };
 
+const normalizeCampaignTitle = (rawTitle?: string | null): string => {
+  if (!rawTitle || /5k\s*members/i.test(rawTitle)) {
+    return '20K ACTIVE USERS CELEBRATION';
+  }
+  return rawTitle.toUpperCase();
+};
+
 const getInitialData = (): CampaignStatusResponseDto => {
   try {
     const cached = sessionStorage.getItem('supertom_campaign_status');
     if (cached) {
       const parsed = JSON.parse(cached);
-      if (parsed && parsed.campaign) return parsed;
+      if (parsed && parsed.campaign) {
+        if (/5k\s*members/i.test(parsed.campaign.title || '')) {
+          parsed.campaign.title = '20K Active Users Celebration';
+        }
+        return parsed;
+      }
     }
   } catch {}
   return DEFAULT_CAMPAIGN_DATA;
@@ -124,10 +136,10 @@ export const CampaignBanner: React.FC<CampaignBannerProps> = ({ onApplyDeposit }
         <div className="absolute -bottom-10 -left-10 w-28 h-28 bg-fuchsia-600/20 rounded-full blur-2xl pointer-events-none" />
 
         {/* Top Header Badge */}
-        <div className="flex items-center justify-between text-xs">
-          <span className="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-md">
-            <Trophy className="w-3.5 h-3.5 text-amber-400" />
-            <span>5K MEMBERS CELEBRATION</span>
+        <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs">
+          <span className="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-md whitespace-nowrap">
+            <Trophy className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <span>{normalizeCampaignTitle(campaign.title)}</span>
           </span>
           <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${
             isCompleted
@@ -228,7 +240,7 @@ export const CampaignBanner: React.FC<CampaignBannerProps> = ({ onApplyDeposit }
   }
 
   // =========================================================================
-  // VIEW 2: NEW 5K MEMBERS CELEBRATION CAMPAIGN PROMOTION BANNER
+  // VIEW 2: NEW 20K ACTIVE USERS CELEBRATION CAMPAIGN PROMOTION BANNER
   // =========================================================================
   return (
     <div className="rounded-3xl bg-gradient-to-br from-[#1e0a38] via-[#120424] to-[#080114] border-2 border-amber-400/60 p-4 shadow-2xl space-y-3.5 relative overflow-hidden select-none animate-in fade-in">
@@ -237,12 +249,12 @@ export const CampaignBanner: React.FC<CampaignBannerProps> = ({ onApplyDeposit }
       <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-purple-600/30 rounded-full blur-3xl pointer-events-none" />
 
       {/* Top Badge Row */}
-      <div className="flex items-center justify-between text-xs">
-        <span className="px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 to-yellow-500 text-purple-950 text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-lg shadow-amber-500/30">
-          <Trophy className="w-3.5 h-3.5 text-purple-950" />
-          <span>5K MEMBERS CELEBRATION!</span>
+      <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs">
+        <span className="px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 to-yellow-500 text-purple-950 text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-lg shadow-amber-500/30 whitespace-nowrap">
+          <Trophy className="w-3.5 h-3.5 text-purple-950 shrink-0" />
+          <span>{normalizeCampaignTitle(campaign.title)}!</span>
         </span>
-        <span className="text-[10px] text-amber-300 font-bold flex items-center gap-1.5 bg-amber-950/60 px-2 py-0.5 rounded-full border border-amber-500/30">
+        <span className="text-[10px] text-amber-300 font-bold flex items-center gap-1.5 bg-amber-950/60 px-2 py-0.5 rounded-full border border-amber-500/30 whitespace-nowrap">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
           <span>🎉 Special Milestone Rewards</span>
         </span>

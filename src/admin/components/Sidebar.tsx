@@ -54,7 +54,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab }) => {
     { id: 'payouts' as AdminTab, label: 'Payouts & Deposits', icon: ArrowDownUp },
     { id: 'payoutAutomation' as AdminTab, label: 'Payout Automation', icon: Radio },
     { id: 'tonConfig' as AdminTab, label: 'TON Configuration', icon: Coins },
-    { id: 'campaign' as AdminTab, label: '5K Celebration', icon: Flame },
+    { id: 'campaign' as AdminTab, label: '20K Celebration', icon: Flame },
     { id: 'broadcast' as AdminTab, label: 'User Broadcast', icon: Megaphone },
     { id: 'transactions' as AdminTab, label: 'Ledger Audit', icon: FileText },
     { id: 'referrals' as AdminTab, label: 'Referral Tree', icon: Network },

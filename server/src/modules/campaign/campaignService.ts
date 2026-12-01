@@ -64,7 +64,7 @@ export class CampaignService {
   }
 
   /**
-   * Retrieves or provisions the default 5K Members Celebration campaign in the DB
+   * Retrieves or provisions the default 20K Active Users Celebration campaign in the DB
    */
   public static async getOrCreateDefaultCampaign() {
     const now = Date.now();
@@ -76,12 +76,16 @@ export class CampaignService {
       where: { slug: CampaignService.DEFAULT_SLUG },
     });
 
+    const targetTitle = '20K Active Users Celebration';
+    const targetDescription =
+      'Special Achievement Rewards celebrating 20,000 Active Users! 30% Instant Cashback + $1 USDT Daily Rewards for up to 13 days.';
+
     if (!campaign) {
       campaign = await prisma.campaign.create({
         data: {
           slug: CampaignService.DEFAULT_SLUG,
-          title: '5K Members Celebration',
-          description: 'Special Achievement Rewards celebrating 5,000 Telegram Members! 30% Instant Cashback + $1 USDT Daily Rewards for up to 13 days.',
+          title: targetTitle,
+          description: targetDescription,
           isActive: true,
           minDepositUsdt: new Prisma.Decimal(5.0),
           maxDepositUsdt: new Prisma.Decimal(10.0),
@@ -91,6 +95,16 @@ export class CampaignService {
           maxRewardDays: 13,
           allowMultipleCashbacks: false,
           startDate: new Date(),
+        },
+      });
+    } else if (/5k\s*members/i.test(campaign.title)) {
+      campaign = await prisma.campaign.update({
+        where: { id: campaign.id },
+        data: {
+          title: targetTitle,
+          description: /5,000\s*Telegram\s*Members/i.test(campaign.description || '')
+            ? targetDescription
+            : campaign.description,
         },
       });
     }
@@ -149,7 +163,7 @@ export class CampaignService {
       if (!campaign.allowMultipleCashbacks) {
         return {
           qualified: false,
-          message: 'User already enrolled in 5K Members Celebration daily reward schedule',
+          message: 'User already enrolled in 20K Active Users Celebration daily reward schedule',
         };
       }
     }
@@ -194,7 +208,7 @@ export class CampaignService {
         type: 'INSTANT_CASHBACK',
         amount: BigInt(cashbackPoops),
         referenceId: deposit.id,
-        description: `5K Members Celebration: 30% Instant Cashback for $${depositAmountNum.toFixed(2)} USDT deposit`,
+        description: `20K Active Users Celebration: 30% Instant Cashback for $${depositAmountNum.toFixed(2)} USDT deposit`,
         idempotencyKey: `cashback_${campaign.id}_${deposit.id}`,
       });
     }
@@ -203,7 +217,7 @@ export class CampaignService {
       qualified: true,
       cashbackPoops,
       rewardDays,
-      message: `Enrolled in 5K Celebration! Credited ${cashbackPoops.toLocaleString()} TomCoins (30% cashback) + unlocked ${rewardDays} days of daily rewards!`,
+      message: `Enrolled in 20K Active Users Celebration! Credited ${cashbackPoops.toLocaleString()} TomCoins (30% cashback) + unlocked ${rewardDays} days of daily rewards!`,
     };
   }
 
@@ -294,7 +308,7 @@ export class CampaignService {
             type: 'DAILY_CAMPAIGN_REWARD',
             amount: BigInt(dailyPoops),
             referenceId: current.id,
-            description: `5K Members Celebration: Day ${nextDayIndex} of ${current.totalRewardDays} Daily Reward (2,000 TomCoins)`,
+            description: `20K Active Users Celebration: Day ${nextDayIndex} of ${current.totalRewardDays} Daily Reward (2,000 TomCoins)`,
             idempotencyKey: `daily_reward_${current.id}_${nextDayIndex}_${todayDateStr}`,
           });
 

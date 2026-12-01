@@ -27,7 +27,7 @@ export const CampaignPage: React.FC = () => {
 
   // Form states
   const [isActive, setIsActive] = useState(true);
-  const [title, setTitle] = useState('5K Members Celebration');
+  const [title, setTitle] = useState('20K Active Users Celebration');
   const [description, setDescription] = useState('');
   const [minDeposit, setMinDeposit] = useState(5.0);
   const [maxDeposit, setMaxDeposit] = useState(10.0);
@@ -150,7 +150,7 @@ export const CampaignPage: React.FC = () => {
     return (
       <div className="flex items-center justify-center p-12 text-slate-400">
         <RefreshCw className="w-5 h-5 animate-spin mr-2 text-amber-400" />
-        <span>Loading 5K Members Celebration Campaign...</span>
+        <span>Loading 20K Active Users Celebration Campaign...</span>
       </div>
     );
   }
@@ -169,7 +169,7 @@ export const CampaignPage: React.FC = () => {
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-lg font-black text-white font-display">
-                5K Members Celebration Campaign
+                20K Active Users Celebration Campaign
               </h2>
               <Badge status={isActive ? 'ACTIVE' : 'DISABLED'} />
             </div>
@@ -498,7 +498,7 @@ export const CampaignPage: React.FC = () => {
 
         {recentParticipations.length === 0 ? (
           <div className="p-8 text-center text-slate-500 text-xs">
-            No participants enrolled in the 5K Members Celebration yet. Qualifying deposits of $5–$10 will appear here automatically!
+            No participants enrolled in the 20K Active Users Celebration yet. Qualifying deposits of $5–$10 will appear here automatically!
           </div>
         ) : (
           <div className="overflow-x-auto">

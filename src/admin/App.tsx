@@ -78,7 +78,7 @@ export const App: React.FC = () => {
       subtitle: 'Manage receiving address, TON Connect manifest, network thresholds, and live monitoring.',
     },
     campaign: {
-      title: '5K Members Achievement Celebration',
+      title: '20K Active Users Achievement Celebration',
       subtitle: 'Manage 30% instant cashback, tiered daily rewards, participant schedules, and batch disbursements.',
     },
     broadcast: {
