@@ -88,17 +88,45 @@ class ApiClient {
       headers['X-Telegram-Init-Data'] = this.rawInitData;
     }
 
-    try {
+    const executeFetch = async (targetUrl: string): Promise<Response> => {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(targetUrl, {
+          ...fetchOptions,
+          headers,
+          signal: controller.signal,
+        });
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    };
 
-      const response = await fetch(url, {
-        ...fetchOptions,
-        headers,
-        signal: controller.signal,
-      });
+    try {
+      let response: Response;
+      try {
+        response = await executeFetch(url);
+      } catch (primaryErr: unknown) {
+        // Fallback 1: If cross-origin request to onrender.com threw a network/CORS error on Vercel/hosted HTTPS,
+        // retry via same-origin Vercel proxy (/api/v1/* -> onrender.com)
+        const isAbort = primaryErr instanceof Error && primaryErr.name === 'AbortError';
+        const canUseSameOriginProxy =
+          !isAbort &&
+          typeof window !== 'undefined' &&
+          window.location.protocol === 'https:' &&
+          API_BASE_URL.startsWith('http');
 
-      clearTimeout(timeoutId);
+        if (!canUseSameOriginProxy) {
+          throw primaryErr;
+        }
+        response = await executeFetch(`/api/v1${formattedEndpoint}`);
+      }
+
+      // Brief retry on transient Render gateway 502/503/504 during container restarts
+      if ([502, 503, 504].includes(response.status)) {
+        await new Promise((r) => setTimeout(r, 1200));
+        response = await executeFetch(response.url || url);
+      }
 
       if (!response.ok) {
         let errorMsg = `Server error: ${response.status} ${response.statusText}`;
@@ -145,7 +173,7 @@ class ApiClient {
           code: isAbort ? 'TIMEOUT' : 'NETWORK_ERROR',
           message: isAbort
             ? 'Request timed out. Please check your network connection.'
-            : 'Backend service unreachable. Running in offline preview mode.',
+            : 'Server temporarily unreachable or waking up. Please try again in a few seconds.',
           details: err instanceof Error ? err.message : String(err),
         },
       };

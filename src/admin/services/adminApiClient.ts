@@ -58,12 +58,38 @@ class AdminApiClient {
       headers['Authorization'] = `Bearer ${this.token}`;
     }
 
-    try {
+    const executeFetch = async (targetUrl: string): Promise<Response> => {
       const controller = new AbortController();
       const timeoutId = window.setTimeout(() => controller.abort(), 20000);
+      try {
+        return await fetch(targetUrl, { ...options, headers, signal: controller.signal });
+      } finally {
+        window.clearTimeout(timeoutId);
+      }
+    };
 
-      const res = await fetch(url, { ...options, headers, signal: controller.signal });
-      window.clearTimeout(timeoutId);
+    try {
+      let res: Response;
+      try {
+        res = await executeFetch(url);
+      } catch (primaryErr: unknown) {
+        const isAbort = primaryErr instanceof Error && primaryErr.name === 'AbortError';
+        const canUseSameOriginProxy =
+          !isAbort &&
+          typeof window !== 'undefined' &&
+          window.location.protocol === 'https:' &&
+          BASE_URL.startsWith('http');
+
+        if (!canUseSameOriginProxy) {
+          throw primaryErr;
+        }
+        res = await executeFetch(`/api/v1/admin${cleanEndpoint}`);
+      }
+
+      if ([502, 503, 504].includes(res.status)) {
+        await new Promise((r) => setTimeout(r, 1200));
+        res = await executeFetch(res.url || url);
+      }
 
       const json = await res.json().catch(() => null);
 

@@ -12,25 +12,28 @@ import { AdminBroadcastService } from './modules/admin/adminBroadcastService.js'
 async function bootstrap() {
   const app = createApp();
 
-  // Attempt database connection
-  await connectDatabase();
-
-  // Verify and register Telegram Bot Webhook
-  await TelegramBotController.ensureWebhookRegistered();
-
-  // Initialize persistent 8-hour Automatic Wake-Up Broadcast schedule in DB
-  await AdminBroadcastService.getOrInitAutoWakeupConfig().catch((err) =>
-    logger.warn('[AutoWakeupBroadcast] Failed to initialize config on boot:', err)
-  );
-
-  // Start Autonomous Blockchain Deposit Detection & Verification System
-  AutoDepositMonitor.start();
-
+  // Bind HTTP port immediately so Render /health probe succeeds without waiting on external webhooks/DB
   const server = app.listen(env.PORT, env.HOST, () => {
     logger.info(`👑 SuperTom Backend Server running on http://${env.HOST}:${env.PORT}`);
     logger.info(`📚 Swagger Documentation live on http://${env.HOST}:${env.PORT}/api/docs`);
     logger.info(`🩺 Health check live on http://${env.HOST}:${env.PORT}/health`);
   });
+
+  // Connect DB and start background services asynchronously
+  void (async () => {
+    await connectDatabase();
+
+    await TelegramBotController.ensureWebhookRegistered().catch((err) =>
+      logger.warn('[TelegramBot] Startup webhook registration warning:', err)
+    );
+
+    await AdminBroadcastService.getOrInitAutoWakeupConfig().catch((err) =>
+      logger.warn('[AutoWakeupBroadcast] Failed to initialize config on boot:', err)
+    );
+
+    // Start Autonomous Blockchain Deposit Detection & Verification System
+    AutoDepositMonitor.start();
+  })();
 
   // 5K Celebration Campaign: Automated Daily Reward Scheduler
   // Runs every 5 minutes on Render, checking for eligible daily rewards across all participants

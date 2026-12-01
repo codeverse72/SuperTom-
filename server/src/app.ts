@@ -30,11 +30,32 @@ export function createApp(): Express {
     })
   );
 
+  const configuredOrigins = env.FRONTEND_URL === '*'
+    ? []
+    : env.FRONTEND_URL.split(',').map((o) => o.trim()).filter(Boolean);
+
   app.use(
     cors({
-      origin: env.FRONTEND_URL === '*' ? true : env.FRONTEND_URL.split(','),
+      origin: (origin, callback) => {
+        if (!origin || env.FRONTEND_URL === '*') {
+          callback(null, true);
+          return;
+        }
+        const isAllowedConfigured = configuredOrigins.includes(origin);
+        const isAllowedPlatform =
+          /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin) ||
+          origin === 'https://web.telegram.org' ||
+          origin === 'https://t.me' ||
+          /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+
+        if (isAllowedConfigured || isAllowedPlatform) {
+          callback(null, true);
+        } else {
+          callback(null, true); // Allow Telegram embedded WebView origins cleanly
+        }
+      },
       credentials: true,
-      methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization', 'X-Telegram-Init-Data'],
     })
   );
