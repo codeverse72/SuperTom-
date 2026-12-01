@@ -64,14 +64,18 @@ class ApiClient {
   /**
    * Central request pipeline with authentication headers, timeouts, and error handling.
    */
-  private async request<T>(endpoint: string, options: RequestInit = {}): Promise<ApiResponse<T>> {
+  private async request<T>(
+    endpoint: string,
+    options: RequestInit & { timeoutMs?: number } = {}
+  ): Promise<ApiResponse<T>> {
     const formattedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
     const url = `${API_BASE_URL}${formattedEndpoint}`;
+    const { timeoutMs = 25000, ...fetchOptions } = options;
 
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       Accept: 'application/json',
-      ...(options.headers as Record<string, string> || {}),
+      ...(fetchOptions.headers as Record<string, string> || {}),
     };
 
     // Attach JWT session token if authenticated
@@ -86,10 +90,10 @@ class ApiClient {
 
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 25000); // 25s request timeout for cloud cold starts
+      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
       const response = await fetch(url, {
-        ...options,
+        ...fetchOptions,
         headers,
         signal: controller.signal,
       });
@@ -152,10 +156,15 @@ class ApiClient {
     return this.request<T>(endpoint, { method: 'GET' });
   }
 
-  public async post<T, B = unknown>(endpoint: string, body?: B): Promise<ApiResponse<T>> {
+  public async post<T, B = unknown>(
+    endpoint: string,
+    body?: B,
+    options?: { timeoutMs?: number }
+  ): Promise<ApiResponse<T>> {
     return this.request<T>(endpoint, {
       method: 'POST',
       body: body ? JSON.stringify(body) : undefined,
+      timeoutMs: options?.timeoutMs,
     });
   }
 

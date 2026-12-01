@@ -66,12 +66,12 @@ export class SpinController {
   }
 
   /**
-   * Helper to fetch dynamic cooldown in ms from cache or DB system settings
+   * Loads and caches all milestone cooldowns (in ms) safely outside interactive transactions.
    */
-  public static async getMilestoneCooldownMs(milestone: number): Promise<number> {
+  public static async getAllCooldownsMs(): Promise<Record<number, number>> {
     const now = Date.now();
     if (SpinController.cachedCooldowns && SpinController.cooldownCacheExpiry > now) {
-      return SpinController.cachedCooldowns[milestone] || MILESTONE_COOLDOWNS[milestone] || 2 * 3600 * 1000;
+      return SpinController.cachedCooldowns;
     }
 
     try {
@@ -87,10 +87,18 @@ export class SpinController {
         };
         SpinController.cachedCooldowns = map;
         SpinController.cooldownCacheExpiry = now + 30 * 1000; // 30s cache
-        return map[milestone] || 2 * 3600 * 1000;
+        return map;
       }
     } catch {}
-    return MILESTONE_COOLDOWNS[milestone] || 2 * 3600 * 1000;
+    return { ...MILESTONE_COOLDOWNS };
+  }
+
+  /**
+   * Helper to fetch dynamic cooldown in ms from cache or DB system settings
+   */
+  public static async getMilestoneCooldownMs(milestone: number): Promise<number> {
+    const map = await SpinController.getAllCooldownsMs();
+    return map[milestone] || MILESTONE_COOLDOWNS[milestone] || 2 * 3600 * 1000;
   }
 
   /**
@@ -271,18 +279,31 @@ export class SpinController {
     }
 
     try {
-      const drawnReward = await SpinController.drawReward();
+      // Preload reward and cooldown config BEFORE opening interactive DB transaction
+      // (prevents connection-pool starvation / deadlock on outer prisma queries inside $transaction)
+      const [drawnReward, cooldownsMap] = await Promise.all([
+        SpinController.drawReward(),
+        SpinController.getAllCooldownsMs(),
+      ]);
 
       const result = await prisma.$transaction(async (tx) => {
-        const state = await tx.spinState.findUnique({
+        const now = Date.now();
+        let state = await tx.spinState.findUnique({
           where: { userId },
         });
 
         if (!state) {
-          throw new Error('Spin state not found');
+          state = await tx.spinState.create({
+            data: {
+              userId,
+              currentMilestone: 1,
+              cycleCount: 1,
+              nextUnlockAt: new Date(now),
+              claimedMilestones: '[]',
+            },
+          });
         }
 
-        const now = Date.now();
         if (now < state.nextUnlockAt.getTime()) {
           const remainingSec = Math.ceil((state.nextUnlockAt.getTime() - now) / 1000);
           throw new Error(`Free spin locked. Please wait ${remainingSec} seconds.`);
@@ -310,7 +331,7 @@ export class SpinController {
           claimedList = []; // reset for new cycle
         }
 
-        const cooldownMs = await SpinController.getMilestoneCooldownMs(nextM);
+        const cooldownMs = cooldownsMap[nextM] || MILESTONE_COOLDOWNS[nextM] || 2 * 3600 * 1000;
         const nextUnlockAt = new Date(now + cooldownMs);
 
         // 1. Update spin state
@@ -373,7 +394,7 @@ export class SpinController {
           nextM,
           nextUnlockTimestamp: nextUnlockAt.getTime(),
         };
-      });
+      }, { maxWait: 5000, timeout: 10000 });
 
       sendSuccess(res, {
         rewardId: drawnReward.id,
