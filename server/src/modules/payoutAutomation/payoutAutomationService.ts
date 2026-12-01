@@ -518,12 +518,23 @@ export class PayoutAutomationService {
 
     if (!html) {
       try {
-        const { execSync } = await import('child_process');
+        const { execFile } = await import('child_process');
+        const { promisify } = await import('util');
+        const execFileAsync = promisify(execFile);
         const curlCmd = process.platform === 'win32' ? 'curl.exe' : 'curl';
-        html = execSync(
-          `${curlCmd} -4 -s -L -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36" "https://t.me/s/${username}"`,
+        const { stdout } = await execFileAsync(
+          curlCmd,
+          [
+            '-4',
+            '-s',
+            '-L',
+            '-A',
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+            `https://t.me/s/${username}`,
+          ],
           { timeout: 10000, maxBuffer: 10 * 1024 * 1024 }
-        ).toString();
+        );
+        html = stdout;
       } catch {
         html = '';
       }

@@ -10,7 +10,7 @@ import { adManager } from '../services/adManager';
 
 const SPIN_CRUISE_DEG_PER_SEC = 1080; // Crisp 3 rotations/sec instant spin
 const MIN_FREE_SPIN_MS = 350; // Brief minimum spin even on ultra-fast network responses
-const SPIN_WATCHDOG_MS = 15000; // Hard upper safety bound so wheel can never spin indefinitely
+const SPIN_WATCHDOG_MS = 58000; // Hard upper safety bound so wheel can never spin indefinitely
 
 export const SpinWheelModal: React.FC = () => {
   const { 

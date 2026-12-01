@@ -13,6 +13,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { useTelegram } from './hooks/useTelegram';
 import { sound } from './utils/sound';
 import { adManager } from './services/adManager';
+import { apiClient } from './services/apiClient';
 
 // Lazy-load AdminApp so Telegram Mini App users do not download any admin bundle assets
 const AdminApp = React.lazy(() =>
@@ -59,6 +60,12 @@ export default function App() {
     return 'home';
   });
   const { showBack, hideBack, hapticSelection } = useTelegram();
+
+  // Pre-warm Render backend immediately on app open so cold starts finish before user taps Spin
+  useEffect(() => {
+    if (isAdminRoute) return;
+    void apiClient.get('/health');
+  }, [isAdminRoute]);
 
   // Trigger polite auto-ad on app startup / opening with a short delay so King Tom renders first,
   // respecting the 1-minute minimum cooldown. Also run periodic interval every 1 minute while playing.

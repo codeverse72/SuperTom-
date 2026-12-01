@@ -10,6 +10,6 @@ export const spinService = {
     return apiClient.get<SpinStatusDto>('/spin/status');
   },
   claimSpin: async (): Promise<ApiResponse<SpinClaimResultDto>> => {
-    return apiClient.post<SpinClaimResultDto>('/spin/claim', undefined, { timeoutMs: 14000 });
+    return apiClient.post<SpinClaimResultDto>('/spin/claim', undefined, { timeoutMs: 55000 });
   }
 };

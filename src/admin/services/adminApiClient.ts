@@ -41,6 +41,25 @@ class AdminApiClient {
     return Boolean(this.token);
   }
 
+  /**
+   * Fires a non-blocking /health ping to start waking up a cold Render free-tier instance early.
+   */
+  public async warmUp(): Promise<void> {
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 55000);
+    try {
+      await fetch(`${BASE_URL}/health`, { method: 'GET', signal: controller.signal });
+    } catch {
+      try {
+        await fetch('/api/v1/health', { method: 'GET' });
+      } catch {
+        // Ignore warmup failures; actual requests handle errors cleanly
+      }
+    } finally {
+      window.clearTimeout(timeoutId);
+    }
+  }
+
   private async request<T>(
     endpoint: string,
     options: RequestInit = {}
@@ -60,7 +79,7 @@ class AdminApiClient {
 
     const executeFetch = async (targetUrl: string): Promise<Response> => {
       const controller = new AbortController();
-      const timeoutId = window.setTimeout(() => controller.abort(), 20000);
+      const timeoutId = window.setTimeout(() => controller.abort(), 60000);
       try {
         return await fetch(targetUrl, { ...options, headers, signal: controller.signal });
       } finally {

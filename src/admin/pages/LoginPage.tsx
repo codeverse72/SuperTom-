@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAdminAuth } from '../context/AdminAuthContext';
+import { adminApi } from '../services/adminApiClient';
 import { Crown, Lock, Mail, ShieldCheck, AlertCircle, Eye, EyeOff } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
@@ -9,6 +10,21 @@ export const LoginPage: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isWakingBackend, setIsWakingBackend] = useState(false);
+
+  // Start waking Render backend immediately when the admin login screen mounts
+  useEffect(() => {
+    void adminApi.warmUp();
+  }, []);
+
+  useEffect(() => {
+    if (!isLoading) {
+      setIsWakingBackend(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setIsWakingBackend(true), 4000);
+    return () => window.clearTimeout(timer);
+  }, [isLoading]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -113,6 +129,12 @@ export const LoginPage: React.FC = () => {
               </>
             )}
           </button>
+
+          {isWakingBackend && (
+            <p className="text-center text-xs text-amber-300/90 mt-2 animate-pulse">
+              Waking up backend server (can take up to 50s on Render free tier)...
+            </p>
+          )}
         </form>
 
         <div className="mt-6 pt-5 border-t border-purple-900/40 text-center">

@@ -70,7 +70,7 @@ class ApiClient {
   ): Promise<ApiResponse<T>> {
     const formattedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
     const url = `${API_BASE_URL}${formattedEndpoint}`;
-    const { timeoutMs = 25000, ...fetchOptions } = options;
+    const { timeoutMs = 55000, ...fetchOptions } = options;
 
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
