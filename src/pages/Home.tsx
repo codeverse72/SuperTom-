@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { BalanceCard } from '../components/BalanceCard';
 import { CatCharacter } from '../components/CatCharacter';
-import { VipDepositBanner } from '../components/VipDepositBanner';
+import { CampaignBanner } from '../components/CampaignBanner';
 import { SpinTimer } from '../components/SpinTimer';
 import { ProductionCard } from '../components/ProductionCard';
 import { FeedingModal } from '../components/FeedingModal';
@@ -24,8 +24,8 @@ export const Home: React.FC<HomeProps> = ({ onNavigateToStore, onNavigateToDepos
       {/* 2. Main 3D Royal Cat Character sitting on Throne with Interactive Speech Bubbles */}
       <CatCharacter onNavigateToDeposit={onNavigateToDeposit} />
 
-      {/* 3. VIP Deposit Promotional Banner (30% Cashback + Instant Withdrawals) */}
-      <VipDepositBanner onNavigateToDeposit={onNavigateToDeposit} />
+      {/* 3. 20K Active Users Celebration Campaign Banner (30% Cashback + $1 USDT Daily) */}
+      <CampaignBanner onApplyDeposit={() => onNavigateToDeposit?.()} />
 
       {/* 4. FREE SPIN TIMER SYSTEM (3 Milestones: 2h, 4h, 8h) */}
       <SpinTimer />
