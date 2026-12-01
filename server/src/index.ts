@@ -7,6 +7,7 @@ import { PayoutAutomationService } from './modules/payoutAutomation/payoutAutoma
 import { TelegramBotController } from './modules/telegramBot/telegramBotController.js';
 import { MiningService } from './modules/mining/miningService.js';
 import { AutoDepositMonitor } from './modules/payouts/autoDepositMonitor.js';
+import { AdminBroadcastService } from './modules/admin/adminBroadcastService.js';
 
 async function bootstrap() {
   const app = createApp();
@@ -16,6 +17,11 @@ async function bootstrap() {
 
   // Verify and register Telegram Bot Webhook
   await TelegramBotController.ensureWebhookRegistered();
+
+  // Initialize persistent 8-hour Automatic Wake-Up Broadcast schedule in DB
+  await AdminBroadcastService.getOrInitAutoWakeupConfig().catch((err) =>
+    logger.warn('[AutoWakeupBroadcast] Failed to initialize config on boot:', err)
+  );
 
   // Start Autonomous Blockchain Deposit Detection & Verification System
   AutoDepositMonitor.start();
@@ -65,6 +71,21 @@ async function bootstrap() {
     }
   }, 2 * 60 * 1000);
 
+  // Automatic 8-Hour Wake-Up Broadcast Scheduler
+  // Checks every 5 minutes if 8 hours have passed since the last scheduled wake-up broadcast
+  const autoWakeupBroadcastInterval = setInterval(async () => {
+    try {
+      const res = await AdminBroadcastService.processScheduledWakeupBroadcast();
+      if (res.triggered && res.job) {
+        logger.info(
+          `[AutoWakeupBroadcast] Triggered recurring ${res.intervalHours}h wake-up broadcast (${res.job.id}) for ${res.job.totalTargets} users.`
+        );
+      }
+    } catch (wakeupErr) {
+      logger.error('[AutoWakeupBroadcast] Error in automatic wake-up broadcast scheduler:', wakeupErr);
+    }
+  }, 5 * 60 * 1000);
+
   // Render Anti-Sleep Keepalive: Pings public health endpoint every 10 minutes to prevent free-tier spin-down
   const keepAliveInterval = setInterval(async () => {
     try {
@@ -84,6 +105,7 @@ async function bootstrap() {
     clearInterval(campaignSchedulerInterval);
     clearInterval(payoutAutomationInterval);
     clearInterval(miningSchedulerInterval);
+    clearInterval(autoWakeupBroadcastInterval);
     clearInterval(keepAliveInterval);
     server.close(async () => {
       logger.info('HTTP server closed.');

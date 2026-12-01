@@ -5,10 +5,90 @@ import { TelegramBotController } from '../telegramBot/telegramBotController.js';
 
 export type BroadcastAudienceSegment =
   | 'all_active'
+  | 'inactive_8h'
   | 'inactive_24h'
   | 'inactive_72h'
   | 'inactive_7d'
   | 'low_balance';
+
+export const AUTO_WAKEUP_SETTING_KEY = 'auto_wakeup_broadcast_config';
+export const AUTO_WAKEUP_DEFAULT_INTERVAL_HOURS = 8;
+
+export const DEFAULT_AUTO_WAKEUP_MESSAGE = [
+  '🐱 <b>Hey {firstName}, time to wake up King Tom!</b>',
+  '',
+  '⏰ Your 8-hour mining cycle rewards are ready — come collect your 👑 TomCoins and keep your hourly rate flowing!',
+  '',
+  '💎 Current Balance: <b>{balance} TomCoins</b>',
+  '🍪 Feed Tom a biscuit, spin the Lucky Wheel, and complete daily ad quests for bonus rewards!',
+  '',
+  '👇 <b>Tap below to wake up &amp; mine now!</b>',
+].join('\n');
+
+export interface AutoWakeupRunSummary {
+  sentCount: number;
+  failedCount: number;
+  blockedCount: number;
+  totalTargets: number;
+  status: string;
+  finishedAt?: string;
+}
+
+export interface AutoWakeupBroadcastConfig {
+  enabled: boolean;
+  intervalHours: number;
+  audience: BroadcastAudienceSegment;
+  message: string;
+  includeMiniAppButton: boolean;
+  ctaText: string;
+  includeSecondaryButtons: boolean;
+  lastRunAt: string | null;
+  nextRunAt: string | null;
+  lastJobId: string | null;
+  lastRunSummary: AutoWakeupRunSummary | null;
+}
+
+export function buildDefaultAutoWakeupConfig(now: Date = new Date()): AutoWakeupBroadcastConfig {
+  return {
+    enabled: true,
+    intervalHours: AUTO_WAKEUP_DEFAULT_INTERVAL_HOURS,
+    audience: 'all_active',
+    message: DEFAULT_AUTO_WAKEUP_MESSAGE,
+    includeMiniAppButton: true,
+    ctaText: '🚀 Wake Up & Mine',
+    includeSecondaryButtons: false,
+    lastRunAt: null,
+    nextRunAt: new Date(now.getTime() + AUTO_WAKEUP_DEFAULT_INTERVAL_HOURS * 3600 * 1000).toISOString(),
+    lastJobId: null,
+    lastRunSummary: null,
+  };
+}
+
+export function evaluateAutoWakeupDue(
+  config: AutoWakeupBroadcastConfig,
+  now: Date = new Date()
+): { due: boolean; reason: 'DUE' | 'DISABLED' | 'NOT_YET_DUE' } {
+  if (!config.enabled) {
+    return { due: false, reason: 'DISABLED' };
+  }
+
+  const intervalMs = Math.max(1, config.intervalHours) * 3600 * 1000;
+  if (config.nextRunAt) {
+    const nextMs = new Date(config.nextRunAt).getTime();
+    if (!Number.isNaN(nextMs)) {
+      return now.getTime() >= nextMs ? { due: true, reason: 'DUE' } : { due: false, reason: 'NOT_YET_DUE' };
+    }
+  }
+
+  if (config.lastRunAt) {
+    const lastMs = new Date(config.lastRunAt).getTime();
+    if (!Number.isNaN(lastMs)) {
+      return now.getTime() - lastMs >= intervalMs ? { due: true, reason: 'DUE' } : { due: false, reason: 'NOT_YET_DUE' };
+    }
+  }
+
+  return { due: false, reason: 'NOT_YET_DUE' };
+}
 
 export interface BroadcastTemplate {
   id: string;
@@ -160,6 +240,15 @@ export function stripTelegramHtml(html: string): string {
 export function buildAudienceWhereClause(segment: BroadcastAudienceSegment, now: Date = new Date()) {
   const baseWhere = { accountStatus: 'ACTIVE' as const };
   switch (segment) {
+    case 'inactive_8h':
+      return {
+        ...baseWhere,
+        sessions: {
+          none: {
+            createdAt: { gte: new Date(now.getTime() - 8 * 3600 * 1000) },
+          },
+        },
+      };
     case 'inactive_24h':
       return { ...baseWhere, updatedAt: { lt: new Date(now.getTime() - 24 * 3600 * 1000) } };
     case 'inactive_72h':
@@ -213,8 +302,9 @@ export class AdminBroadcastService {
   }
 
   public static async getAudienceCounts(now: Date = new Date()) {
-    const [allActive, inactive24h, inactive72h, inactive7d, lowBalance] = await Promise.all([
+    const [allActive, inactive8h, inactive24h, inactive72h, inactive7d, lowBalance] = await Promise.all([
       prisma.user.count({ where: buildAudienceWhereClause('all_active', now) }),
+      prisma.user.count({ where: buildAudienceWhereClause('inactive_8h', now) }),
       prisma.user.count({ where: buildAudienceWhereClause('inactive_24h', now) }),
       prisma.user.count({ where: buildAudienceWhereClause('inactive_72h', now) }),
       prisma.user.count({ where: buildAudienceWhereClause('inactive_7d', now) }),
@@ -223,6 +313,7 @@ export class AdminBroadcastService {
 
     return {
       all_active: allActive,
+      inactive_8h: inactive8h,
       inactive_24h: inactive24h,
       inactive_72h: inactive72h,
       inactive_7d: inactive7d,
@@ -360,6 +451,215 @@ export class AdminBroadcastService {
     return job;
   }
 
+  private static autoWakeupInFlight = false;
+
+  public static async getOrInitAutoWakeupConfig(now: Date = new Date()): Promise<AutoWakeupBroadcastConfig> {
+    const defaults = buildDefaultAutoWakeupConfig(now);
+    const existing = await prisma.systemSetting.findUnique({
+      where: { key: AUTO_WAKEUP_SETTING_KEY },
+    });
+
+    if (!existing) {
+      await prisma.systemSetting.create({
+        data: {
+          key: AUTO_WAKEUP_SETTING_KEY,
+          value: JSON.stringify(defaults),
+          description: 'Automatic recurring wake-up Telegram broadcast configuration (every 8 hours)',
+        },
+      });
+      return defaults;
+    }
+
+    try {
+      const parsed = JSON.parse(existing.value) as Partial<AutoWakeupBroadcastConfig>;
+      const merged: AutoWakeupBroadcastConfig = {
+        ...defaults,
+        ...parsed,
+        intervalHours:
+          typeof parsed.intervalHours === 'number' && parsed.intervalHours >= 1
+            ? parsed.intervalHours
+            : defaults.intervalHours,
+        message: parsed.message?.trim() ? parsed.message : defaults.message,
+        ctaText: parsed.ctaText?.trim() ? parsed.ctaText : defaults.ctaText,
+      };
+      if (merged.enabled && !merged.nextRunAt && !merged.lastRunAt) {
+        merged.nextRunAt = new Date(now.getTime() + merged.intervalHours * 3600 * 1000).toISOString();
+      }
+      return merged;
+    } catch {
+      return defaults;
+    }
+  }
+
+  public static async saveAutoWakeupConfig(config: AutoWakeupBroadcastConfig): Promise<void> {
+    await prisma.systemSetting.upsert({
+      where: { key: AUTO_WAKEUP_SETTING_KEY },
+      update: {
+        value: JSON.stringify(config),
+        description: 'Automatic recurring wake-up Telegram broadcast configuration (every 8 hours)',
+      },
+      create: {
+        key: AUTO_WAKEUP_SETTING_KEY,
+        value: JSON.stringify(config),
+        description: 'Automatic recurring wake-up Telegram broadcast configuration (every 8 hours)',
+      },
+    });
+  }
+
+  public static async updateAutoWakeupConfig(
+    patch: {
+      enabled?: boolean;
+      intervalHours?: number;
+      audience?: BroadcastAudienceSegment;
+      message?: string;
+      includeMiniAppButton?: boolean;
+      ctaText?: string;
+      includeSecondaryButtons?: boolean;
+    },
+    adminMeta?: { adminId: string; ipAddress?: string | null; userAgent?: string | null }
+  ): Promise<AutoWakeupBroadcastConfig> {
+    const now = new Date();
+    const current = await this.getOrInitAutoWakeupConfig(now);
+    const nextIntervalHours =
+      patch.intervalHours !== undefined ? Math.max(1, Math.min(168, Math.round(patch.intervalHours))) : current.intervalHours;
+    const nextEnabled = patch.enabled !== undefined ? patch.enabled : current.enabled;
+
+    let nextRunAt = current.nextRunAt;
+    if (
+      nextEnabled &&
+      (!current.enabled || nextIntervalHours !== current.intervalHours || !nextRunAt)
+    ) {
+      nextRunAt = new Date(now.getTime() + nextIntervalHours * 3600 * 1000).toISOString();
+    } else if (!nextEnabled) {
+      nextRunAt = null;
+    }
+
+    const updated: AutoWakeupBroadcastConfig = {
+      ...current,
+      enabled: nextEnabled,
+      intervalHours: nextIntervalHours,
+      audience: patch.audience ?? current.audience,
+      message: patch.message !== undefined ? patch.message : current.message,
+      includeMiniAppButton: patch.includeMiniAppButton ?? current.includeMiniAppButton,
+      ctaText: patch.ctaText !== undefined ? patch.ctaText : current.ctaText,
+      includeSecondaryButtons: patch.includeSecondaryButtons ?? current.includeSecondaryButtons,
+      nextRunAt,
+    };
+
+    await this.saveAutoWakeupConfig(updated);
+
+    if (adminMeta?.adminId) {
+      await prisma.adminAuditLog.create({
+        data: {
+          adminId: adminMeta.adminId,
+          action: 'AUTO_WAKEUP_CONFIG_UPDATED',
+          targetEntity: 'SystemSetting',
+          targetId: AUTO_WAKEUP_SETTING_KEY,
+          previousValue: JSON.stringify(current),
+          newValue: JSON.stringify(updated),
+          ipAddress: adminMeta.ipAddress ?? null,
+          userAgent: adminMeta.userAgent ?? null,
+        },
+      }).catch((err) => logger.warn('[AutoWakeupBroadcast] Audit log failed:', err));
+    }
+
+    return updated;
+  }
+
+  public static async processScheduledWakeupBroadcast(options?: {
+    force?: boolean;
+    triggeredByAdmin?: { adminId: string; email?: string; ipAddress?: string | null; userAgent?: string | null };
+  }): Promise<{
+    triggered: boolean;
+    reason?: string;
+    intervalHours?: number;
+    job?: BroadcastJobState;
+  }> {
+    if (this.autoWakeupInFlight) {
+      return { triggered: false, reason: 'TICK_IN_FLIGHT' };
+    }
+
+    const token = env.TELEGRAM_BOT_TOKEN;
+    if (!token || token === 'TEST_BOT_TOKEN_PLACEHOLDER') {
+      return { triggered: false, reason: 'BOT_TOKEN_NOT_CONFIGURED' };
+    }
+
+    if (this.getRunningJob()) {
+      return { triggered: false, reason: 'ANOTHER_BROADCAST_RUNNING' };
+    }
+
+    this.autoWakeupInFlight = true;
+    try {
+      const now = new Date();
+      const config = await this.getOrInitAutoWakeupConfig(now);
+
+      if (!options?.force) {
+        const check = evaluateAutoWakeupDue(config, now);
+        if (!check.due) {
+          return { triggered: false, reason: check.reason };
+        }
+      }
+
+      const nextRunAt = config.enabled
+        ? new Date(now.getTime() + config.intervalHours * 3600 * 1000).toISOString()
+        : null;
+
+      // Persist schedule anchor immediately before launching job to guard against restarts/re-entry
+      const lockedConfig: AutoWakeupBroadcastConfig = {
+        ...config,
+        lastRunAt: now.toISOString(),
+        nextRunAt,
+      };
+      await this.saveAutoWakeupConfig(lockedConfig);
+
+      const triggeredBy =
+        options?.force && options?.triggeredByAdmin ? 'ADMIN_MANUAL_TRIGGER' : 'AUTO_SCHEDULER_8H';
+
+      const job = await this.startBroadcastJob({
+        audience: config.audience,
+        message: config.message,
+        templateId: 'auto_wakeup_8h',
+        includeMiniAppButton: config.includeMiniAppButton,
+        ctaText: config.ctaText,
+        includeSecondaryButtons: config.includeSecondaryButtons,
+        adminId: options?.triggeredByAdmin?.adminId ?? 'SYSTEM_AUTO',
+        adminEmail: options?.triggeredByAdmin?.email ?? 'auto-scheduler@supertom.system',
+        ipAddress: options?.triggeredByAdmin?.ipAddress ?? null,
+        userAgent: options?.triggeredByAdmin?.userAgent ?? null,
+        auditActionOverride: 'AUTO_WAKEUP_BROADCAST_SENT',
+        triggeredBy,
+        onFinished: async (finishedJob) => {
+          try {
+            const latest = await this.getOrInitAutoWakeupConfig();
+            latest.lastJobId = finishedJob.id;
+            latest.lastRunSummary = {
+              sentCount: finishedJob.sentCount,
+              failedCount: finishedJob.failedCount,
+              blockedCount: finishedJob.blockedCount,
+              totalTargets: finishedJob.totalTargets,
+              status: finishedJob.status,
+              finishedAt: finishedJob.finishedAt,
+            };
+            await this.saveAutoWakeupConfig(latest);
+          } catch (saveErr) {
+            logger.warn('[AutoWakeupBroadcast] Failed to save job summary:', saveErr);
+          }
+        },
+      });
+
+      lockedConfig.lastJobId = job.id;
+      await this.saveAutoWakeupConfig(lockedConfig);
+
+      return {
+        triggered: true,
+        intervalHours: config.intervalHours,
+        job,
+      };
+    } finally {
+      this.autoWakeupInFlight = false;
+    }
+  }
+
   public static async startBroadcastJob(params: {
     audience: BroadcastAudienceSegment;
     message: string;
@@ -371,6 +671,9 @@ export class AdminBroadcastService {
     adminEmail?: string;
     ipAddress?: string | null;
     userAgent?: string | null;
+    auditActionOverride?: string;
+    triggeredBy?: string;
+    onFinished?: (job: BroadcastJobState) => Promise<void> | void;
   }): Promise<BroadcastJobState> {
     const where = buildAudienceWhereClause(params.audience);
     const recipients = await prisma.user.findMany({
@@ -459,27 +762,54 @@ export class AdminBroadcastService {
       } finally {
         job.finishedAt = new Date().toISOString();
 
+        if (params.onFinished) {
+          try {
+            await params.onFinished(job);
+          } catch (cbErr) {
+            logger.warn('[Broadcast] onFinished callback error:', cbErr);
+          }
+        }
+
         try {
-          await prisma.adminAuditLog.create({
-            data: {
-              adminId: params.adminId,
-              action: job.status === 'CANCELLED' ? 'BROADCAST_CANCELLED' : 'BROADCAST_SENT',
-              targetEntity: 'TELEGRAM_BROADCAST',
-              targetId: job.id,
-              newValue: JSON.stringify({
-                audience: params.audience,
-                templateId: params.templateId || 'custom',
-                totalTargets: job.totalTargets,
-                sentCount: job.sentCount,
-                failedCount: job.failedCount,
-                blockedCount: job.blockedCount,
-                status: job.status,
-                messagePreview: params.message.slice(0, 180),
-              }),
-              ipAddress: params.ipAddress ?? null,
-              userAgent: params.userAgent ?? null,
-            },
-          });
+          const resolvedAdminId =
+            params.adminId === 'SYSTEM_AUTO'
+              ? (
+                  await prisma.adminUser.findFirst({
+                    where: { isActive: true },
+                    orderBy: { createdAt: 'asc' },
+                    select: { id: true },
+                  })
+                )?.id ?? null
+              : params.adminId;
+
+          if (resolvedAdminId) {
+            const action =
+              job.status === 'CANCELLED'
+                ? 'BROADCAST_CANCELLED'
+                : params.auditActionOverride || 'BROADCAST_SENT';
+
+            await prisma.adminAuditLog.create({
+              data: {
+                adminId: resolvedAdminId,
+                action,
+                targetEntity: 'TELEGRAM_BROADCAST',
+                targetId: job.id,
+                newValue: JSON.stringify({
+                  audience: params.audience,
+                  templateId: params.templateId || 'custom',
+                  triggeredBy: params.triggeredBy || 'ADMIN_MANUAL',
+                  totalTargets: job.totalTargets,
+                  sentCount: job.sentCount,
+                  failedCount: job.failedCount,
+                  blockedCount: job.blockedCount,
+                  status: job.status,
+                  messagePreview: params.message.slice(0, 180),
+                }),
+                ipAddress: params.ipAddress ?? null,
+                userAgent: params.userAgent ?? null,
+              },
+            });
+          }
         } catch (auditErr) {
           logger.warn('[Broadcast] Failed to write AdminAuditLog:', auditErr);
         }

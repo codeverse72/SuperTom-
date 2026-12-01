@@ -12,11 +12,22 @@ import {
 
 const AUDIENCE_SEGMENTS = [
   'all_active',
+  'inactive_8h',
   'inactive_24h',
   'inactive_72h',
   'inactive_7d',
   'low_balance',
 ] as const satisfies readonly BroadcastAudienceSegment[];
+
+const updateAutoWakeupSchema = z.object({
+  enabled: z.boolean().optional(),
+  intervalHours: z.number().int().min(1).max(168).optional(),
+  audience: z.enum(AUDIENCE_SEGMENTS).optional(),
+  message: z.string().trim().min(1, 'Broadcast message cannot be empty').max(4000).optional(),
+  includeMiniAppButton: z.boolean().optional(),
+  ctaText: z.string().trim().max(64).optional(),
+  includeSecondaryButtons: z.boolean().optional(),
+});
 
 const sendBroadcastSchema = z.object({
   audience: z.enum(AUDIENCE_SEGMENTS),
@@ -45,7 +56,7 @@ export class AdminBroadcastController {
    */
   public static async getOverview(_req: AuthenticatedAdminRequest, res: Response): Promise<void> {
     try {
-      const [audienceCounts, historyRows] = await Promise.all([
+      const [audienceCounts, historyRows, autoWakeupConfig] = await Promise.all([
         AdminBroadcastService.getAudienceCounts(),
         prisma.adminAuditLog.findMany({
           where: { targetEntity: 'TELEGRAM_BROADCAST' },
@@ -57,6 +68,7 @@ export class AdminBroadcastController {
             },
           },
         }),
+        AdminBroadcastService.getOrInitAutoWakeupConfig(),
       ]);
 
       const history = historyRows.map((row) => {
@@ -86,6 +98,7 @@ export class AdminBroadcastController {
         activeJob: AdminBroadcastService.getRunningJob(),
         recentJobs: AdminBroadcastService.listRecentJobs(),
         history,
+        autoWakeupConfig,
       });
     } catch {
       sendError(res, 'Failed to load broadcast overview', 500, 'SERVER_ERROR');
@@ -273,6 +286,89 @@ export class AdminBroadcastController {
       return;
     }
     sendSuccess(res, { job, message: 'Cancellation requested' });
+  }
+
+  /**
+   * PUT /api/v1/admin/broadcast/auto-wakeup
+   */
+  public static async updateAutoWakeupConfig(req: AuthenticatedAdminRequest, res: Response): Promise<void> {
+    const adminId = req.admin?.adminId;
+    if (!adminId) {
+      sendError(res, 'Unauthorized', 401, 'UNAUTHORIZED');
+      return;
+    }
+
+    const parse = updateAutoWakeupSchema.safeParse(req.body);
+    if (!parse.success) {
+      sendError(res, 'Invalid auto wake-up configuration', 422, 'VALIDATION_ERROR', parse.error.format());
+      return;
+    }
+
+    try {
+      const config = await AdminBroadcastService.updateAutoWakeupConfig(parse.data, {
+        adminId,
+        ipAddress: (req.ip || '0.0.0.0').toString(),
+        userAgent: req.headers['user-agent']?.toString() ?? null,
+      });
+
+      sendSuccess(res, {
+        config,
+        message: config.enabled
+          ? `Automatic wake-up broadcast enabled (every ${config.intervalHours}h).`
+          : 'Automatic wake-up broadcast paused.',
+      });
+    } catch {
+      sendError(res, 'Failed to save automatic wake-up settings', 500, 'SERVER_ERROR');
+    }
+  }
+
+  /**
+   * POST /api/v1/admin/broadcast/auto-wakeup/trigger
+   */
+  public static async triggerAutoWakeupNow(req: AuthenticatedAdminRequest, res: Response): Promise<void> {
+    const adminId = req.admin?.adminId;
+    if (!adminId) {
+      sendError(res, 'Unauthorized', 401, 'UNAUTHORIZED');
+      return;
+    }
+
+    if (!isBotTokenConfigured()) {
+      sendError(res, 'TELEGRAM_BOT_TOKEN is not configured on the server', 400, 'BOT_TOKEN_MISSING');
+      return;
+    }
+
+    const runningJob = AdminBroadcastService.getRunningJob();
+    if (runningJob) {
+      sendError(
+        res,
+        `Another broadcast job (${runningJob.id}) is currently running. Please wait or cancel it first.`,
+        409,
+        'BROADCAST_ALREADY_RUNNING'
+      );
+      return;
+    }
+
+    try {
+      const result = await AdminBroadcastService.processScheduledWakeupBroadcast({
+        force: true,
+        triggeredByAdmin: {
+          adminId,
+          email: req.admin?.email,
+          ipAddress: (req.ip || '0.0.0.0').toString(),
+          userAgent: req.headers['user-agent']?.toString() ?? null,
+        },
+      });
+
+      if (!result.triggered || !result.job) {
+        sendError(res, `Could not start wake-up broadcast (${result.reason || 'UNKNOWN'})`, 400, 'TRIGGER_FAILED');
+        return;
+      }
+
+      const config = await AdminBroadcastService.getOrInitAutoWakeupConfig();
+      sendSuccess(res, { job: result.job, config }, 202);
+    } catch {
+      sendError(res, 'Failed to trigger wake-up broadcast', 500, 'SERVER_ERROR');
+    }
   }
 }
 

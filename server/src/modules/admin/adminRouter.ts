@@ -296,5 +296,15 @@ adminRouter.post(
   requireAdminRole(['SUPER_ADMIN', 'ADMIN']),
   AdminBroadcastController.cancelJob
 );
+adminRouter.put(
+  '/broadcast/auto-wakeup',
+  requireAdminRole(['SUPER_ADMIN', 'ADMIN']),
+  AdminBroadcastController.updateAutoWakeupConfig
+);
+adminRouter.post(
+  '/broadcast/auto-wakeup/trigger',
+  requireAdminRole(['SUPER_ADMIN', 'ADMIN']),
+  AdminBroadcastController.triggerAutoWakeupNow
+);
 
 

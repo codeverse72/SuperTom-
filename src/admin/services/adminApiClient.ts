@@ -788,6 +788,7 @@ class AdminApiClient {
 
   // === Telegram Broadcast & Wake-Up Center ===
   public async getBroadcastOverview() {
+    type Segment = 'all_active' | 'inactive_8h' | 'inactive_24h' | 'inactive_72h' | 'inactive_7d' | 'low_balance';
     return this.request<{
       botConfigured: boolean;
       templates: Array<{
@@ -795,18 +796,39 @@ class AdminApiClient {
         name: string;
         category: 'wake-up' | 'engagement' | 'quests' | 'growth' | 'announcement';
         badge: string;
-        defaultAudience: 'all_active' | 'inactive_24h' | 'inactive_72h' | 'inactive_7d' | 'low_balance';
+        defaultAudience: Segment;
         ctaText: string;
         includeSecondaryButtons: boolean;
         message: string;
       }>;
-      audienceCounts: Record<'all_active' | 'inactive_24h' | 'inactive_72h' | 'inactive_7d' | 'low_balance', number>;
+      audienceCounts: Record<Segment, number>;
       activeJob: any | null;
       recentJobs: any[];
+      autoWakeupConfig: {
+        enabled: boolean;
+        intervalHours: number;
+        audience: Segment;
+        message: string;
+        includeMiniAppButton: boolean;
+        ctaText: string;
+        includeSecondaryButtons: boolean;
+        lastRunAt: string | null;
+        nextRunAt: string | null;
+        lastJobId: string | null;
+        lastRunSummary: {
+          sentCount: number;
+          failedCount: number;
+          blockedCount: number;
+          totalTargets: number;
+          status: string;
+          finishedAt?: string;
+        } | null;
+      };
       history: Array<{
         id: string;
         jobId?: string;
         action: string;
+        triggeredBy?: string;
         adminName: string;
         adminEmail: string;
         createdAt: string;
@@ -820,6 +842,27 @@ class AdminApiClient {
         messagePreview?: string;
       }>;
     }>('/broadcast/overview');
+  }
+
+  public async updateAutoWakeupConfig(payload: {
+    enabled?: boolean;
+    intervalHours?: number;
+    audience?: 'all_active' | 'inactive_8h' | 'inactive_24h' | 'inactive_72h' | 'inactive_7d' | 'low_balance';
+    message?: string;
+    includeMiniAppButton?: boolean;
+    ctaText?: string;
+    includeSecondaryButtons?: boolean;
+  }) {
+    return this.request<{ config: any; message: string }>('/broadcast/auto-wakeup', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public async triggerAutoWakeupNow() {
+    return this.request<{ job: any; config: any }>('/broadcast/auto-wakeup/trigger', {
+      method: 'POST',
+    });
   }
 
   public async sendBroadcastTest(payload: {
@@ -836,7 +879,7 @@ class AdminApiClient {
   }
 
   public async sendBroadcast(payload: {
-    audience: 'all_active' | 'inactive_24h' | 'inactive_72h' | 'inactive_7d' | 'low_balance';
+    audience: 'all_active' | 'inactive_8h' | 'inactive_24h' | 'inactive_72h' | 'inactive_7d' | 'low_balance';
     message: string;
     templateId?: string | null;
     includeMiniAppButton: boolean;

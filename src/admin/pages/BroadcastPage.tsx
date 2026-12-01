@@ -14,11 +14,41 @@ import {
   BellRing,
   FlaskConical,
   History,
+  Timer,
+  Play,
+  Save,
 } from 'lucide-react';
 import { adminApi } from '../services/adminApiClient';
 import { Badge } from '../components/Badge';
 
-type AudienceSegment = 'all_active' | 'inactive_24h' | 'inactive_72h' | 'inactive_7d' | 'low_balance';
+type AudienceSegment =
+  | 'all_active'
+  | 'inactive_8h'
+  | 'inactive_24h'
+  | 'inactive_72h'
+  | 'inactive_7d'
+  | 'low_balance';
+
+interface AutoWakeupConfig {
+  enabled: boolean;
+  intervalHours: number;
+  audience: AudienceSegment;
+  message: string;
+  includeMiniAppButton: boolean;
+  ctaText: string;
+  includeSecondaryButtons: boolean;
+  lastRunAt: string | null;
+  nextRunAt: string | null;
+  lastJobId: string | null;
+  lastRunSummary: {
+    sentCount: number;
+    failedCount: number;
+    blockedCount: number;
+    totalTargets: number;
+    status: string;
+    finishedAt?: string;
+  } | null;
+}
 
 interface BroadcastTemplate {
   id: string;
@@ -52,6 +82,12 @@ const AUDIENCE_META: Array<{
   description: string;
   accent: string;
 }> = [
+  {
+    id: 'inactive_8h',
+    label: 'Inactive 8h+',
+    description: 'No app open in the last 8 hours',
+    accent: 'border-sky-500/40 bg-sky-950/20 text-sky-300',
+  },
   {
     id: 'inactive_24h',
     label: 'Inactive 24h+',
@@ -102,11 +138,16 @@ export const BroadcastPage: React.FC = () => {
   const [templates, setTemplates] = useState<BroadcastTemplate[]>([]);
   const [audienceCounts, setAudienceCounts] = useState<Record<AudienceSegment, number>>({
     all_active: 0,
+    inactive_8h: 0,
     inactive_24h: 0,
     inactive_72h: 0,
     inactive_7d: 0,
     low_balance: 0,
   });
+  const [autoWakeup, setAutoWakeup] = useState<AutoWakeupConfig | null>(null);
+  const [isSavingAuto, setIsSavingAuto] = useState(false);
+  const [isTriggeringAuto, setIsTriggeringAuto] = useState(false);
+  const [autoCountdown, setAutoCountdown] = useState<string>('Checking...');
   const [history, setHistory] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -138,6 +179,9 @@ export const BroadcastPage: React.FC = () => {
         setTemplates(res.data.templates);
         setAudienceCounts(res.data.audienceCounts);
         setHistory(res.data.history || []);
+        if (res.data.autoWakeupConfig) {
+          setAutoWakeup(res.data.autoWakeupConfig);
+        }
         if (res.data.activeJob) {
           setActiveJob(res.data.activeJob);
         }
@@ -163,6 +207,76 @@ export const BroadcastPage: React.FC = () => {
   useEffect(() => {
     loadOverview();
   }, [loadOverview]);
+
+  // Live countdown to next automatic wake-up broadcast
+  useEffect(() => {
+    if (!autoWakeup?.enabled || !autoWakeup?.nextRunAt) {
+      setAutoCountdown(autoWakeup?.enabled ? 'Pending' : 'Paused');
+      return;
+    }
+
+    const updateCountdown = () => {
+      const diffMs = new Date(autoWakeup.nextRunAt!).getTime() - Date.now();
+      if (diffMs <= 0) {
+        setAutoCountdown('Due now (runs within 5m)');
+        return;
+      }
+      const totalSec = Math.floor(diffMs / 1000);
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      setAutoCountdown(`${hrs}h ${String(mins).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s`);
+    };
+
+    updateCountdown();
+    const timer = window.setInterval(updateCountdown, 1000);
+    return () => window.clearInterval(timer);
+  }, [autoWakeup?.enabled, autoWakeup?.nextRunAt]);
+
+  const handleSaveAutoWakeup = async () => {
+    if (!autoWakeup) return;
+    setIsSavingAuto(true);
+    setFeedback(null);
+    try {
+      const res = await adminApi.updateAutoWakeupConfig({
+        enabled: autoWakeup.enabled,
+        intervalHours: autoWakeup.intervalHours,
+        audience: autoWakeup.audience,
+        message: autoWakeup.message,
+        includeMiniAppButton: autoWakeup.includeMiniAppButton,
+        ctaText: autoWakeup.ctaText,
+        includeSecondaryButtons: autoWakeup.includeSecondaryButtons,
+      });
+      if (res.success && res.data?.config) {
+        setAutoWakeup(res.data.config);
+        setFeedback({ type: 'success', text: res.data.message });
+      } else {
+        setFeedback({ type: 'error', text: res.error || 'Failed to save automatic schedule' });
+      }
+    } finally {
+      setIsSavingAuto(false);
+    }
+  };
+
+  const handleTriggerAutoWakeupNow = async () => {
+    setIsTriggeringAuto(true);
+    setFeedback(null);
+    try {
+      const res = await adminApi.triggerAutoWakeupNow();
+      if (res.success && res.data?.job) {
+        setActiveJob(res.data.job);
+        if (res.data.config) setAutoWakeup(res.data.config);
+        setFeedback({
+          type: 'success',
+          text: `Wake-up broadcast started for ${res.data.job.totalTargets.toLocaleString()} users. Next auto-run reset to ${autoWakeup?.intervalHours ?? 8}h from now.`,
+        });
+      } else {
+        setFeedback({ type: 'error', text: res.error || 'Failed to trigger wake-up broadcast' });
+      }
+    } finally {
+      setIsTriggeringAuto(false);
+    }
+  };
 
   // Poll active broadcast job while RUNNING
   useEffect(() => {
@@ -379,6 +493,193 @@ export const BroadcastPage: React.FC = () => {
         </div>
       )}
 
+      {/* 0. Automatic Recurring Wake-Up Broadcast (Every 8 Hours) */}
+      {autoWakeup && (
+        <div className="rounded-2xl bg-gradient-to-br from-[#13092B] via-[#0F0820] to-[#0B1426] border border-amber-500/40 p-5 shadow-xl space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center text-amber-300">
+                <Timer className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-base font-extrabold text-white">
+                    Automatic Wake-Up Broadcast
+                  </h2>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase border ${
+                      autoWakeup.enabled
+                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
+                        : 'bg-slate-800 text-slate-300 border-slate-600/40'
+                    }`}
+                  >
+                    {autoWakeup.enabled ? `Auto · Every ${autoWakeup.intervalHours}h` : 'Paused'}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Automatically sends a Telegram wake-up broadcast every {autoWakeup.intervalHours} hours — survives server restarts.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <label className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#080312] border border-purple-800/60 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={autoWakeup.enabled}
+                  onChange={(e) =>
+                    setAutoWakeup((prev) => (prev ? { ...prev, enabled: e.target.checked } : prev))
+                  }
+                  className="accent-amber-400 w-4 h-4"
+                />
+                <span className="text-xs font-bold text-slate-200">
+                  {autoWakeup.enabled ? 'Enabled' : 'Disabled'}
+                </span>
+              </label>
+
+              <button
+                type="button"
+                onClick={handleTriggerAutoWakeupNow}
+                disabled={isTriggeringAuto || activeJob?.status === 'RUNNING'}
+                className="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+              >
+                <Play className="w-3.5 h-3.5" />
+                <span>{isTriggeringAuto ? 'Starting...' : 'Run Now'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleSaveAutoWakeup}
+                disabled={isSavingAuto}
+                className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 text-xs font-black flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>{isSavingAuto ? 'Saving...' : 'Save Schedule'}</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
+            <div className="p-3 rounded-xl bg-[#080312]/80 border border-purple-900/50">
+              <span className="text-slate-400 block">Next Auto Broadcast</span>
+              <span className="text-sm font-black font-mono text-amber-300 mt-0.5 block">
+                {autoCountdown}
+              </span>
+              {autoWakeup.nextRunAt && autoWakeup.enabled && (
+                <span className="text-[10px] text-slate-400 block mt-0.5">
+                  {new Date(autoWakeup.nextRunAt).toLocaleString()}
+                </span>
+              )}
+            </div>
+
+            <div className="p-3 rounded-xl bg-[#080312]/80 border border-purple-900/50">
+              <span className="text-slate-400 block">Last Auto Run</span>
+              <span className="text-sm font-bold text-slate-100 mt-0.5 block">
+                {autoWakeup.lastRunAt ? new Date(autoWakeup.lastRunAt).toLocaleString() : 'Scheduled (Not run yet)'}
+              </span>
+              {autoWakeup.lastRunSummary && (
+                <span className="text-[10px] text-emerald-400 font-mono block mt-0.5">
+                  {autoWakeup.lastRunSummary.sentCount} sent · {autoWakeup.lastRunSummary.blockedCount} blocked
+                </span>
+              )}
+            </div>
+
+            <div className="p-3 rounded-xl bg-[#080312]/80 border border-purple-900/50">
+              <label className="text-slate-400 block mb-1">Repeat Every (Hours)</label>
+              <input
+                type="number"
+                min={1}
+                max={168}
+                value={autoWakeup.intervalHours}
+                onChange={(e) =>
+                  setAutoWakeup((prev) =>
+                    prev ? { ...prev, intervalHours: Math.max(1, parseInt(e.target.value || '8', 10)) } : prev
+                  )
+                }
+                className="w-full rounded-lg bg-[#140B29] border border-purple-700/60 px-2.5 py-1 text-sm font-mono font-bold text-white focus:border-amber-400 focus:outline-none"
+              />
+            </div>
+
+            <div className="p-3 rounded-xl bg-[#080312]/80 border border-purple-900/50">
+              <label className="text-slate-400 block mb-1">Target Audience</label>
+              <select
+                value={autoWakeup.audience}
+                onChange={(e) =>
+                  setAutoWakeup((prev) =>
+                    prev ? { ...prev, audience: e.target.value as AudienceSegment } : prev
+                  )
+                }
+                className="w-full rounded-lg bg-[#140B29] border border-purple-700/60 px-2.5 py-1 text-xs font-bold text-white focus:border-amber-400 focus:outline-none"
+              >
+                {AUDIENCE_META.map((seg) => (
+                  <option key={seg.id} value={seg.id}>
+                    {seg.label} ({(audienceCounts[seg.id] ?? 0).toLocaleString()})
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+            <div className="lg:col-span-2">
+              <label className="text-[11px] font-bold text-purple-300 block mb-1">
+                Auto Wake-Up Telegram Message (supports {'{firstName}'}, {'{balance}'}, {'{referralCode}'})
+              </label>
+              <textarea
+                rows={4}
+                value={autoWakeup.message}
+                onChange={(e) =>
+                  setAutoWakeup((prev) => (prev ? { ...prev, message: e.target.value } : prev))
+                }
+                className="w-full rounded-xl bg-[#080312] border border-purple-800/60 focus:border-amber-400/70 focus:outline-none p-2.5 text-xs text-white font-mono leading-relaxed"
+              />
+            </div>
+            <div className="space-y-2.5">
+              <div>
+                <label className="text-[11px] font-bold text-purple-300 block mb-1">
+                  Mini App CTA Button Label
+                </label>
+                <input
+                  type="text"
+                  maxLength={64}
+                  value={autoWakeup.ctaText}
+                  onChange={(e) =>
+                    setAutoWakeup((prev) => (prev ? { ...prev, ctaText: e.target.value } : prev))
+                  }
+                  className="w-full rounded-xl bg-[#080312] border border-purple-800/60 px-3 py-1.5 text-xs text-white focus:border-amber-400/70 focus:outline-none"
+                />
+              </div>
+              <label className="flex items-center gap-2 p-2.5 rounded-xl bg-[#080312]/70 border border-purple-900/50 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={autoWakeup.includeMiniAppButton}
+                  onChange={(e) =>
+                    setAutoWakeup((prev) =>
+                      prev ? { ...prev, includeMiniAppButton: e.target.checked } : prev
+                    )
+                  }
+                  className="accent-amber-400 w-3.5 h-3.5"
+                />
+                <span className="text-xs font-semibold text-slate-200">Attach "Open Mini App" Button</span>
+              </label>
+              <label className="flex items-center gap-2 p-2.5 rounded-xl bg-[#080312]/70 border border-purple-900/50 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={autoWakeup.includeSecondaryButtons}
+                  onChange={(e) =>
+                    setAutoWakeup((prev) =>
+                      prev ? { ...prev, includeSecondaryButtons: e.target.checked } : prev
+                    )
+                  }
+                  className="accent-amber-400 w-3.5 h-3.5"
+                />
+                <span className="text-xs font-semibold text-slate-200">Attach Payout Channel & Support</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* 1. Target Audience Segment Selector */}
       <div className="rounded-2xl bg-[#0F0820] border border-purple-900/40 p-5 space-y-4">
         <div className="flex items-center justify-between gap-2">
@@ -396,7 +697,7 @@ export const BroadcastPage: React.FC = () => {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
           {AUDIENCE_META.map((seg) => {
             const isSelected = audience === seg.id;
             const count = audienceCounts[seg.id] ?? 0;
@@ -710,7 +1011,11 @@ export const BroadcastPage: React.FC = () => {
                     <td className="py-2.5 pr-4 text-slate-300 max-w-xs truncate">
                       {item.messagePreview || '-'}
                     </td>
-                    <td className="py-2.5 text-slate-400">{item.adminName || item.adminEmail}</td>
+                    <td className="py-2.5 text-slate-400">
+                      {item.action === 'AUTO_WAKEUP_BROADCAST_SENT' || item.triggeredBy === 'AUTO_SCHEDULER_8H'
+                        ? '🤖 Auto 8h Scheduler'
+                        : item.adminName || item.adminEmail}
+                    </td>
                   </tr>
                 ))}
               </tbody>
