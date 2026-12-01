@@ -44,9 +44,7 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, [fetchProfile]);
 
   const login = async (email: string, pass: string) => {
-    setIsLoading(true);
     const res = await adminApi.login(email, pass);
-    setIsLoading(false);
     if (res.success && res.data?.admin) {
       setAdmin(res.data.admin);
       return { success: true };

@@ -59,11 +59,16 @@ class AdminApiClient {
     }
 
     try {
-      const res = await fetch(url, { ...options, headers });
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), 20000);
+
+      const res = await fetch(url, { ...options, headers, signal: controller.signal });
+      window.clearTimeout(timeoutId);
+
       const json = await res.json().catch(() => null);
 
       if (!res.ok) {
-        if (res.status === 401) {
+        if (res.status === 401 && cleanEndpoint !== '/auth/login') {
           this.setToken(null);
           window.dispatchEvent(new CustomEvent('admin_auth_expired'));
         }
@@ -76,7 +81,12 @@ class AdminApiClient {
         data: json?.data !== undefined ? json.data : json,
       };
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Network failure';
+      const isAbort = err instanceof Error && err.name === 'AbortError';
+      const msg = isAbort
+        ? 'Login request timed out — backend server may be restarting. Please try again in a few seconds.'
+        : err instanceof Error
+          ? err.message
+          : 'Network failure';
       return { success: false, error: msg };
     }
   }
