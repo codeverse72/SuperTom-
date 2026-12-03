@@ -7,10 +7,10 @@
     --font-display: 'Outfit', sans-serif;
     --font-body: 'Plus Jakarta Sans', sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
-    --color-bg: #080C14;
-    --color-surface: #111827;
+    --color-bg: #0B0E17;
+    --color-surface: #141926;
     --color-border: #1F2937;
-    --color-gold: #F59E0B;
+    --color-gold: #F5B014;
     --color-emerald: #10B981;
     --color-emerald-dark: #059669;
     --color-emerald-pill: #34D399;
@@ -20,7 +20,7 @@
 
   body {
     font-family: var(--font-body);
-    background-color: #080C14;
+    background-color: #0B0E17;
     color: #F9FAFB;
     -webkit-font-smoothing: antialiased;
     user-select: none;

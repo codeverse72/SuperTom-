@@ -132,15 +132,15 @@ export default function App() {
   return (
     <I18nProvider>
       <GameProvider>
-        <div className="min-h-screen bg-[#080C14] text-[#F9FAFB] flex justify-center items-center sm:py-4 selection:bg-[#10B981] selection:text-[#F9FAFB]">
-        {/* Mobile-first Telegram Mini App container: Sovereign Vault */}
+        <div className="min-h-screen bg-[#0B0E17] text-[#F9FAFB] flex justify-center items-center sm:py-4 selection:bg-[#10B981] selection:text-[#F9FAFB]">
+        {/* Mobile-first Telegram Mini App container */}
         <div
-          className="w-full max-w-[440px] min-h-screen sm:min-h-[920px] flex flex-col relative bg-[#080C14] shadow-[0_0_50px_rgba(0,0,0,0.65)] sm:rounded-[36px] border border-[#1F2937] overflow-hidden"
+          className="w-full max-w-[440px] min-h-screen sm:min-h-[920px] flex flex-col relative bg-[#0B0E17] shadow-[0_0_50px_rgba(0,0,0,0.65)] sm:rounded-[36px] border border-[#1F2937] overflow-hidden"
           style={{ minHeight: 'var(--tg-viewport-height, 100vh)' }}
         >
-          {/* Subtle Sovereign Vault Emerald & Gold ambient glow */}
-          <div className="absolute top-0 left-0 right-0 h-64 bg-[radial-gradient(ellipse_at_top,rgba(16,185,129,0.08),transparent_70%)] pointer-events-none" />
-          <div className="absolute bottom-20 left-0 right-0 h-64 bg-[radial-gradient(ellipse_at_bottom,rgba(245,158,11,0.05),transparent_70%)] pointer-events-none" />
+          {/* Subtle Emerald & Gold ambient glow */}
+          <div className="absolute top-0 left-0 right-0 h-56 bg-[radial-gradient(ellipse_at_top,rgba(245,176,20,0.06),transparent_70%)] pointer-events-none" />
+          <div className="absolute bottom-20 left-0 right-0 h-56 bg-[radial-gradient(ellipse_at_bottom,rgba(16,185,129,0.05),transparent_70%)] pointer-events-none" />
 
           {/* Notification Toast */}
           <Toast />
@@ -149,7 +149,7 @@ export default function App() {
           <Header activeTab={activeTab} />
 
           {/* Active Tab Screen Content */}
-          <main className="flex-1 p-4 pb-24 overflow-y-auto">
+          <main className="flex-1 px-3 pt-2 pb-28 overflow-y-auto">
             <ErrorBoundary>
               {activeTab === 'home' && (
                 <Home 

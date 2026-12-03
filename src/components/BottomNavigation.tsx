@@ -52,8 +52,8 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({ activeTab, o
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-40 pointer-events-none">
       <div className="max-w-[440px] mx-auto pointer-events-auto">
-        <div className="relative border-t border-[#1F2937] bg-[#111827]/85 shadow-[0_-8px_28px_rgba(4,7,13,0.75)] backdrop-blur-md px-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] pt-1">
-          <div className="flex items-end justify-between p-1">
+        <div className="relative border-t border-[#1F2937] bg-[#141926]/90 shadow-[0_-8px_28px_rgba(4,7,13,0.8)] backdrop-blur-md px-2 pb-[env(safe-area-inset-bottom,0px)]">
+          <div className="flex items-end justify-between h-14">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
@@ -63,31 +63,29 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({ activeTab, o
                   <button
                     key={item.id}
                     onClick={() => onTabChange(item.id)}
-                    className={`relative flex-1 flex flex-col items-center justify-center pb-1.5 pt-0 px-1 -mt-4 transition-all duration-200 cursor-pointer ${
+                    className={`relative flex-1 h-14 flex flex-col items-center justify-end pb-[6px] px-1 transition-all duration-200 cursor-pointer ${
                       isActive
-                        ? 'text-[#F59E0B]'
+                        ? 'text-[#F5B014]'
                         : 'text-[#9CA3AF] hover:text-[#F9FAFB]'
                     }`}
                   >
-                    <div className="flex flex-col items-center justify-center">
-                      <div
-                        className={`relative w-12 h-12 rounded-full flex items-center justify-center border transition-all duration-200 shadow-[0_6px_18px_rgba(4,7,13,0.75)] ${
-                          isActive
-                            ? 'bg-[#111827] border-[#F59E0B]/60 scale-105'
-                            : 'bg-[#1E293B] border-[#334155] hover:border-[#475569]'
-                        }`}
-                      >
-                        <Icon className={`w-7 h-7 ${isActive ? 'text-[#F59E0B] stroke-[2.1]' : 'stroke-[1.9] text-[#F9FAFB]'}`} />
-                        {item.badge && (
-                          <span className="absolute -top-0.5 -right-0.5 flex items-center justify-center min-w-[14px] h-3.5 px-0.5 rounded-full bg-[#F59E0B] text-[9px] font-black text-[#080C14]">
-                            {typeof item.badge === 'number' ? item.badge : '•'}
-                          </span>
-                        )}
-                      </div>
-                      <span className={`text-[11px] mt-1 tracking-wide ${isActive ? 'font-extrabold text-[#F59E0B]' : 'font-bold text-[#9CA3AF]'}`}>
-                        {item.label}
-                      </span>
+                    <div
+                      className={`relative -mt-6 mb-1 w-12 h-12 rounded-full flex items-center justify-center border transition-all duration-200 shadow-[0_6px_18px_rgba(4,7,13,0.8)] shrink-0 ${
+                        isActive
+                          ? 'bg-[#141926] border-[#F5B014]/70 scale-105'
+                          : 'bg-[#1E293B] border-[#334155] hover:border-[#475569]'
+                      }`}
+                    >
+                      <Icon className={`w-7 h-7 ${isActive ? 'text-[#F5B014] stroke-[2.1]' : 'stroke-[1.9] text-[#F9FAFB]'}`} />
+                      {item.badge && (
+                        <span className="absolute -top-0.5 -right-0.5 flex items-center justify-center min-w-[14px] h-3.5 px-0.5 rounded-full bg-[#F5B014] text-[9px] font-black text-[#0B0E17]">
+                          {typeof item.badge === 'number' ? item.badge : '•'}
+                        </span>
+                      )}
                     </div>
+                    <span className={`text-[11px] leading-none tracking-wide ${isActive ? 'font-extrabold text-[#F5B014]' : 'font-bold text-[#9CA3AF]'}`}>
+                      {item.label}
+                    </span>
                   </button>
                 );
               }
@@ -96,25 +94,23 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({ activeTab, o
                 <button
                   key={item.id}
                   onClick={() => onTabChange(item.id)}
-                  className={`relative flex-1 flex flex-col items-center justify-center py-2 px-1 transition-all duration-200 cursor-pointer ${
+                  className={`relative flex-1 h-14 flex flex-col items-center justify-end pb-[6px] px-1 transition-all duration-200 cursor-pointer ${
                     isActive
-                      ? 'text-[#F59E0B]'
+                      ? 'text-[#F5B014]'
                       : 'text-[#9CA3AF] hover:text-[#F9FAFB]'
                   }`}
                 >
-                  <div className="flex flex-col items-center justify-center py-1.5">
-                    <div className="relative">
-                      <Icon className={`w-5 h-5 ${isActive ? 'text-[#F59E0B] stroke-[2.2]' : 'stroke-[1.8] text-[#9CA3AF]'}`} />
-                      {item.badge && (
-                        <span className="absolute -top-1 -right-2 flex items-center justify-center min-w-[14px] h-3.5 px-0.5 rounded-full bg-[#F59E0B] text-[9px] font-black text-[#080C14]">
-                          {typeof item.badge === 'number' ? item.badge : '•'}
-                        </span>
-                      )}
-                    </div>
-                    <span className={`text-[11px] mt-0.5 tracking-tight ${isActive ? 'font-bold text-[#F59E0B]' : 'font-medium text-[#9CA3AF]'}`}>
-                      {item.label}
-                    </span>
+                  <div className="relative mb-1">
+                    <Icon className={`w-5 h-5 ${isActive ? 'text-[#F5B014] stroke-[2.2]' : 'stroke-[1.8] text-[#9CA3AF]'}`} />
+                    {item.badge && (
+                      <span className="absolute -top-1 -right-2 flex items-center justify-center min-w-[14px] h-3.5 px-0.5 rounded-full bg-[#F5B014] text-[9px] font-black text-[#0B0E17]">
+                        {typeof item.badge === 'number' ? item.badge : '•'}
+                      </span>
+                    )}
                   </div>
+                  <span className={`text-[11px] leading-none tracking-tight ${isActive ? 'font-bold text-[#F5B014]' : 'font-medium text-[#9CA3AF]'}`}>
+                    {item.label}
+                  </span>
                 </button>
               );
             })}

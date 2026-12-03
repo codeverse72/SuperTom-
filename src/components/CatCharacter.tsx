@@ -16,11 +16,9 @@ interface CatCharacterProps {
 }
 
 const CAT_SPEECHES = [
-  { text: 'Feed me more biscuits! 😻', isDeposit: false },
-  { text: '⚡ Deposit $1 to unlock instant cashouts! 💰', isDeposit: true },
-  { text: '👑 King VIPs get +30% cashback & infinite payouts!', isDeposit: true },
-  { text: '🐾 Top up crypto to boost mining by +30%! ⚡', isDeposit: true },
-  { text: 'Purr... your biscuits make me mine 30% faster! 🚀', isDeposit: false },
+  { text: 'Feed me biscuits to mine faster! 😻', isDeposit: false },
+  { text: '⚡ Activate wallet to unlock withdrawals & +30% perks! 💰', isDeposit: true },
+  { text: 'Purr... your biscuits boost my hourly rate! 🚀', isDeposit: false },
 ];
 
 export const CatCharacter: React.FC<CatCharacterProps> = ({ onNavigateToDeposit }) => {
@@ -55,7 +53,7 @@ export const CatCharacter: React.FC<CatCharacterProps> = ({ onNavigateToDeposit 
   };
 
   return (
-    <div className="relative w-full my-0.5 select-none flex flex-col items-center">
+    <div className="relative w-full select-none flex flex-col items-center">
       {/* Floating Neon Purple Paw Prints in ambient space */}
       {/* Left glowing paw print */}
       <div className="absolute left-1 top-6 text-xl sm:text-2xl text-[#c026d3] opacity-80 filter drop-shadow-[0_0_12px_#d946ef] pointer-events-none animate-pulse">
@@ -113,7 +111,7 @@ export const CatCharacter: React.FC<CatCharacterProps> = ({ onNavigateToDeposit 
       {/* Main King Tom Throne and Gold Coins Container */}
       <div
         onClick={handleCatClick}
-        className="relative w-full max-w-[410px] cursor-pointer flex justify-center items-center active:scale-[0.98] transition-transform group"
+        className="relative w-full max-w-[330px] cursor-pointer flex justify-center items-center active:scale-[0.98] transition-transform group"
       >
         {/* Soft Radial Ambient Backglows */}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-radial from-[#10B981]/15 via-[#111827]/40 to-transparent blur-3xl pointer-events-none -z-10" />

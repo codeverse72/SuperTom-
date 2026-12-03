@@ -240,57 +240,69 @@ export const CampaignBanner: React.FC<CampaignBannerProps> = ({ onApplyDeposit }
   }
 
   // =========================================================================
-  // VIEW 2: NEW 20K ACTIVE USERS CELEBRATION CAMPAIGN PROMOTION BANNER
+  // VIEW 2: CONSOLIDATED "UNLOCK WITHDRAWALS & BOOST" SECTION
   // =========================================================================
   return (
-    <div className="rounded-3xl bg-[#111827] border border-[#1F2937] p-4 shadow-xl space-y-3.5 relative overflow-hidden select-none animate-in fade-in">
+    <div className="rounded-3xl bg-[#141926] border border-[#1F2937] p-3.5 shadow-xl space-y-3 relative overflow-hidden select-none animate-in fade-in">
       {/* Subtle Ambient Gold & Emerald Lights */}
-      <div className="absolute -top-12 -right-12 w-36 h-36 bg-[#10B981]/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-[#F59E0B]/8 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -top-12 -right-12 w-32 h-32 bg-[#10B981]/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-10 -left-10 w-28 h-28 bg-[#F5B014]/8 rounded-full blur-3xl pointer-events-none" />
 
       {/* Top Badge Row */}
       <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs">
-        <span className="px-3 py-1 rounded-full bg-[#1E293B] border border-[#334155] text-[#F59E0B] text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 whitespace-nowrap">
-          <Trophy className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
-          <span>{normalizeCampaignTitle(campaign.title)}!</span>
+        <span className="px-2.5 py-1 rounded-full bg-[#1E293B] border border-[#334155] text-[#F5B014] text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 whitespace-nowrap">
+          <Trophy className="w-3.5 h-3.5 text-[#F5B014] shrink-0" />
+          <span>Unlock Withdrawals &amp; Boost</span>
         </span>
         <span className="text-[10px] text-[#34D399] font-bold flex items-center gap-1.5 bg-[#10B981]/12 px-2.5 py-0.5 rounded-full border border-[#10B981]/25 whitespace-nowrap">
           <span className="w-1.5 h-1.5 rounded-full bg-[#34D399] animate-pulse" />
-          <span>🎉 Special Milestone Rewards</span>
+          <span>{normalizeCampaignTitle(campaign.title)}</span>
         </span>
       </div>
 
-      {/* Main Benefit Headline */}
-      <div className="flex items-start gap-3">
-        <div className="w-12 h-12 rounded-2xl bg-[#1E293B] border border-[#334155] flex items-center justify-center text-[#F59E0B] shadow-md shrink-0">
-          <Gift className="w-6 h-6 text-[#F59E0B]" />
+      {/* Consolidated Activation Headline */}
+      <div className="flex items-start gap-2.5">
+        <div className="w-10 h-10 rounded-2xl bg-[#1E293B] border border-[#334155] flex items-center justify-center text-[#F5B014] shadow-md shrink-0">
+          <Gift className="w-5 h-5 text-[#F5B014]" />
         </div>
-        <div>
+        <div className="min-w-0">
           <h4 className="text-sm font-black text-[#F9FAFB] leading-tight font-display tracking-tight">
-            💰 30% INSTANT CASHBACK + 🎁 $1 USDT DAILY
+            Account Activation &amp; 30% Cashback + $1/Day
           </h4>
-          <p className="text-[11px] text-[#9CA3AF] mt-1 leading-relaxed">
-            Deposit <strong className="text-[#F59E0B] font-mono">$5–$10 USDT</strong> to unlock 30% cashback in TomCoins plus up to <strong className="text-[#34D399] font-bold">13 days</strong> of 2,000 TomCoins/day automated rewards!
+          <p className="text-[11px] text-[#9CA3AF] mt-0.5 leading-snug">
+            Activate withdrawals with a <strong className="text-[#F5B014] font-mono">$5–$10 USDT</strong> deposit to unlock 30% instant cashback &amp; up to <strong className="text-[#34D399] font-bold">13 days</strong> of daily TomCoin rewards.
           </p>
         </div>
       </div>
 
-      {/* Three Specification Info Cards */}
+      {/* Clear Tier Action Pills (No Free Withdrawals) */}
       <div className="grid grid-cols-3 gap-2">
-        <div className="p-2.5 rounded-2xl bg-[#080C14] border border-[#1F2937] text-center">
-          <span className="text-[9px] uppercase font-bold text-[#9CA3AF] block">MINIMUM DEPOSIT</span>
-          <span className="text-xs font-black text-[#F59E0B] font-mono">$5.00 USDT</span>
-        </div>
+        <button
+          type="button"
+          onClick={() => onApplyDeposit?.(5.0)}
+          className="p-2 rounded-2xl bg-[#0B0E17] hover:bg-[#1E293B] border border-[#1F2937] hover:border-[#F5B014]/50 text-center transition-all cursor-pointer active:scale-95"
+        >
+          <span className="text-[9px] uppercase font-bold text-[#9CA3AF] block">VIP ACTIVATE</span>
+          <span className="text-xs font-black text-[#F5B014] font-mono">$5.00 USDT</span>
+        </button>
 
-        <div className="p-2.5 rounded-2xl bg-[#10B981]/12 border border-[#10B981]/25 text-center">
-          <span className="text-[9px] uppercase font-bold text-[#9CA3AF] block">INSTANT BONUS</span>
+        <button
+          type="button"
+          onClick={() => onApplyDeposit?.(10.0)}
+          className="p-2 rounded-2xl bg-[#10B981]/12 hover:bg-[#10B981]/20 border border-[#10B981]/25 text-center transition-all cursor-pointer active:scale-95"
+        >
+          <span className="text-[9px] uppercase font-bold text-[#9CA3AF] block">INSTANT PERK</span>
           <span className="text-xs font-black text-[#34D399] font-mono">30% Cashback</span>
-        </div>
+        </button>
 
-        <div className="p-2.5 rounded-2xl bg-[#080C14] border border-[#1F2937] text-center">
-          <span className="text-[9px] uppercase font-bold text-[#9CA3AF] block">DAILY REWARDS</span>
-          <span className="text-xs font-black text-[#F9FAFB] font-mono">Up to 13 Days</span>
-        </div>
+        <button
+          type="button"
+          onClick={() => onApplyDeposit?.(10.0)}
+          className="p-2 rounded-2xl bg-[#0B0E17] hover:bg-[#1E293B] border border-[#1F2937] hover:border-[#34D399]/50 text-center transition-all cursor-pointer active:scale-95"
+        >
+          <span className="text-[9px] uppercase font-bold text-[#9CA3AF] block">PRO BOOST</span>
+          <span className="text-xs font-black text-[#F9FAFB] font-mono">$10 • 13 Days</span>
+        </button>
       </div>
 
       {/* Primary Wealth Emerald CTA Button */}
@@ -301,10 +313,10 @@ export const CampaignBanner: React.FC<CampaignBannerProps> = ({ onApplyDeposit }
             onApplyDeposit(10.0);
           }
         }}
-        className="w-full py-3 rounded-2xl bg-gradient-to-r from-[#10B981] to-[#059669] hover:brightness-110 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer active:scale-95 transition-all text-[#F9FAFB] shadow-[0_4px_16px_rgba(16,185,129,0.25)]"
+        className="w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#10B981] to-[#059669] hover:brightness-110 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer active:scale-95 transition-all text-[#F9FAFB] shadow-[0_4px_16px_rgba(16,185,129,0.25)]"
       >
         <Sparkles className="w-4 h-4 text-[#F9FAFB]" />
-        <span>Celebrate & Earn More! ($10 Deposit)</span>
+        <span>Unlock Withdrawals &amp; Boost ($5–$10)</span>
         <ArrowRight className="w-4 h-4 text-[#F9FAFB]" />
       </button>
     </div>

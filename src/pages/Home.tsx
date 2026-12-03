@@ -17,31 +17,22 @@ export const Home: React.FC<HomeProps> = ({ onNavigateToStore, onNavigateToDepos
   const [isFeedingModalOpen, setIsFeedingModalOpen] = useState(false);
 
   return (
-    <div className="space-y-4 pb-20">
-      {/* 1. Poops Balance Card with Treasure Chest, Dynamic USDT & Quick Deposit CTA */}
+    <div className="space-y-3 pb-28">
+      {/* 1. TomCoins Balance Card with Treasure Chest, Dynamic USDT & Quick Deposit CTA */}
       <BalanceCard onNavigateToDeposit={onNavigateToDeposit} />
 
       {/* 2. Main 3D Royal Cat Character sitting on Throne with Interactive Speech Bubbles */}
       <CatCharacter onNavigateToDeposit={onNavigateToDeposit} />
 
-      {/* 3. 20K Active Users Celebration Campaign Banner (30% Cashback + $1 USDT Daily) */}
-      <CampaignBanner onApplyDeposit={() => onNavigateToDeposit?.()} />
-
-      {/* 4. FREE SPIN TIMER SYSTEM (3 Milestones: 2h, 4h, 8h) */}
-      <SpinTimer />
-
-      {/* 5. Poop Production Rate Card */}
-      <ProductionCard onOpenFeeding={() => setIsFeedingModalOpen(true)} />
-
-      {/* 6. Large Golden 3D "Feed Tom" Button */}
-      <div className="pt-1 pb-2 flex justify-center">
+      {/* 3. Primary 3D "Feed Tom" Action Button (Above/Near the Fold) */}
+      <div className="pt-0.5 pb-0.5 flex justify-center">
         <button
           onClick={() => setIsFeedingModalOpen(true)}
-          className="relative w-full max-w-[390px] cursor-pointer active:scale-[0.97] hover:scale-[1.01] transition-transform select-none group focus:outline-hidden"
+          className="relative w-full max-w-[360px] cursor-pointer active:scale-[0.97] hover:scale-[1.01] transition-transform select-none group focus:outline-hidden"
           aria-label="Feed Tom biscuits to boost mining production"
         >
-          {/* Ambient Subtle Vault Glow behind button */}
-          <div className="absolute inset-x-6 top-1/2 -translate-y-1/2 h-12 bg-radial from-[#F59E0B]/20 via-[#10B981]/10 to-transparent blur-xl pointer-events-none group-hover:from-[#F59E0B]/30 transition-all" />
+          {/* Ambient Subtle Gold Glow behind button */}
+          <div className="absolute inset-x-8 top-1/2 -translate-y-1/2 h-11 bg-radial from-[#F5B014]/25 via-[#10B981]/10 to-transparent blur-xl pointer-events-none group-hover:from-[#F5B014]/35 transition-all" />
 
           {/* High-Resolution 3D Rendered Feed Tom Pill Button */}
           <img
@@ -51,6 +42,15 @@ export const Home: React.FC<HomeProps> = ({ onNavigateToStore, onNavigateToDepos
           />
         </button>
       </div>
+
+      {/* 4. FREE SPIN WHEEL & MILESTONE TIMER SYSTEM (M1, M2, M3, Cycle 1) */}
+      <SpinTimer />
+
+      {/* 5. TomCoin Production Rate (+10/hr) & Next Level */}
+      <ProductionCard onOpenFeeding={() => setIsFeedingModalOpen(true)} />
+
+      {/* 6. Consolidated Unlock Withdrawals & Boost Card */}
+      <CampaignBanner onApplyDeposit={() => onNavigateToDeposit?.()} />
 
       {/* Feeding Selection Modal */}
       <FeedingModal
