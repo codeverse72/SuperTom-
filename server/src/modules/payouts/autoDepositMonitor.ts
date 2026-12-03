@@ -45,6 +45,7 @@ export class AutoDepositMonitor {
   private static isPolling = false;
   private static pollTimer: NodeJS.Timeout | null = null;
   private static readonly POLL_INTERVAL_MS = 12_000; // 12 seconds loop
+  private static readonly processedTxHashes = new Set<string>();
 
   // Required Confirmations per Network
   public static readonly REQUIRED_CONFIRMATIONS: Record<string, number> = {
@@ -393,6 +394,10 @@ export class AutoDepositMonitor {
   public static async handleDetectedTransaction(tx: DetectedTransaction): Promise<void> {
     const cleanHash = tx.txHash.trim();
 
+    if (this.processedTxHashes.has(cleanHash)) {
+      return; // Fast-path skip for confirmed deposits already seen on this instance
+    }
+
     // 1. Check if transaction has already been credited (idempotency)
     const existing = await prisma.deposit.findFirst({
       where: {
@@ -402,6 +407,10 @@ export class AutoDepositMonitor {
     });
 
     if (existing) {
+      if (this.processedTxHashes.size >= 1000) {
+        this.processedTxHashes.clear();
+      }
+      this.processedTxHashes.add(cleanHash);
       return; // Already processed and credited
     }
 

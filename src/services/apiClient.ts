@@ -24,6 +24,19 @@ class ApiClient {
     }
   })();
   private rawInitData: string | null = null;
+  private activeBaseUrl: string | null = null;
+
+  private isHostedHttpsProxyEligible(): boolean {
+    if (typeof window === 'undefined') return false;
+    const { protocol, hostname } = window.location;
+    return (
+      protocol === 'https:' &&
+      hostname !== 'localhost' &&
+      !hostname.startsWith('127.') &&
+      !hostname.includes('onrender.com') &&
+      API_BASE_URL.startsWith('http')
+    );
+  }
 
   /**
    * Sets the bearer session token returned from backend auth verification and persists to storage.
@@ -69,8 +82,9 @@ class ApiClient {
     options: RequestInit & { timeoutMs?: number } = {}
   ): Promise<ApiResponse<T>> {
     const formattedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-    const url = `${API_BASE_URL}${formattedEndpoint}`;
-    const { timeoutMs = 55000, ...fetchOptions } = options;
+    const { timeoutMs = 30000, ...fetchOptions } = options;
+    const method = (fetchOptions.method || 'GET').toUpperCase();
+    const startPerf = Date.now();
 
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
@@ -88,9 +102,9 @@ class ApiClient {
       headers['X-Telegram-Init-Data'] = this.rawInitData;
     }
 
-    const executeFetch = async (targetUrl: string): Promise<Response> => {
+    const executeFetch = async (targetUrl: string, hopTimeoutMs: number): Promise<Response> => {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+      const timeoutId = setTimeout(() => controller.abort(), Math.max(1500, hopTimeoutMs));
       try {
         return await fetch(targetUrl, {
           ...fetchOptions,
@@ -102,30 +116,59 @@ class ApiClient {
       }
     };
 
+    const proxyEligible = this.isHostedHttpsProxyEligible();
+    const proxyUrl = `/api/v1${formattedEndpoint}`;
+    const directUrl = `${API_BASE_URL}${formattedEndpoint}`;
+    const preferProxy = proxyEligible && this.activeBaseUrl !== API_BASE_URL;
+    const primaryUrl = preferProxy ? proxyUrl : directUrl;
+    const fallbackUrl = preferProxy ? directUrl : (proxyEligible ? proxyUrl : null);
+
+    const isJsonResponse = (res: Response): boolean =>
+      (res.headers.get('content-type') || '').toLowerCase().includes('application/json');
+
     try {
       let response: Response;
       try {
-        response = await executeFetch(url);
-      } catch (primaryErr: unknown) {
-        // Fallback 1: If cross-origin request to onrender.com threw a network/CORS error on Vercel/hosted HTTPS,
-        // retry via same-origin Vercel proxy (/api/v1/* -> onrender.com)
-        const isAbort = primaryErr instanceof Error && primaryErr.name === 'AbortError';
-        const canUseSameOriginProxy =
-          !isAbort &&
-          typeof window !== 'undefined' &&
-          window.location.protocol === 'https:' &&
-          API_BASE_URL.startsWith('http');
+        const primaryTimeout = fallbackUrl ? Math.min(timeoutMs, 14000) : timeoutMs;
+        response = await executeFetch(primaryUrl, primaryTimeout);
 
-        if (!canUseSameOriginProxy) {
+        // If same-origin proxy isn't configured on this host (returns HTML SPA fallback) or gateway failed, fall back cleanly
+        const needsFallback =
+          fallbackUrl !== null &&
+          ((preferProxy && !isJsonResponse(response)) || [502, 503, 504].includes(response.status));
+
+        if (needsFallback && fallbackUrl) {
+          if (preferProxy && !isJsonResponse(response)) {
+            this.activeBaseUrl = API_BASE_URL;
+          }
+          const remaining = timeoutMs - (Date.now() - startPerf);
+          if (remaining > 2500) {
+            response = await executeFetch(fallbackUrl, remaining);
+          }
+        }
+      } catch (primaryErr: unknown) {
+        const isAbort = primaryErr instanceof Error && primaryErr.name === 'AbortError';
+        const remaining = timeoutMs - (Date.now() - startPerf);
+        // Allow fallback on abort for idempotent GET/health probes or if primary stalled before reaching backend
+        const allowAbortFallback = method === 'GET' || preferProxy;
+        if (!fallbackUrl || remaining <= 2500 || (isAbort && !allowAbortFallback)) {
           throw primaryErr;
         }
-        response = await executeFetch(`/api/v1${formattedEndpoint}`);
+        response = await executeFetch(fallbackUrl, remaining);
       }
 
-      // Brief retry on transient Render gateway 502/503/504 during container restarts
-      if ([502, 503, 504].includes(response.status)) {
-        await new Promise((r) => setTimeout(r, 1200));
-        response = await executeFetch(response.url || url);
+      // Brief single retry on transient 502/503/504 ONLY if sufficient timeout budget remains
+      const remainingBeforeRetry = timeoutMs - (Date.now() - startPerf);
+      if ([502, 503, 504].includes(response.status) && remainingBeforeRetry > 4000) {
+        await new Promise((r) => setTimeout(r, 1000));
+        const budgetAfterWait = timeoutMs - (Date.now() - startPerf);
+        if (budgetAfterWait > 2000) {
+          response = await executeFetch(response.url || directUrl, budgetAfterWait);
+        }
+      }
+
+      if (response.ok && isJsonResponse(response) && preferProxy && response.url.includes('/api/v1/')) {
+        this.activeBaseUrl = '/api/v1';
       }
 
       if (!response.ok) {

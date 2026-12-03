@@ -10,7 +10,7 @@ import { adManager } from '../services/adManager';
 
 const SPIN_CRUISE_DEG_PER_SEC = 1080; // Crisp 3 rotations/sec instant spin
 const MIN_FREE_SPIN_MS = 350; // Brief minimum spin even on ultra-fast network responses
-const SPIN_WATCHDOG_MS = 58000; // Hard upper safety bound so wheel can never spin indefinitely
+const SPIN_WATCHDOG_MS = 24000; // Hard upper safety bound (matches 22s claim timeout) so wheel never spins indefinitely
 
 export const SpinWheelModal: React.FC = () => {
   const { 
@@ -27,6 +27,7 @@ export const SpinWheelModal: React.FC = () => {
   const [wonClaimData, setWonClaimData] = useState<SpinClaimResultDto | null>(null);
   const [showRewardModal, setShowRewardModal] = useState(false);
   const [spinError, setSpinError] = useState<string | null>(null);
+  const [isWaitingServer, setIsWaitingServer] = useState(false);
 
   const numSectors = SPIN_REWARDS.length;
   const sectorAngle = 360 / numSectors;
@@ -35,6 +36,7 @@ export const SpinWheelModal: React.FC = () => {
   const currentRotationRef = useRef(0);
   const rafIdRef = useRef<number | null>(null);
   const watchdogRef = useRef<number | null>(null);
+  const slowHintRef = useRef<number | null>(null);
   const spinRunIdRef = useRef(0);
   const lastSectorRef = useRef(-1);
   const lastTickSoundRef = useRef(0);
@@ -49,6 +51,11 @@ export const SpinWheelModal: React.FC = () => {
       window.clearTimeout(watchdogRef.current);
       watchdogRef.current = null;
     }
+    if (slowHintRef.current !== null) {
+      window.clearTimeout(slowHintRef.current);
+      slowHintRef.current = null;
+    }
+    setIsWaitingServer(false);
   }, []);
 
   useEffect(() => {
@@ -118,6 +125,13 @@ export const SpinWheelModal: React.FC = () => {
       claimData: SpinClaimResultDto;
     } | null = null;
 
+    // Show calm server status notice if network response takes > 3.5s
+    slowHintRef.current = window.setTimeout(() => {
+      if (spinRunIdRef.current === runId && landingState === null) {
+        setIsWaitingServer(true);
+      }
+    }, 3500);
+
     // Hard safety watchdog: stops wheel cleanly if server hangs so it NEVER spins forever
     watchdogRef.current = window.setTimeout(() => {
       if (spinRunIdRef.current !== runId || landingState !== null) return;
@@ -130,12 +144,13 @@ export const SpinWheelModal: React.FC = () => {
     // 1. Start wheel animation IMMEDIATELY at 0ms (never wait for API round-trip!)
     const step = (now: number) => {
       if (spinRunIdRef.current !== runId) return;
-      const dtSec = Math.min(0.05, Math.max(0, (now - lastFramePerf) / 1000));
+      const rawDt = (now - lastFramePerf) / 1000;
+      const dtSec = Number.isFinite(rawDt) ? Math.min(0.05, Math.max(0, rawDt)) : 0.016;
       lastFramePerf = now;
 
       if (!landingState) {
         // Phase 1: Quick ramp-up (150ms) into smooth cruising rotation while waiting for API
-        const elapsed = now - spinStartPerf;
+        const elapsed = Math.max(0, now - spinStartPerf);
         const speedFactor = Math.min(1, elapsed / 150);
         const easedRamp = speedFactor * (2 - speedFactor);
         const nextAngle = currentRotationRef.current + SPIN_CRUISE_DEG_PER_SEC * easedRamp * dtSec;
@@ -146,7 +161,11 @@ export const SpinWheelModal: React.FC = () => {
 
       // Phase 2: Seamless C1-continuous cubic ease-out onto the exact winning sector
       const elapsedLanding = now - landingState.startTime;
-      const t = Math.min(1, Math.max(0, elapsedLanding / landingState.durationMs));
+      const safeDuration = Number.isFinite(landingState.durationMs) && landingState.durationMs > 0
+        ? landingState.durationMs
+        : 1200;
+      const rawT = elapsedLanding / safeDuration;
+      const t = Number.isFinite(rawT) ? Math.min(1, Math.max(0, rawT)) : 1;
       const easedOut = 1 - Math.pow(1 - t, 3);
       const nextAngle = landingState.startAngle + landingState.remainingAngle * easedOut;
       applyWheelRotation(nextAngle);
@@ -159,6 +178,11 @@ export const SpinWheelModal: React.FC = () => {
           window.clearTimeout(watchdogRef.current);
           watchdogRef.current = null;
         }
+        if (slowHintRef.current !== null) {
+          window.clearTimeout(slowHintRef.current);
+          slowHintRef.current = null;
+        }
+        setIsWaitingServer(false);
         setIsSpinning(false);
         setWonReward(landingState.reward);
         setWonClaimData(landingState.claimData);
@@ -196,6 +220,11 @@ export const SpinWheelModal: React.FC = () => {
         window.clearTimeout(watchdogRef.current);
         watchdogRef.current = null;
       }
+      if (slowHintRef.current !== null) {
+        window.clearTimeout(slowHintRef.current);
+        slowHintRef.current = null;
+      }
+      setIsWaitingServer(false);
 
       if (!result.success || !result.reward || result.rewardIndex === undefined || !result.claimData) {
         stopWheelAnimation();
@@ -214,19 +243,20 @@ export const SpinWheelModal: React.FC = () => {
       if (spinRunIdRef.current !== runId) return;
 
       const { reward, rewardIndex, claimData } = result;
-      const startAngle = currentRotationRef.current;
+      // 1 to 2 smooth revolutions remaining (480° - 840°) -> ~1.3s to 2.2s smooth deceleration
+      const safeIndex = Number.isInteger(rewardIndex) && rewardIndex >= 0 && rewardIndex < numSectors ? rewardIndex : 0;
+      const startAngle = Number.isFinite(currentRotationRef.current) ? currentRotationRef.current : 0;
 
       // Align winning sector center under 12 o'clock pointer with C1 velocity continuity
-      const sectorCenter = rewardIndex * sectorAngle + sectorAngle / 2;
+      const sectorCenter = safeIndex * sectorAngle + sectorAngle / 2;
       const randomJitter = (Math.random() - 0.5) * (sectorAngle * 0.35);
       const desiredMod = ((360 - sectorCenter + randomJitter) % 360 + 360) % 360;
       const curMod = ((startAngle % 360) + 360) % 360;
       const deltaToAlign = (desiredMod - curMod + 360) % 360;
 
-      // 1 to 2 smooth revolutions remaining (480° - 840°) -> ~1.3s to 2.2s smooth deceleration
       const extraTurns = deltaToAlign < 120 ? 2 * 360 : 360;
       const remainingAngle = extraTurns + deltaToAlign;
-      const durationMs = Math.round((3 * remainingAngle / SPIN_CRUISE_DEG_PER_SEC) * 1000);
+      const durationMs = Math.max(800, Math.round((3 * remainingAngle / SPIN_CRUISE_DEG_PER_SEC) * 1000));
 
       landingState = {
         startTime: performance.now(),
@@ -408,6 +438,12 @@ export const SpinWheelModal: React.FC = () => {
               </>
             )}
           </button>
+
+          {isWaitingServer && isSpinning && (
+            <p className="text-center text-[11px] font-medium text-[#FFB800]/90 mt-2 animate-pulse">
+              Connecting to reward server...
+            </p>
+          )}
         </div>
       </div>
 
