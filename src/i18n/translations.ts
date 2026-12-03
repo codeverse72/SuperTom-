@@ -18,7 +18,7 @@ export const SUPPORTED_LANGUAGES: LanguageOption[] = [
 export const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
   en: {
     // Navigation
-    'nav.home': 'Home',
+    'nav.home': 'TOM',
     'nav.quests': 'Quests',
     'nav.store': 'Store',
     'nav.payout': 'Payout',
