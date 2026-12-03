@@ -401,42 +401,42 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
   return (
     <div className="space-y-4 pb-20 select-none">
       {/* 3. REWARD BANNER featuring SuperTom cat mascot & 3D treasure chest */}
-      <div className="rounded-3xl bg-[#171426] p-4.5 border border-[#2A2442] shadow-2xl relative overflow-hidden">
-        {/* Ambient Electric Orchid and Solar Gold glow rings */}
-        <div className="absolute -top-14 -right-14 w-40 h-40 bg-[#A855F7]/20 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-10 -left-10 w-36 h-36 bg-[#FFB800]/15 rounded-full blur-2xl pointer-events-none" />
+      <div className="rounded-3xl bg-[#111827] p-4.5 border border-[#1F2937] shadow-2xl relative overflow-hidden">
+        {/* Ambient Emerald & Gold glow rings */}
+        <div className="absolute -top-14 -right-14 w-40 h-40 bg-[#10B981]/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-10 -left-10 w-36 h-36 bg-[#F59E0B]/8 rounded-full blur-2xl pointer-events-none" />
 
         <div className="relative flex items-center justify-between gap-3">
           {/* Text & Headlines */}
           <div className="flex-1 min-w-0 pr-1">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FFB800]/15 border border-[#FFB800]/40 text-[#FFB800] text-[10px] font-bold uppercase tracking-wider mb-1">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#F59E0B]/12 border border-[#F59E0B]/25 text-[#F59E0B] text-[10px] font-bold uppercase tracking-wider mb-1">
               <Gift className="w-3 h-3" />
               <span>Royal Bounty</span>
             </div>
 
-            <h2 className="text-xl sm:text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-[#FFD24D] via-[#FFB800] to-[#FF8A00] font-display tracking-tight leading-tight drop-shadow-[0_2px_8px_rgba(255,184,0,0.3)]">
+            <h2 className="text-xl sm:text-2xl font-black text-[#F59E0B] font-display tracking-tight leading-tight">
               Complete Missions!
             </h2>
-            <h3 className="text-base sm:text-lg font-black text-white font-display leading-tight">
+            <h3 className="text-base sm:text-lg font-black text-[#F9FAFB] font-display leading-tight">
               Earn Free TomCoins!
             </h3>
 
-            <p className="text-xs text-[#9E98B3] mt-1 leading-snug">
+            <p className="text-xs text-[#9CA3AF] mt-1 leading-snug">
               Complete tasks to unlock instant TomCoin rewards and boost King Tom!
             </p>
 
             {/* Total Rewards Available in Catalogue */}
-            <div className="flex items-center gap-3 mt-3 pt-2.5 border-t border-[#2A2442] text-xs">
+            <div className="flex items-center gap-3 mt-3 pt-2.5 border-t border-[#1F2937] text-xs">
               <div>
-                <span className="text-[10px] text-[#9E98B3] block uppercase font-bold">Total Rewards Pool</span>
-                <span className="text-sm font-black text-[#FFB800] font-mono">
+                <span className="text-[10px] text-[#9CA3AF] block uppercase font-bold">Total Rewards Pool</span>
+                <span className="text-sm font-black text-[#F59E0B] font-mono">
                   +{totalRewardsAvailable.toLocaleString()} 👑
                 </span>
               </div>
-              <div className="w-[1px] h-6 bg-[#2A2442]" />
+              <div className="w-[1px] h-6 bg-[#1F2937]" />
               <div>
-                <span className="text-[10px] text-[#9E98B3] block uppercase font-bold">Quests</span>
-                <span className="text-sm font-black text-white font-mono">
+                <span className="text-[10px] text-[#9CA3AF] block uppercase font-bold">Quests</span>
+                <span className="text-sm font-black text-[#F9FAFB] font-mono">
                   {missions.length} Available
                 </span>
               </div>
@@ -446,7 +446,7 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
           {/* Dual 3D Graphic: Cat Mascot with Treasure Chest */}
           <div className="relative shrink-0 flex items-center">
             {/* Treasure Chest */}
-            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border border-[#FFB800]/50 p-0.5 bg-[#0D0B14] shadow-[0_0_20px_rgba(255,184,0,0.3)] -mr-4 z-10">
+            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border border-[#1F2937] p-0.5 bg-[#080C14] shadow-lg -mr-4 z-10">
               <img
                 src={chestPurpleImg}
                 alt="Treasure Chest"
@@ -455,7 +455,7 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
             </div>
 
             {/* Cat Mascot Avatar */}
-            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden border-2 border-[#FFB800] p-0.5 bg-[#171426] shadow-[0_0_25px_rgba(168,85,247,0.45)] z-20">
+            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden border-2 border-[#F59E0B] p-0.5 bg-[#111827] shadow-lg z-20">
               <img
                 src="/assets/dashboard/avatar.png"
                 alt="SuperTom Cat Mascot"
@@ -466,16 +466,16 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
         </div>
 
         {/* Live Quests Banner */}
-        <div className="mt-3.5 p-2.5 rounded-2xl bg-[#0D0B14] border border-[#2A2442] text-[11px] text-[#9E98B3] flex items-start gap-2">
-          <ShieldCheck className="w-4 h-4 text-[#22C55E] shrink-0 mt-0.5" />
+        <div className="mt-3.5 p-2.5 rounded-2xl bg-[#080C14] border border-[#1F2937] text-[11px] text-[#9CA3AF] flex items-start gap-2">
+          <ShieldCheck className="w-4 h-4 text-[#34D399] shrink-0 mt-0.5" />
           <p className="leading-snug">
-            <strong className="text-[#22C55E]">Live Quests:</strong> Complete quests and claim verified rewards directly to your balance. All progress is server-validated.
+            <strong className="text-[#34D399]">Live Quests:</strong> Complete quests and claim verified rewards directly to your balance. All progress is server-validated.
           </p>
         </div>
       </div>
 
       {/* 4. MISSION CATEGORIES (4 Filters: All, Daily, Social, Special) */}
-      <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-[#171426] border border-[#2A2442]">
+      <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-[#111827] border border-[#1F2937]">
         {categories.map((cat) => {
           const isActive = activeCategory === cat.id;
 
@@ -492,13 +492,13 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
               }}
               className={`flex-1 py-2 px-2 rounded-xl text-xs font-extrabold tracking-wide transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer ${
                 isActive
-                  ? 'bg-gradient-to-r from-[#FFB800] to-[#FF8A00] text-[#0D0B14] shadow-[0_0_15px_rgba(255,184,0,0.4)] scale-[1.02]'
-                  : 'text-[#9E98B3] hover:text-white hover:bg-[#0D0B14]/60'
+                  ? 'bg-[#1E293B] border border-[#334155] text-[#F59E0B] shadow-sm'
+                  : 'text-[#9CA3AF] hover:text-[#F9FAFB] hover:bg-[#080C14]/60'
               }`}
             >
               <span>{cat.label}</span>
               <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
-                isActive ? 'bg-[#0D0B14]/25 text-[#0D0B14]' : 'bg-[#0D0B14] text-[#9E98B3]'
+                isActive ? 'bg-[#080C14] text-[#F59E0B]' : 'bg-[#080C14] text-[#9CA3AF]'
               }`}>
                 {cat.count}
               </span>
@@ -508,29 +508,32 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
       </div>
 
       {/* 5. FEATURED VIP DEPOSIT QUEST */}
-      <div className="rounded-3xl p-4 border border-[#FFB800]/55 bg-[#171426] shadow-[0_0_25px_rgba(255,184,0,0.18)] relative overflow-hidden">
-        <div className="absolute top-0 right-0 bg-gradient-to-l from-[#FFB800] to-[#FF8A00] text-[#0D0B14] font-black text-[9px] uppercase px-3 py-0.5 rounded-bl-xl tracking-wider shadow-md">
+      <div
+        style={{ background: 'linear-gradient(145deg, #111E26 0%, #0D1B1E 100%)' }}
+        className="rounded-3xl p-4 border border-[#F59E0B]/40 shadow-xl relative overflow-hidden"
+      >
+        <div className="absolute top-0 right-0 bg-[#F59E0B] text-[#080C14] font-black text-[9px] uppercase px-3 py-0.5 rounded-bl-xl tracking-wider shadow-md">
           VIP QUEST • +30% BONUS
         </div>
 
         <div className="flex items-start gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#FFB800] to-[#FF8A00] flex items-center justify-center text-[#0D0B14] shadow-[0_0_15px_rgba(255,184,0,0.45)] shrink-0 mt-0.5">
-            <Crown className="w-6 h-6 fill-[#0D0B14]" />
+          <div className="w-11 h-11 rounded-2xl bg-[#1E293B] border border-[#F59E0B]/40 flex items-center justify-center text-[#F59E0B] shrink-0 mt-0.5">
+            <Crown className="w-6 h-6 fill-[#F59E0B]/20" />
           </div>
 
           <div className="flex-1 min-w-0 pr-16">
-            <h4 className="text-sm font-black text-white font-display flex items-center gap-1.5">
+            <h4 className="text-sm font-black text-[#F9FAFB] font-display flex items-center gap-1.5">
               <span>Make First Deposit</span>
-              <span className="text-[10px] text-[#FFB800] font-bold">($1.00+)</span>
+              <span className="text-[10px] text-[#F59E0B] font-bold">($1.00+)</span>
             </h4>
-            <p className="text-xs text-[#9E98B3] mt-0.5 leading-snug">
+            <p className="text-xs text-[#9CA3AF] mt-0.5 leading-snug">
               Deposit crypto to unlock cashouts, get 2,000+ TomCoins & +30% mining speed boost!
             </p>
             <div className="flex items-center gap-2 mt-2">
-              <span className="px-2 py-0.5 rounded-md bg-[#FFB800]/15 border border-[#FFB800]/40 text-[#FFB800] font-mono font-black text-xs">
+              <span className="px-2 py-0.5 rounded-md bg-[#F59E0B]/12 border border-[#F59E0B]/25 text-[#F59E0B] font-mono font-black text-xs">
                 +2,000 TomCoins
               </span>
-              <span className="text-[10px] text-[#22C55E] font-bold">
+              <span className="text-[10px] text-[#34D399] font-bold px-2 py-0.5 rounded-md bg-[#10B981]/12 border border-[#10B981]/25">
                 ✓ Unlocks Cashouts
               </span>
             </div>
@@ -547,9 +550,9 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
               window.location.hash = '#payout';
             }
           }}
-          className="mt-3 w-full py-2.5 rounded-xl bg-gradient-to-r from-[#FFB800] to-[#FF8A00] hover:brightness-110 active:scale-95 text-[#0D0B14] font-black text-xs uppercase tracking-wider shadow-[0_0_15px_rgba(255,184,0,0.45)] transition-all cursor-pointer flex items-center justify-center gap-1.5"
+          className="mt-3 w-full py-2.5 rounded-xl bg-gradient-to-r from-[#10B981] to-[#059669] hover:brightness-110 active:scale-95 text-[#F9FAFB] font-black text-xs uppercase tracking-wider shadow-[0_4px_16px_rgba(16,185,129,0.25)] transition-all cursor-pointer flex items-center justify-center gap-1.5"
         >
-          <Zap className="w-3.5 h-3.5 fill-[#0D0B14] text-[#0D0B14]" />
+          <Zap className="w-3.5 h-3.5 fill-[#F9FAFB] text-[#F9FAFB]" />
           <span>DEPOSIT & CLAIM VIP PASS (FROM $1.00)</span>
           <ArrowRight className="w-3.5 h-3.5 stroke-[3]" />
         </button>
@@ -566,43 +569,43 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
           return (
             <div
               key={mission.id}
-              className="rounded-3xl p-4 bg-[#171426] border border-[#2A2442] hover:border-[#A855F7]/50 transition-all duration-200 flex flex-col justify-between"
+              className="rounded-3xl p-4 bg-[#111827] border border-[#1F2937] hover:border-[#334155] transition-all duration-200 flex flex-col justify-between"
             >
               <div className="flex items-start justify-between gap-3">
-                {/* 3D Icon Container */}
-                <div className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border border-[#A855F7]/40 bg-gradient-to-br from-[#A855F7] to-[#7E22CE] text-white shadow-lg shadow-[#A855F7]/25">
-                  <Icon className="w-6 h-6 drop-shadow-md" />
+                {/* Sovereign Vault Icon Container */}
+                <div className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border border-[#334155] bg-[#1E293B] text-[#F59E0B] shadow-md">
+                  <Icon className="w-6 h-6" />
                 </div>
 
                 {/* Details */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <h4 className="text-sm font-extrabold text-white font-display tracking-tight">
+                    <h4 className="text-sm font-extrabold text-[#F9FAFB] font-display tracking-tight">
                       {mission.title}
                     </h4>
                     {mission.badge && (
-                      <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-md bg-[#0D0B14] text-[#FFB800] border border-[#2A2442]">
+                      <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-md bg-[#080C14] text-[#F59E0B] border border-[#1F2937]">
                         {mission.badge}
                       </span>
                     )}
                   </div>
 
-                  <p className="text-xs text-[#9E98B3] mt-1 leading-relaxed">
+                  <p className="text-xs text-[#9CA3AF] mt-1 leading-relaxed">
                     {mission.description}
                   </p>
 
                   {/* Progress Indicator */}
                   {mission.total > 1 && (
                     <div className="mt-2.5">
-                      <div className="flex justify-between items-center text-[10px] font-semibold text-[#9E98B3] mb-1">
+                      <div className="flex justify-between items-center text-[10px] font-semibold text-[#9CA3AF] mb-1">
                         <span>Progress</span>
-                        <span className="font-mono text-[#FFB800] font-bold">
+                        <span className="font-mono text-[#F59E0B] font-bold">
                           {Math.min(mission.progress || 0, mission.total)} / {mission.total}
                         </span>
                       </div>
-                      <div className="w-full h-1.5 rounded-full bg-[#0D0B14] border border-[#2A2442] overflow-hidden">
+                      <div className="w-full h-1.5 rounded-full bg-[#080C14] border border-[#1F2937] overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-gradient-to-r from-[#A855F7] to-[#FFB800] transition-all duration-300"
+                          className="h-full rounded-full bg-gradient-to-r from-[#10B981] to-[#F59E0B] transition-all duration-300"
                           style={{ width: `${Math.min(100, Math.round(((mission.progress || 0) / mission.total) * 100))}%` }}
                         />
                       </div>
@@ -614,11 +617,11 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
                 <div className="shrink-0 text-right">
                   <div className="flex items-center gap-1 justify-end">
                     <span className="text-xs">👑</span>
-                    <span className="text-sm font-black text-[#FFB800] font-mono">
+                    <span className="text-sm font-black text-[#F59E0B] font-mono">
                       +{formatNumber(mission.reward)}
                     </span>
                   </div>
-                  <span className="text-[9px] uppercase font-bold text-[#9E98B3]">
+                  <span className="text-[9px] uppercase font-bold text-[#9CA3AF]">
                     TOM
                   </span>
                 </div>
@@ -626,10 +629,10 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
 
               {/* Dedicated Referral Link Box for Invite Mission */}
               {isInvite && !isClaimed && (
-                <div className="mt-3 p-2.5 rounded-2xl bg-purple-950/70 border border-purple-500/30 flex items-center justify-between gap-2">
+                <div className="mt-3 p-2.5 rounded-2xl bg-[#080C14] border border-[#1F2937] flex items-center justify-between gap-2">
                   <div className="flex-1 min-w-0 flex items-center gap-1.5 overflow-hidden">
-                    <Users className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                    <span className="text-[11px] font-mono text-purple-200 truncate select-all">
+                    <Users className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
+                    <span className="text-[11px] font-mono text-[#9CA3AF] truncate select-all">
                       {getReferralUrl()}
                     </span>
                   </div>
@@ -638,16 +641,16 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
                       e.stopPropagation();
                       handleCopyReferralLink(mission.id);
                     }}
-                    className="px-2.5 py-1 rounded-xl bg-purple-800/90 hover:bg-purple-700 text-amber-300 border border-amber-400/30 text-[11px] font-bold flex items-center gap-1 shrink-0 active:scale-95 transition-all cursor-pointer shadow-sm"
+                    className="px-2.5 py-1 rounded-xl bg-[#1E293B] hover:bg-[#273549] text-[#F9FAFB] border border-[#334155] text-[11px] font-bold flex items-center gap-1 shrink-0 active:scale-95 transition-all cursor-pointer shadow-sm"
                   >
                     {copiedMissionId === mission.id ? (
                       <>
-                        <Check className="w-3 h-3 text-emerald-400" />
-                        <span className="text-emerald-300">Copied!</span>
+                        <Check className="w-3 h-3 text-[#34D399]" />
+                        <span className="text-[#34D399]">Copied!</span>
                       </>
                     ) : (
                       <>
-                        <Copy className="w-3 h-3 text-amber-300" />
+                        <Copy className="w-3 h-3 text-[#F59E0B]" />
                         <span>Copy Link</span>
                       </>
                     )}
@@ -656,24 +659,24 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
               )}
 
               {/* Status and Action Button Bar */}
-              <div className="mt-3.5 pt-3 border-t border-purple-500/20 flex items-center justify-between gap-2">
+              <div className="mt-3.5 pt-3 border-t border-[#1F2937] flex items-center justify-between gap-2">
                 {/* Status Indicator */}
                 <div className="flex items-center gap-1.5 text-[11px] font-semibold">
-                  <span className="text-purple-300/70">Status:</span>
+                  <span className="text-[#9CA3AF]">Status:</span>
                   {isClaimed ? (
-                    <span className="text-emerald-400 font-bold flex items-center gap-1">
+                    <span className="text-[#34D399] font-bold flex items-center gap-1">
                       <Check className="w-3.5 h-3.5" /> Claimed
                     </span>
                   ) : isCompleted ? (
-                    <span className="text-amber-400 font-bold animate-pulse">
+                    <span className="text-[#F59E0B] font-bold animate-pulse">
                       Ready to Claim!
                     </span>
                   ) : mission.status === 'verify' || mission.status === 'in_progress' ? (
-                    <span className="text-cyan-400 font-bold">
+                    <span className="text-[#34D399] font-bold">
                       In Progress
                     </span>
                   ) : (
-                    <span className="text-purple-300 font-bold">
+                    <span className="text-[#9CA3AF] font-bold">
                       Available
                     </span>
                   )}
@@ -682,15 +685,15 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
                 {/* Action Button: State-driven interactive UI */}
                 <div>
                   {isClaimed ? (
-                    <div className="px-3 py-1.5 rounded-xl bg-emerald-950/60 border border-emerald-500/30 text-emerald-300 text-xs font-bold flex items-center gap-1">
-                      <Check className="w-3.5 h-3.5 text-emerald-400" />
+                    <div className="px-3 py-1.5 rounded-xl bg-[#10B981]/12 border border-[#10B981]/25 text-[#34D399] text-xs font-bold flex items-center gap-1">
+                      <Check className="w-3.5 h-3.5 text-[#34D399]" />
                       <span>Claimed</span>
                     </div>
                   ) : isCompleted ? (
                     <button
                       onClick={() => handleMissionInteraction(mission)}
                       disabled={claimingId === mission.id}
-                      className="px-4 py-1.5 rounded-xl btn-gold-3d text-purple-950 text-xs font-extrabold flex items-center gap-1.5 shadow-lg active:scale-95 cursor-pointer disabled:opacity-50"
+                      className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-[#10B981] to-[#059669] text-[#F9FAFB] text-xs font-extrabold flex items-center gap-1.5 shadow-[0_4px_16px_rgba(16,185,129,0.25)] active:scale-95 cursor-pointer disabled:opacity-50"
                     >
                       {claimingId === mission.id ? (
                         <>
@@ -713,25 +716,25 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
                               e.stopPropagation();
                               handleCopyReferralLink(mission.id);
                             }}
-                            className="px-2.5 py-1.5 rounded-xl bg-purple-900/60 hover:bg-purple-800/70 text-purple-200 border border-purple-400/30 text-xs font-bold flex items-center gap-1 active:scale-95 cursor-pointer"
+                            className="px-2.5 py-1.5 rounded-xl bg-[#1E293B] hover:bg-[#273549] text-[#F9FAFB] border border-[#334155] text-xs font-bold flex items-center gap-1 active:scale-95 cursor-pointer"
                           >
                             {copiedMissionId === mission.id ? (
                               <>
-                                <Check className="w-3 h-3 text-emerald-400" />
-                                <span className="text-emerald-300">Copied!</span>
+                                <Check className="w-3 h-3 text-[#34D399]" />
+                                <span className="text-[#34D399]">Copied!</span>
                               </>
                             ) : (
                               <>
-                                <Copy className="w-3 h-3 text-amber-300" />
+                                <Copy className="w-3 h-3 text-[#F59E0B]" />
                                 <span>Copy</span>
                               </>
                             )}
                           </button>
                           <button
                             onClick={() => handleShareReferralQuest(mission)}
-                            className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white border border-purple-300/40 text-xs font-bold flex items-center gap-1.5 shadow-md active:scale-95 cursor-pointer"
+                            className="px-3.5 py-1.5 rounded-xl bg-[#1E293B] hover:bg-[#273549] text-[#F9FAFB] border border-[#334155] text-xs font-bold flex items-center gap-1.5 shadow-md active:scale-95 cursor-pointer"
                           >
-                            <Share2 className="w-3.5 h-3.5 text-amber-300" />
+                            <Share2 className="w-3.5 h-3.5 text-[#F59E0B]" />
                             <span>Start Quest</span>
                           </button>
                         </>
@@ -739,9 +742,9 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
                         <>
                           <button
                             onClick={() => handleShareReferralQuest(mission)}
-                            className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white border border-purple-300/40 text-xs font-bold flex items-center gap-1.5 shadow-md active:scale-95 cursor-pointer"
+                            className="px-3 py-1.5 rounded-xl bg-[#1E293B] hover:bg-[#273549] text-[#F9FAFB] border border-[#334155] text-xs font-bold flex items-center gap-1.5 shadow-md active:scale-95 cursor-pointer"
                           >
-                            <Share2 className="w-3.5 h-3.5 text-amber-300" />
+                            <Share2 className="w-3.5 h-3.5 text-[#F59E0B]" />
                             <span>Invite</span>
                           </button>
                           <button
@@ -751,7 +754,7 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
                               setTimeout(() => setVerifyingId(null), 1500);
                             }}
                             disabled={verifyingId === mission.id}
-                            className="px-2.5 py-1.5 rounded-xl bg-cyan-950/60 hover:bg-cyan-900/60 text-cyan-300 border border-cyan-500/40 text-xs font-bold flex items-center gap-1 active:scale-95 cursor-pointer disabled:opacity-50"
+                            className="px-2.5 py-1.5 rounded-xl bg-[#10B981]/12 hover:bg-[#10B981]/20 text-[#34D399] border border-[#10B981]/25 text-xs font-bold flex items-center gap-1 active:scale-95 cursor-pointer disabled:opacity-50"
                           >
                             <RefreshCw className={`w-3 h-3 ${verifyingId === mission.id ? 'animate-spin' : ''}`} />
                             <span>{verifyingId === mission.id ? 'Verifying...' : 'Verify'}</span>
@@ -766,10 +769,10 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
                           return (
                             <button
                               disabled
-                              className="px-3.5 py-1.5 rounded-xl bg-purple-900/80 border border-purple-400/40 text-purple-200 text-xs font-bold flex items-center gap-1.5 shadow-md cursor-wait opacity-80"
+                              className="px-3.5 py-1.5 rounded-xl bg-[#1E293B] border border-[#334155] text-[#9CA3AF] text-xs font-bold flex items-center gap-1.5 shadow-md cursor-wait opacity-80"
                               title={adStatusMessage || 'Connecting to secure ad server...'}
                             >
-                              <RefreshCw className="w-3.5 h-3.5 text-amber-300 animate-spin" />
+                              <RefreshCw className="w-3.5 h-3.5 text-[#F59E0B] animate-spin" />
                               <span>Loading Ad...</span>
                             </button>
                           );
@@ -777,10 +780,10 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
                           return (
                             <button
                               disabled
-                              className="px-3.5 py-1.5 rounded-xl bg-cyan-950/80 border border-cyan-400/50 text-cyan-200 text-xs font-bold flex items-center gap-1.5 shadow-md cursor-wait animate-pulse"
+                              className="px-3.5 py-1.5 rounded-xl bg-[#1E293B] border border-[#10B981]/40 text-[#34D399] text-xs font-bold flex items-center gap-1.5 shadow-md cursor-wait animate-pulse"
                               title="Watching advertisement..."
                             >
-                              <Tv className="w-3.5 h-3.5 text-cyan-300" />
+                              <Tv className="w-3.5 h-3.5 text-[#34D399]" />
                               <span>Playing Ad...</span>
                             </button>
                           );
@@ -788,10 +791,10 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
                           return (
                             <button
                               disabled
-                              className="px-3.5 py-1.5 rounded-xl bg-amber-950/80 border border-amber-400/50 text-amber-200 text-xs font-bold flex items-center gap-1.5 shadow-md cursor-wait"
+                              className="px-3.5 py-1.5 rounded-xl bg-[#1E293B] border border-[#F59E0B]/40 text-[#F59E0B] text-xs font-bold flex items-center gap-1.5 shadow-md cursor-wait"
                               title="Cryptographically verifying completion..."
                             >
-                              <RefreshCw className="w-3.5 h-3.5 text-amber-300 animate-spin" />
+                              <RefreshCw className="w-3.5 h-3.5 text-[#F59E0B] animate-spin" />
                               <span>Verifying Reward...</span>
                             </button>
                           );
@@ -799,9 +802,9 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
                           return (
                             <button
                               disabled
-                              className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-700 to-green-600 border border-emerald-300/60 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-emerald-900/40"
+                              className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#10B981] to-[#059669] text-[#F9FAFB] text-xs font-bold flex items-center gap-1.5 shadow-[0_4px_16px_rgba(16,185,129,0.25)]"
                             >
-                              <Check className="w-3.5 h-3.5 text-emerald-200" />
+                              <Check className="w-3.5 h-3.5 text-[#F9FAFB]" />
                               <span>Reward Credited!</span>
                             </button>
                           );
@@ -809,10 +812,10 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
                           return (
                             <button
                               disabled
-                              className="px-3.5 py-1.5 rounded-xl bg-amber-950/70 border border-amber-500/40 text-amber-300 text-xs font-bold flex items-center gap-1.5 shadow-md"
+                              className="px-3.5 py-1.5 rounded-xl bg-[#1E293B] border border-[#334155] text-[#F59E0B] text-xs font-bold flex items-center gap-1.5 shadow-md"
                               title="No sponsored ads are available right now. Please try again shortly."
                             >
-                              <Clock className="w-3.5 h-3.5 text-amber-400" />
+                              <Clock className="w-3.5 h-3.5 text-[#F59E0B]" />
                               <span>No Ad Available</span>
                             </button>
                           );
@@ -844,10 +847,10 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
                             return (
                               <button
                                 disabled
-                                className="px-3.5 py-1.5 rounded-xl bg-purple-950/70 border border-purple-500/40 text-purple-200 text-xs font-bold flex items-center gap-1.5 shadow-md cursor-not-allowed opacity-80"
+                                className="px-3.5 py-1.5 rounded-xl bg-[#1E293B] border border-[#334155] text-[#9CA3AF] text-xs font-bold flex items-center gap-1.5 shadow-md cursor-not-allowed opacity-80"
                                 title={`Please wait ${adCooldownSeconds}s before watching next ad`}
                               >
-                                <Clock className="w-3.5 h-3.5 text-purple-400 animate-pulse" />
+                                <Clock className="w-3.5 h-3.5 text-[#F59E0B] animate-pulse" />
                                 <span>Next ad in {adCooldownSeconds}s</span>
                               </button>
                             );
@@ -855,9 +858,9 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
                           return (
                             <button
                               onClick={() => handleWatchAdQuest(mission)}
-                              className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white border border-purple-300/40 text-xs font-bold flex items-center gap-1.5 shadow-md active:scale-95 cursor-pointer"
+                              className="px-3.5 py-1.5 rounded-xl bg-[#1E293B] hover:bg-[#273549] text-[#F9FAFB] border border-[#334155] text-xs font-bold flex items-center gap-1.5 shadow-md active:scale-95 cursor-pointer"
                             >
-                              <Tv className="w-3.5 h-3.5 text-amber-300" />
+                              <Tv className="w-3.5 h-3.5 text-[#F59E0B]" />
                               <span>
                                 {mission.progress > 0 ? `Watch Ad (${mission.progress}/${mission.total})` : 'Watch Ad'}
                               </span>
@@ -869,7 +872,7 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
                     <button
                       onClick={() => handleMissionInteraction(mission)}
                       disabled={verifyingId === mission.id}
-                      className="px-3 py-1.5 rounded-xl bg-cyan-950/60 hover:bg-cyan-900/60 text-cyan-300 border border-cyan-500/40 text-xs font-bold flex items-center gap-1.5 active:scale-95 cursor-pointer"
+                      className="px-3 py-1.5 rounded-xl bg-[#10B981]/12 hover:bg-[#10B981]/20 text-[#34D399] border border-[#10B981]/25 text-xs font-bold flex items-center gap-1.5 active:scale-95 cursor-pointer"
                     >
                       <RefreshCw className={`w-3 h-3 ${verifyingId === mission.id ? 'animate-spin' : ''}`} />
                       <span>{verifyingId === mission.id ? 'Verifying...' : 'Verify Quest'}</span>
@@ -877,16 +880,12 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
                   ) : (
                     <button
                       onClick={() => handleMissionInteraction(mission)}
-                      className={`px-3.5 py-1.5 rounded-xl text-white text-xs font-bold flex items-center gap-1.5 active:scale-95 cursor-pointer shadow-md transition-all ${
-                        isWalletMission(mission)
-                          ? 'bg-gradient-to-r from-cyan-600 to-blue-600 hover:brightness-110 border border-cyan-400/50'
-                          : 'bg-purple-900/60 hover:bg-purple-800/70 border border-purple-400/30'
-                      }`}
+                      className="px-3.5 py-1.5 rounded-xl bg-[#1E293B] hover:bg-[#273549] border border-[#334155] text-[#F9FAFB] text-xs font-bold flex items-center gap-1.5 active:scale-95 cursor-pointer shadow-md transition-all"
                     >
                       <span>
                         {isWalletMission(mission) ? 'Connect Wallet' : mission.actionUrl ? 'Open Link' : 'Start Quest'}
                       </span>
-                      <ArrowRight className="w-3 h-3 text-amber-300" />
+                      <ArrowRight className="w-3 h-3 text-[#F59E0B]" />
                     </button>
                   )}
                 </div>
@@ -898,33 +897,33 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
 
       {/* Wallet Connect Quest Modal */}
       {showWalletQuestModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="w-full max-w-sm rounded-3xl bg-[#09041a] border border-cyan-500/40 p-5 space-y-4 shadow-2xl relative">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#080C14]/85 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="w-full max-w-sm rounded-3xl bg-[#111827] border border-[#1F2937] p-5 space-y-4 shadow-2xl relative">
             <button
               onClick={() => {
                 setShowWalletQuestModal(false);
                 setWalletError(null);
               }}
-              className="absolute top-4 right-4 p-1.5 rounded-xl bg-purple-900/40 text-purple-300 hover:text-white cursor-pointer"
+              className="absolute top-4 right-4 p-1.5 rounded-xl bg-[#1E293B] border border-[#334155] text-[#9CA3AF] hover:text-[#F9FAFB] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
 
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-cyan-600/20 border border-cyan-400/40 flex items-center justify-center text-cyan-400">
+              <div className="w-11 h-11 rounded-2xl bg-[#1E293B] border border-[#334155] flex items-center justify-center text-[#34D399]">
                 <Wallet className="w-6 h-6" />
               </div>
               <div>
-                <h3 className="text-base font-black text-white font-display">
+                <h3 className="text-base font-black text-[#F9FAFB] font-display">
                   Connect Crypto Wallet
                 </h3>
-                <p className="text-xs text-amber-300 font-bold">
+                <p className="text-xs text-[#F59E0B] font-bold">
                   +500 TomCoins Royal Reward
                 </p>
               </div>
             </div>
 
-            <p className="text-xs text-purple-200/80 leading-relaxed">
+            <p className="text-xs text-[#9CA3AF] leading-relaxed">
               Connect your TON wallet or submit your payout address to complete the quest and earn 500 TomCoins!
             </p>
 
@@ -933,28 +932,28 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
               type="button"
               disabled={isTonLoading}
               onClick={handleConnectTon}
-              className="w-full p-3 rounded-2xl bg-gradient-to-r from-blue-600 via-cyan-600 to-indigo-600 hover:brightness-110 active:scale-95 text-white font-black text-xs uppercase tracking-wider flex items-center justify-between shadow-lg transition-all cursor-pointer"
+              className="w-full p-3 rounded-2xl bg-[#1E293B] hover:bg-[#273549] border border-[#334155] active:scale-95 text-[#F9FAFB] font-black text-xs uppercase tracking-wider flex items-center justify-between shadow-lg transition-all cursor-pointer"
             >
               <div className="flex items-center gap-2">
                 <span className="text-base">💎</span>
                 <div className="text-left">
                   <div>Connect TON Wallet</div>
-                  <div className="text-[10px] font-normal text-cyan-200">Tonkeeper, Telegram @wallet, MyTonWallet</div>
+                  <div className="text-[10px] font-normal text-[#9CA3AF]">Tonkeeper, Telegram @wallet, MyTonWallet</div>
                 </div>
               </div>
-              <ChevronRight className="w-4 h-4" />
+              <ChevronRight className="w-4 h-4 text-[#9CA3AF]" />
             </button>
 
             <div className="relative flex py-1 items-center">
-              <div className="flex-grow border-t border-purple-500/20"></div>
-              <span className="flex-shrink mx-3 text-[10px] font-bold text-purple-400 uppercase">Or Paste Address</span>
-              <div className="flex-grow border-t border-purple-500/20"></div>
+              <div className="flex-grow border-t border-[#1F2937]"></div>
+              <span className="flex-shrink mx-3 text-[10px] font-bold text-[#9CA3AF] uppercase">Or Paste Address</span>
+              <div className="flex-grow border-t border-[#1F2937]"></div>
             </div>
 
             {/* Manual Form */}
             <form onSubmit={handleSaveManualWallet} className="space-y-3">
               <div>
-                <label className="block text-[11px] font-bold text-slate-300 mb-1">
+                <label className="block text-[11px] font-bold text-[#9CA3AF] mb-1">
                   Select Blockchain Network
                 </label>
                 <div className="grid grid-cols-3 gap-1.5">
@@ -965,8 +964,8 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
                       onClick={() => setWalletNetwork(net)}
                       className={`py-1.5 px-1 rounded-xl text-[10px] font-bold border transition-all cursor-pointer ${
                         walletNetwork === net
-                          ? 'bg-cyan-600/40 border-cyan-400 text-cyan-200 shadow-sm'
-                          : 'bg-purple-950/40 border-purple-900/50 text-slate-400'
+                          ? 'bg-[#10B981]/12 border-[#10B981]/40 text-[#34D399] shadow-sm'
+                          : 'bg-[#080C14] border-[#1F2937] text-[#9CA3AF]'
                       }`}
                     >
                       {net}
@@ -976,7 +975,7 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-300 mb-1">
+                <label className="block text-[11px] font-bold text-[#9CA3AF] mb-1">
                   Your Receiving Wallet Address
                 </label>
                 <input
@@ -994,7 +993,7 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
                       ? 'T...'
                       : '0x...'
                   }
-                  className="w-full px-3 py-2 rounded-xl bg-[#0e0722] border border-purple-500/30 text-white font-mono text-xs focus:outline-hidden focus:border-cyan-400"
+                  className="w-full px-3 py-2 rounded-xl bg-[#080C14] border border-[#1F2937] text-[#F9FAFB] font-mono text-xs focus:outline-hidden focus:border-[#10B981]"
                 />
               </div>
 
@@ -1007,7 +1006,7 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
               <button
                 type="submit"
                 disabled={isSavingWallet || !walletAddressInput.trim()}
-                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:brightness-110 active:scale-95 disabled:opacity-50 text-slate-950 font-black text-xs uppercase tracking-wider shadow-md transition-all cursor-pointer"
+                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#10B981] to-[#059669] hover:brightness-110 active:scale-95 disabled:opacity-50 text-[#F9FAFB] font-black text-xs uppercase tracking-wider shadow-[0_4px_16px_rgba(16,185,129,0.25)] transition-all cursor-pointer"
               >
                 {isSavingWallet ? 'Saving & Verifying...' : 'Save & Claim 500 TomCoins'}
               </button>

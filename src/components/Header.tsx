@@ -26,9 +26,9 @@ export const Header: React.FC<HeaderProps> = ({ activeTab = 'home' }) => {
         <div className="flex items-center justify-between">
           {/* Logo & Brand Zone */}
           <div className="flex items-center gap-2.5">
-            {/* Avatar with Solar Gold circular ring */}
+            {/* Avatar with Refined Bullion Gold ring */}
             <div className="relative">
-              <div className="w-11 h-11 rounded-full p-[2px] bg-gradient-to-b from-[#FFB800] to-[#FF8A00] shadow-[0_0_14px_rgba(255,184,0,0.45)]">
+              <div className="w-11 h-11 rounded-full p-[1.5px] bg-gradient-to-b from-[#F59E0B] to-[#D97706] shadow-[0_4px_14px_rgba(245,158,11,0.25)]">
                 <img
                   src="/assets/dashboard/avatar.png"
                   alt="SuperTom"
@@ -39,7 +39,7 @@ export const Header: React.FC<HeaderProps> = ({ activeTab = 'home' }) => {
 
             <div>
               <div className="flex items-center gap-1.5">
-                <h1 className="text-lg font-black text-white tracking-tight leading-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
+                <h1 className="text-lg font-black text-[#F9FAFB] tracking-tight leading-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
                   SuperTom
                 </h1>
                 {/* Blue Verified Checkmark Badge */}
@@ -49,13 +49,13 @@ export const Header: React.FC<HeaderProps> = ({ activeTab = 'home' }) => {
                   </svg>
                 </div>
               </div>
-              <p className="text-[12px] font-medium text-[#9E98B3] tracking-wide mt-0.5">
+              <p className="text-[12px] font-medium text-[#9CA3AF] tracking-wide mt-0.5">
                 Mine • Feed • Earn
               </p>
             </div>
           </div>
 
-          {/* Right Action Icons: Twilight Plum circular buttons */}
+          {/* Right Action Icons: Institutional Slate circular buttons */}
           <div className="flex items-center gap-2">
             {/* Language Switcher Button */}
             <button
@@ -63,7 +63,7 @@ export const Header: React.FC<HeaderProps> = ({ activeTab = 'home' }) => {
                 sound.playTap();
                 setShowLanguageModal(true);
               }}
-              className="relative w-9 h-9 rounded-full bg-[#171426] hover:bg-[#211C38] border border-[#2A2442] hover:border-[#A855F7]/60 flex items-center justify-center transition-all active:scale-95 shadow-md shadow-black/40 cursor-pointer group overflow-hidden"
+              className="relative w-9 h-9 rounded-full bg-[#111827] hover:bg-[#1E293B] border border-[#1F2937] hover:border-[#334155] flex items-center justify-center transition-all active:scale-95 shadow-md shadow-black/40 cursor-pointer group overflow-hidden"
               title={t('profile.language')}
               aria-label={t('profile.language')}
             >
@@ -80,32 +80,32 @@ export const Header: React.FC<HeaderProps> = ({ activeTab = 'home' }) => {
                   window.open('https://t.me/SuperTomCare', '_blank');
                 }
               }}
-              className="relative w-9 h-9 rounded-full bg-[#171426] hover:bg-[#211C38] border border-[#22C55E]/40 hover:border-[#22C55E] flex items-center justify-center text-[#22C55E] transition-all active:scale-95 shadow-md shadow-black/40 cursor-pointer group"
+              className="relative w-9 h-9 rounded-full bg-[#111827] hover:bg-[#1E293B] border border-[#10B981]/30 hover:border-[#10B981] flex items-center justify-center text-[#34D399] transition-all active:scale-95 shadow-md shadow-black/40 cursor-pointer group"
               title="Customer Support (@SuperTomCare)"
               aria-label="Customer Support (@SuperTomCare)"
             >
-              <Headset className="w-4 h-4 text-[#22C55E] group-hover:scale-110 transition-transform" />
+              <Headset className="w-4 h-4 text-[#34D399] group-hover:scale-110 transition-transform" />
               {/* Online Live Status Pulse */}
-              <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#22C55E] border border-[#171426] animate-pulse" />
+              <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#10B981] border border-[#111827] animate-pulse" />
             </button>
 
             {/* ... Menu Button */}
             <button
               onClick={() => setShowMenu(true)}
-              className="w-9 h-9 rounded-full bg-[#171426] hover:bg-[#211C38] border border-[#2A2442] hover:border-[#A855F7]/50 flex items-center justify-center text-white/90 hover:text-white transition-all active:scale-95 shadow-md shadow-black/40 cursor-pointer"
+              className="w-9 h-9 rounded-full bg-[#111827] hover:bg-[#1E293B] border border-[#1F2937] hover:border-[#334155] flex items-center justify-center text-[#F9FAFB]/90 hover:text-[#F9FAFB] transition-all active:scale-95 shadow-md shadow-black/40 cursor-pointer"
               title="More options"
             >
               <div className="flex items-center gap-0.5">
-                <span className="w-1 h-1 rounded-full bg-white/90" />
-                <span className="w-1 h-1 rounded-full bg-white/90" />
-                <span className="w-1 h-1 rounded-full bg-white/90" />
+                <span className="w-1 h-1 rounded-full bg-[#F9FAFB]/90" />
+                <span className="w-1 h-1 rounded-full bg-[#F9FAFB]/90" />
+                <span className="w-1 h-1 rounded-full bg-[#F9FAFB]/90" />
               </div>
             </button>
 
             {/* ✕ Close Button */}
             <button
               onClick={() => setShowCloseModal(true)}
-              className="w-9 h-9 rounded-full bg-[#180a33]/80 hover:bg-[#281353] border border-purple-500/30 flex items-center justify-center text-white/90 hover:text-white transition-all active:scale-95 shadow-md shadow-black/40 cursor-pointer"
+              className="w-9 h-9 rounded-full bg-[#111827] hover:bg-[#1E293B] border border-[#1F2937] hover:border-[#334155] flex items-center justify-center text-[#F9FAFB]/90 hover:text-[#F9FAFB] transition-all active:scale-95 shadow-md shadow-black/40 cursor-pointer"
               title="Close Mini App"
             >
               <X className="w-4 h-4 stroke-[2.5]" />
@@ -116,31 +116,31 @@ export const Header: React.FC<HeaderProps> = ({ activeTab = 'home' }) => {
 
       {/* Menu / Options Modal */}
       {showMenu && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
-          <div className="glass-panel w-full max-w-sm rounded-3xl p-5 border border-purple-500/30 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between pb-3 border-b border-purple-500/20">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#080C14]/85 backdrop-blur-md">
+          <div className="w-full max-w-sm rounded-3xl p-5 bg-[#111827] border border-[#1F2937] shadow-2xl animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between pb-3 border-b border-[#1F2937]">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-amber-400" />
-                <h3 className="text-base font-bold text-white font-display">SuperTom Settings & Info</h3>
+                <Sparkles className="w-5 h-5 text-[#F59E0B]" />
+                <h3 className="text-base font-bold text-[#F9FAFB] font-display">SuperTom Settings & Info</h3>
               </div>
               <button
                 onClick={() => setShowMenu(false)}
-                className="text-purple-300/70 hover:text-white p-1 rounded-lg"
+                className="text-[#9CA3AF] hover:text-[#F9FAFB] p-1 rounded-lg"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="py-4 space-y-3">
-              <div className="p-3 rounded-2xl bg-purple-950/40 border border-purple-500/20 flex items-center justify-between">
+              <div className="p-3 rounded-2xl bg-[#080C14] border border-[#1F2937] flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-semibold text-white">Audio Synthesizer</p>
-                  <p className="text-xs text-purple-300/70">Crunch sounds, coin dings & fanfare</p>
+                  <p className="text-sm font-semibold text-[#F9FAFB]">Audio Synthesizer</p>
+                  <p className="text-xs text-[#9CA3AF]">Crunch sounds, coin dings & fanfare</p>
                 </div>
                 <button
                   onClick={toggleSound}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                    soundEnabled ? 'bg-amber-500 text-purple-950 shadow-md shadow-amber-500/30' : 'bg-purple-900/60 text-purple-300'
+                    soundEnabled ? 'bg-gradient-to-r from-[#10B981] to-[#059669] text-[#F9FAFB] shadow-[0_4px_16px_rgba(16,185,129,0.25)]' : 'bg-[#1E293B] border border-[#334155] text-[#9CA3AF]'
                   }`}
                 >
                   {soundEnabled ? 'ON' : 'OFF'}
@@ -148,10 +148,10 @@ export const Header: React.FC<HeaderProps> = ({ activeTab = 'home' }) => {
               </div>
 
               {/* Language Switcher Row */}
-              <div className="p-3 rounded-2xl bg-purple-950/40 border border-purple-500/20 space-y-2">
+              <div className="p-3 rounded-2xl bg-[#080C14] border border-[#1F2937] space-y-2">
                 <div className="flex items-center gap-2">
-                  <Globe className="w-4 h-4 text-indigo-400" />
-                  <span className="text-sm font-semibold text-white">{t('profile.language')}</span>
+                  <Globe className="w-4 h-4 text-[#F59E0B]" />
+                  <span className="text-sm font-semibold text-[#F9FAFB]">{t('profile.language')}</span>
                 </div>
                 <div className="grid grid-cols-4 gap-1.5">
                   {supportedLanguages.map((l) => {
@@ -166,8 +166,8 @@ export const Header: React.FC<HeaderProps> = ({ activeTab = 'home' }) => {
                         }}
                         className={`py-1.5 px-1 rounded-xl text-xs font-bold transition-all border flex flex-col items-center justify-center cursor-pointer ${
                           isSelected
-                            ? 'bg-purple-600 border-amber-400 text-white shadow-md'
-                            : 'bg-purple-900/40 border-purple-800/40 text-purple-200 hover:text-white'
+                            ? 'bg-[#1E293B] border-[#F59E0B] text-[#F59E0B] shadow-md'
+                            : 'bg-[#111827] border-[#1F2937] text-[#9CA3AF] hover:text-[#F9FAFB]'
                         }`}
                       >
                         <LanguageFlag code={l.code} className="w-5 h-3.5 mb-1" />
@@ -191,30 +191,30 @@ export const Header: React.FC<HeaderProps> = ({ activeTab = 'home' }) => {
                   }
                   setShowMenu(false);
                 }}
-                className="p-3 rounded-2xl bg-purple-950/40 border border-emerald-500/30 flex items-center justify-between hover:bg-purple-900/40 transition-all cursor-pointer group"
+                className="p-3 rounded-2xl bg-[#080C14] border border-[#10B981]/25 flex items-center justify-between hover:bg-[#1E293B]/60 transition-all cursor-pointer group"
               >
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <p className="text-sm font-semibold text-white">Customer Support</p>
-                    <span className="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                    <p className="text-sm font-semibold text-[#F9FAFB]">Customer Support</p>
+                    <span className="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-full bg-[#10B981]/12 text-[#34D399] border border-[#10B981]/25">
                       @SuperTomCare
                     </span>
                   </div>
-                  <p className="text-xs text-purple-300/70">24/7 Live Assistance on Telegram</p>
+                  <p className="text-xs text-[#9CA3AF]">24/7 Live Assistance on Telegram</p>
                 </div>
-                <div className="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 group-hover:bg-emerald-500 group-hover:text-black transition-all">
+                <div className="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#10B981]/12 text-[#34D399] border border-[#10B981]/25 group-hover:bg-[#10B981] group-hover:text-[#F9FAFB] transition-all">
                   Chat
                 </div>
               </a>
 
-              <div className="p-3 rounded-2xl bg-purple-900/30 border border-purple-500/20 text-xs text-purple-200/80 leading-relaxed">
-                <span className="font-bold text-amber-300">Conversion Rule:</span> 2,000 TomCoins = 1 USDT. Feed King Tom biscuits to increase production per hour!
+              <div className="p-3 rounded-2xl bg-[#080C14] border border-[#1F2937] text-xs text-[#9CA3AF] leading-relaxed">
+                <span className="font-bold text-[#F59E0B]">Conversion Rule:</span> 2,000 TomCoins = 1 USDT. Feed King Tom biscuits to increase production per hour!
               </div>
             </div>
 
             <button
               onClick={() => setShowMenu(false)}
-              className="w-full py-2.5 rounded-xl bg-purple-600/50 hover:bg-purple-600 text-white font-semibold text-sm transition-colors border border-purple-400/40 cursor-pointer"
+              className="w-full py-2.5 rounded-xl bg-[#1E293B] hover:bg-[#273549] text-[#F9FAFB] font-semibold text-sm transition-colors border border-[#334155] cursor-pointer"
             >
               Close
             </button>
@@ -224,24 +224,24 @@ export const Header: React.FC<HeaderProps> = ({ activeTab = 'home' }) => {
 
       {/* Quick Language Switcher Modal */}
       {showLanguageModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-150">
-          <div className="glass-panel w-full max-w-sm rounded-3xl p-5 border border-indigo-500/40 shadow-2xl bg-[#140628] animate-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between pb-3 border-b border-indigo-500/20">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#080C14]/85 backdrop-blur-md animate-in fade-in duration-150">
+          <div className="w-full max-w-sm rounded-3xl p-5 border border-[#1F2937] shadow-2xl bg-[#111827] animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between pb-3 border-b border-[#1F2937]">
               <div className="flex items-center gap-2">
-                <Globe className="w-5 h-5 text-indigo-400" />
-                <h3 className="text-base font-bold text-white font-display">
+                <Globe className="w-5 h-5 text-[#F59E0B]" />
+                <h3 className="text-base font-bold text-[#F9FAFB] font-display">
                   {t('profile.language')}
                 </h3>
               </div>
               <button
                 onClick={() => setShowLanguageModal(false)}
-                className="text-purple-300/70 hover:text-white p-1 rounded-lg cursor-pointer"
+                className="text-[#9CA3AF] hover:text-[#F9FAFB] p-1 rounded-lg cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <p className="text-xs text-purple-200/80 my-3 leading-relaxed">
+            <p className="text-xs text-[#9CA3AF] my-3 leading-relaxed">
               {t('profile.languageSub')}
             </p>
 
@@ -260,23 +260,23 @@ export const Header: React.FC<HeaderProps> = ({ activeTab = 'home' }) => {
                     }}
                     className={`w-full p-3 rounded-2xl flex items-center justify-between transition-all border cursor-pointer ${
                       isSelected
-                        ? 'bg-purple-600/40 border-amber-400 text-white shadow-lg ring-1 ring-amber-400/50'
-                        : 'bg-purple-950/40 border-purple-500/20 text-purple-200 hover:bg-purple-900/40 hover:text-white'
+                        ? 'bg-[#1E293B] border-[#F59E0B]/60 text-[#F9FAFB] shadow-lg'
+                        : 'bg-[#080C14] border-[#1F2937] text-[#9CA3AF] hover:bg-[#1E293B]/60 hover:text-[#F9FAFB]'
                     }`}
                   >
                     <div className="flex items-center gap-3">
                       <LanguageFlag code={l.code} className="w-8 h-5.5 rounded-md shadow-sm" />
                       <div className="text-left">
-                        <span className="text-sm font-bold text-white block">
+                        <span className="text-sm font-bold text-[#F9FAFB] block">
                           {l.nativeName}
                         </span>
-                        <span className="text-[11px] text-purple-300/70 block">
+                        <span className="text-[11px] text-[#9CA3AF] block">
                           {l.name}
                         </span>
                       </div>
                     </div>
                     {isSelected && (
-                      <span className="w-6 h-6 rounded-full bg-amber-400 text-purple-950 flex items-center justify-center text-xs font-black">
+                      <span className="w-6 h-6 rounded-full bg-[#F59E0B] text-[#080C14] flex items-center justify-center text-xs font-black">
                         ✓
                       </span>
                     )}
@@ -287,7 +287,7 @@ export const Header: React.FC<HeaderProps> = ({ activeTab = 'home' }) => {
 
             <button
               onClick={() => setShowLanguageModal(false)}
-              className="mt-4 w-full py-2.5 rounded-xl bg-purple-600/50 hover:bg-purple-600 text-white font-semibold text-sm transition-colors border border-purple-400/40 cursor-pointer"
+              className="mt-4 w-full py-2.5 rounded-xl bg-[#1E293B] hover:bg-[#273549] text-[#F9FAFB] font-semibold text-sm transition-colors border border-[#334155] cursor-pointer"
             >
               Close
             </button>
@@ -297,17 +297,17 @@ export const Header: React.FC<HeaderProps> = ({ activeTab = 'home' }) => {
 
       {/* Mini App Close Dialog */}
       {showCloseModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
-          <div className="glass-panel w-full max-w-sm rounded-3xl p-5 border border-purple-500/30 shadow-2xl">
-            <h3 className="text-base font-bold text-white font-display text-center">Close SuperTom Mini App?</h3>
-            <p className="text-xs text-purple-200/80 text-center mt-2 leading-relaxed">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#080C14]/85 backdrop-blur-md">
+          <div className="w-full max-w-sm rounded-3xl p-5 bg-[#111827] border border-[#1F2937] shadow-2xl">
+            <h3 className="text-base font-bold text-[#F9FAFB] font-display text-center">Close SuperTom Mini App?</h3>
+            <p className="text-xs text-[#9CA3AF] text-center mt-2 leading-relaxed">
               Your cat is actively mining TomCoins! All game calculations continue server-side.
             </p>
 
             <div className="mt-5 grid grid-cols-2 gap-3">
               <button
                 onClick={() => setShowCloseModal(false)}
-                className="py-2.5 rounded-xl bg-purple-900/60 text-purple-200 hover:text-white font-semibold text-xs border border-purple-500/30 cursor-pointer"
+                className="py-2.5 rounded-xl bg-[#1E293B] hover:bg-[#273549] text-[#F9FAFB] font-semibold text-xs border border-[#334155] cursor-pointer"
               >
                 Keep Playing
               </button>
@@ -320,7 +320,7 @@ export const Header: React.FC<HeaderProps> = ({ activeTab = 'home' }) => {
                     showToast('Telegram Mini App', 'App session paused. Your mining rate continues in background!', 'info');
                   }
                 }}
-                className="py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 text-white font-bold text-xs shadow-lg shadow-purple-600/30 cursor-pointer"
+                className="py-2.5 rounded-xl bg-gradient-to-r from-[#10B981] to-[#059669] text-[#F9FAFB] font-bold text-xs shadow-[0_4px_16px_rgba(16,185,129,0.25)] cursor-pointer"
               >
                 Close App
               </button>

@@ -7,21 +7,21 @@
     --font-display: 'Outfit', sans-serif;
     --font-body: 'Plus Jakarta Sans', sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
-    --color-bg: #0D0B14;
-    --color-surface: #171426;
-    --color-border: #2A2442;
-    --color-gold-start: #FFB800;
-    --color-gold-end: #FF8A00;
-    --color-orchid: #A855F7;
-    --color-mint: #22C55E;
-    --color-text: #FFFFFF;
-    --color-text-muted: #9E98B3;
+    --color-bg: #080C14;
+    --color-surface: #111827;
+    --color-border: #1F2937;
+    --color-gold: #F59E0B;
+    --color-emerald: #10B981;
+    --color-emerald-dark: #059669;
+    --color-emerald-pill: #34D399;
+    --color-text: #F9FAFB;
+    --color-text-muted: #9CA3AF;
   }
 
   body {
     font-family: var(--font-body);
-    background-color: #0D0B14;
-    color: #FFFFFF;
+    background-color: #080C14;
+    color: #F9FAFB;
     -webkit-font-smoothing: antialiased;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
@@ -32,69 +32,71 @@
   }
 }
 
-/* Dopamine Gold & Deep Space Glassmorphism and Glow Utilities */
+/* Sovereign Vault Institutional Slate Glassmorphism & CTA Utilities */
 .glass-panel {
-  background: linear-gradient(155deg, rgba(23, 20, 38, 0.94) 0%, rgba(16, 13, 28, 0.98) 100%);
+  background: rgba(17, 24, 39, 0.94);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid #2A2442;
-  box-shadow: 0 12px 32px -10px rgba(7, 5, 14, 0.85),
-              inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+  border: 1px solid #1F2937;
+  box-shadow: 0 12px 32px -12px rgba(4, 7, 13, 0.85),
+              inset 0 1px 0 0 rgba(249, 250, 251, 0.04);
 }
 
 .glass-panel-gold {
-  background: linear-gradient(155deg, rgba(35, 26, 42, 0.94) 0%, rgba(23, 20, 38, 0.98) 100%);
+  background: linear-gradient(145deg, #111E26 0%, #0D1B1E 100%);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 184, 0, 0.4);
-  box-shadow: 0 12px 32px -10px rgba(255, 184, 0, 0.2),
-              inset 0 1px 0 0 rgba(255, 184, 0, 0.15);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  box-shadow: 0 12px 28px -10px rgba(8, 12, 20, 0.85),
+              inset 0 1px 0 0 rgba(245, 158, 11, 0.1);
 }
 
 .neon-border-purple {
-  box-shadow: 0 0 18px -3px rgba(168, 85, 247, 0.42),
-              inset 0 0 10px -3px rgba(168, 85, 247, 0.22);
+  box-shadow: 0 8px 24px -8px rgba(4, 7, 13, 0.8);
 }
 
 .neon-glow-gold {
-  box-shadow: 0 0 22px -3px rgba(255, 184, 0, 0.55),
-              inset 0 0 10px -3px rgba(255, 138, 0, 0.3);
+  box-shadow: 0 4px 18px -4px rgba(245, 158, 11, 0.25);
 }
 
-/* 3D Solar Gold Button (#FFB800 -> #FF8A00) */
+/* Primary Wealth Emerald CTA */
+.btn-emerald-cta {
+  background: linear-gradient(90deg, #10B981 0%, #059669 100%);
+  color: #F9FAFB;
+  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.25);
+  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn-emerald-cta:active {
+  transform: translateY(1px);
+  filter: brightness(0.95);
+}
+
+/* Refined Bullion Gold Button */
 .btn-gold-3d {
-  background: linear-gradient(180deg, #FFD24D 0%, #FFB800 38%, #FF8A00 100%);
-  color: #1A0F00;
-  text-shadow: 0 1px 0 rgba(255, 232, 160, 0.65);
-  box-shadow: 0 4px 0 #995200,
-              0 10px 24px rgba(255, 184, 0, 0.38),
-              inset 0 1px 1px rgba(255, 255, 255, 0.7);
+  background: linear-gradient(90deg, #10B981 0%, #059669 100%);
+  color: #F9FAFB;
+  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.25);
   transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .btn-gold-3d:active {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 #995200,
-              0 4px 12px rgba(255, 184, 0, 0.3),
-              inset 0 1px 1px rgba(255, 255, 255, 0.7);
+  transform: translateY(1px);
+  filter: brightness(0.95);
 }
 
-/* 3D Electric Orchid Secondary Button (#A855F7) */
+/* Sovereign Vault Secondary Slate Button */
 .btn-purple-3d {
-  background: linear-gradient(180deg, #C084FC 0%, #A855F7 40%, #7E22CE 100%);
-  color: #FFFFFF;
-  text-shadow: 0 1px 2px rgba(13, 11, 20, 0.5);
-  box-shadow: 0 4px 0 #4C1D95,
-              0 8px 20px rgba(168, 85, 247, 0.35),
-              inset 0 1px 1px rgba(255, 255, 255, 0.35);
+  background: #1E293B;
+  color: #F9FAFB;
+  border: 1px solid #334155;
+  box-shadow: 0 4px 12px rgba(4, 7, 13, 0.45);
   transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .btn-purple-3d:active {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 #4C1D95,
-              0 3px 10px rgba(168, 85, 247, 0.3),
-              inset 0 1px 1px rgba(255, 255, 255, 0.35);
+  transform: translateY(1px);
+  background: #273549;
 }
 
 /* Custom scrollbar for mobile feel */
@@ -103,14 +105,14 @@
   height: 4px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(13, 11, 20, 0.6);
+  background: rgba(8, 12, 20, 0.6);
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(168, 85, 247, 0.35);
+  background: rgba(51, 65, 85, 0.65);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(168, 85, 247, 0.65);
+  background: rgba(16, 185, 129, 0.5);
 }
 
 /* Prevent unwanted pull-to-refresh on mobile */

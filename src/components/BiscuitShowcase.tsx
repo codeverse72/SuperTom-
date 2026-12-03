@@ -50,27 +50,27 @@ export const BiscuitShowcase: React.FC<BiscuitShowcaseProps> = ({
   };
 
   return (
-    <div className="w-full rounded-3xl p-3.5 glass-panel border border-purple-500/30 shadow-xl relative overflow-hidden bg-gradient-to-br from-[#180833] via-[#110424] to-[#0a0217] select-none">
+    <div className="w-full rounded-3xl p-3.5 border border-[#1F2937] shadow-xl relative overflow-hidden bg-[#111827] select-none">
       {/* Ambient Neon Glow */}
-      <div className="absolute -top-12 -right-12 w-32 h-32 bg-amber-500/15 rounded-full blur-2xl pointer-events-none" />
-      <div className="absolute -bottom-10 -left-10 w-28 h-28 bg-purple-600/20 rounded-full blur-2xl pointer-events-none" />
+      <div className="absolute -top-12 -right-12 w-32 h-32 bg-[#F59E0B]/8 rounded-full blur-2xl pointer-events-none" />
+      <div className="absolute -bottom-10 -left-10 w-28 h-28 bg-[#10B981]/8 rounded-full blur-2xl pointer-events-none" />
 
       {/* Header Bar */}
       <div className="flex items-center justify-between gap-2 mb-3 px-1">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 p-0.5 shadow-[0_0_10px_rgba(245,158,11,0.4)] flex items-center justify-center shrink-0">
-            <Cookie className="w-4 h-4 text-purple-950 fill-purple-950" />
+          <div className="w-7 h-7 rounded-xl bg-[#1E293B] border border-[#334155] p-0.5 flex items-center justify-center shrink-0">
+            <Cookie className="w-4 h-4 text-[#F59E0B]" />
           </div>
           <div>
             <div className="flex items-center gap-1.5">
-              <h3 className="text-xs font-black text-white font-display tracking-wide uppercase">
+              <h3 className="text-xs font-black text-[#F9FAFB] font-display tracking-wide uppercase">
                 King Tom's Royal Treat Tray
               </h3>
-              <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-purple-900/60 border border-purple-400/30 text-amber-300 font-bold">
+              <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-[#10B981]/12 border border-[#10B981]/25 text-[#34D399] font-bold">
                 Live
               </span>
             </div>
-            <p className="text-[10px] text-purple-200/70 leading-none mt-0.5">
+            <p className="text-[10px] text-[#9CA3AF] leading-none mt-0.5">
               Tap any owned biscuit to feed & boost mining speed
             </p>
           </div>
@@ -78,8 +78,8 @@ export const BiscuitShowcase: React.FC<BiscuitShowcaseProps> = ({
 
         {/* Total Owned Counter */}
         <div className="shrink-0 text-right">
-          <span className="text-[9px] uppercase font-bold text-purple-300 block">Total Treats</span>
-          <span className="text-xs font-black font-mono text-amber-400 bg-purple-950/80 px-2 py-0.5 rounded-lg border border-purple-500/30">
+          <span className="text-[9px] uppercase font-bold text-[#9CA3AF] block">Total Treats</span>
+          <span className="text-xs font-black font-mono text-[#F59E0B] bg-[#080C14] px-2 py-0.5 rounded-lg border border-[#1F2937]">
             {totalBiscuitsOwned} in Bag
           </span>
         </div>
@@ -98,8 +98,8 @@ export const BiscuitShowcase: React.FC<BiscuitShowcaseProps> = ({
               onClick={() => handleBiscuitClick(biscuit)}
               className={`relative rounded-2xl p-2.5 border transition-all duration-200 flex flex-col justify-between cursor-pointer active:scale-95 group overflow-hidden ${
                 isOwned
-                  ? 'bg-gradient-to-b from-[#220c42] to-[#14062a] border-amber-400/40 hover:border-amber-400 shadow-[0_4px_16px_rgba(234,179,8,0.2)]'
-                  : 'bg-[#100522]/80 border-purple-900/40 hover:border-purple-500/40 opacity-80 hover:opacity-100'
+                  ? 'bg-[#1E293B]/60 border-[#10B981]/40 hover:border-[#10B981]'
+                  : 'bg-[#080C14] border-[#1F2937] hover:border-[#334155] opacity-85 hover:opacity-100'
               }`}
             >
               {/* Top Row: Quantity Badge & Boost Rate */}
@@ -107,14 +107,14 @@ export const BiscuitShowcase: React.FC<BiscuitShowcaseProps> = ({
                 <span
                   className={`text-[10px] font-mono font-black px-1.5 py-0.5 rounded-md flex items-center gap-1 ${
                     isOwned
-                      ? 'bg-amber-400 text-purple-950 shadow-sm'
-                      : 'bg-purple-950 text-purple-400 border border-purple-800/40'
+                      ? 'bg-[#F59E0B] text-[#080C14] shadow-sm'
+                      : 'bg-[#111827] text-[#9CA3AF] border border-[#1F2937]'
                   }`}
                 >
                   {isOwned ? `x${count}` : '0'}
                 </span>
 
-                <span className="text-[9px] font-mono font-bold text-emerald-400 bg-emerald-950/60 px-1 py-0.2 rounded border border-emerald-500/20">
+                <span className="text-[9px] font-mono font-bold text-[#34D399] bg-[#10B981]/12 px-1 py-0.2 rounded border border-[#10B981]/25">
                   +{biscuit.productionBoost}/h
                 </span>
               </div>
@@ -131,23 +131,23 @@ export const BiscuitShowcase: React.FC<BiscuitShowcaseProps> = ({
 
                 {isCurrentlyFeeding && (
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <Heart className="w-5 h-5 text-pink-500 fill-pink-500 animate-ping" />
+                    <Heart className="w-5 h-5 text-[#10B981] fill-[#10B981] animate-ping" />
                   </div>
                 )}
               </div>
 
               {/* Bottom Label & Action Hint */}
               <div className="mt-1 text-center">
-                <p className="text-[11px] font-black text-white truncate leading-tight">
+                <p className="text-[11px] font-black text-[#F9FAFB] truncate leading-tight">
                   {biscuit.name}
                 </p>
                 <div className="mt-1">
                   {isOwned ? (
-                    <span className="inline-block text-[9px] font-black uppercase tracking-wider text-amber-300 bg-amber-500/20 border border-amber-400/40 px-2 py-0.5 rounded-md group-hover:bg-amber-400 group-hover:text-purple-950 transition-colors">
+                    <span className="inline-block text-[9px] font-black uppercase tracking-wider text-[#34D399] bg-[#10B981]/12 border border-[#10B981]/25 px-2 py-0.5 rounded-md group-hover:bg-[#10B981] group-hover:text-[#F9FAFB] transition-colors">
                       Tap to Feed
                     </span>
                   ) : (
-                    <span className="inline-block text-[9px] font-bold uppercase tracking-wider text-purple-300/80 bg-purple-950/60 px-1.5 py-0.5 rounded-md border border-purple-500/20 group-hover:text-white">
+                    <span className="inline-block text-[9px] font-bold uppercase tracking-wider text-[#9CA3AF] bg-[#111827] px-1.5 py-0.5 rounded-md border border-[#1F2937] group-hover:text-[#F9FAFB]">
                       Get Treat +
                     </span>
                   )}

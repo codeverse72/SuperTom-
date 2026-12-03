@@ -130,21 +130,21 @@ export const CampaignBanner: React.FC<CampaignBannerProps> = ({ onApplyDeposit }
     const isCompleted = participation.status === 'COMPLETED' || participation.remainingDays === 0;
 
     return (
-      <div className="rounded-3xl bg-[#171426] border border-[#FFB800]/45 p-4 shadow-[0_0_26px_rgba(255,184,0,0.18)] space-y-3 relative overflow-hidden select-none animate-in fade-in">
-        {/* Ambient Electric Orchid & Solar Gold Lights */}
-        <div className="absolute -top-12 -right-12 w-32 h-32 bg-[#FFB800]/15 rounded-full blur-2xl pointer-events-none" />
-        <div className="absolute -bottom-10 -left-10 w-28 h-28 bg-[#A855F7]/20 rounded-full blur-2xl pointer-events-none" />
+      <div className="rounded-3xl bg-[#111827] border border-[#1F2937] p-4 shadow-xl space-y-3 relative overflow-hidden select-none animate-in fade-in">
+        {/* Ambient Emerald & Gold Lights */}
+        <div className="absolute -top-12 -right-12 w-32 h-32 bg-[#10B981]/10 rounded-full blur-2xl pointer-events-none" />
+        <div className="absolute -bottom-10 -left-10 w-28 h-28 bg-[#F59E0B]/8 rounded-full blur-2xl pointer-events-none" />
 
         {/* Top Header Badge */}
         <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs">
-          <span className="px-3 py-1 rounded-full bg-[#FFB800]/15 border border-[#FFB800]/45 text-[#FFB800] text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-md whitespace-nowrap">
-            <Trophy className="w-3.5 h-3.5 text-[#FFB800] shrink-0" />
+          <span className="px-3 py-1 rounded-full bg-[#F59E0B]/12 border border-[#F59E0B]/25 text-[#F59E0B] text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 whitespace-nowrap">
+            <Trophy className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
             <span>{normalizeCampaignTitle(campaign.title)}</span>
           </span>
           <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${
             isCompleted
-              ? 'bg-[#22C55E]/15 text-[#22C55E] border-[#22C55E]/40'
-              : 'bg-[#A855F7]/15 text-[#A855F7] border-[#A855F7]/40 animate-pulse'
+              ? 'bg-[#10B981]/12 text-[#34D399] border-[#10B981]/25'
+              : 'bg-[#10B981]/12 text-[#34D399] border-[#10B981]/25 animate-pulse'
           }`}>
             {isCompleted ? '✓ COMPLETED' : '⚡ SCHEDULE ACTIVE'}
           </span>
@@ -152,52 +152,52 @@ export const CampaignBanner: React.FC<CampaignBannerProps> = ({ onApplyDeposit }
 
         {/* Headline & Overview */}
         <div className="flex items-start gap-3 pt-1">
-          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#FFB800] to-[#FF8A00] flex items-center justify-center text-[#0D0B14] font-black shadow-lg shadow-[#FFB800]/30 shrink-0">
-            <Flame className="w-6 h-6 fill-current text-[#0D0B14]" />
+          <div className="w-11 h-11 rounded-2xl bg-[#1E293B] border border-[#334155] flex items-center justify-center text-[#F59E0B] font-black shadow-md shrink-0">
+            <Flame className="w-6 h-6 fill-current text-[#F59E0B]" />
           </div>
           <div className="flex-1">
-            <h4 className="text-sm font-black text-white font-display">
+            <h4 className="text-sm font-black text-[#F9FAFB] font-display">
               Tiered Daily Mining Rewards
             </h4>
-            <p className="text-[11px] text-[#9E98B3] leading-tight mt-0.5">
-              Qualifying Deposit: <strong className="text-[#FFB800] font-mono">${participation.qualifyingDepositAmount.toFixed(2)} USDT</strong> · 30% Instant Cashback Credited!
+            <p className="text-[11px] text-[#9CA3AF] leading-tight mt-0.5">
+              Qualifying Deposit: <strong className="text-[#F59E0B] font-mono">${participation.qualifyingDepositAmount.toFixed(2)} USDT</strong> · 30% Instant Cashback Credited!
             </p>
           </div>
         </div>
 
         {/* 3 Core Stats Cards */}
         <div className="grid grid-cols-3 gap-2 pt-1">
-          <div className="p-2.5 rounded-2xl bg-[#0D0B14] border border-[#2A2442] text-center shadow-md">
-            <span className="text-[9px] uppercase font-bold text-[#9E98B3] block">Cashback</span>
-            <span className="text-xs font-black text-[#FFB800] font-mono">
+          <div className="p-2.5 rounded-2xl bg-[#080C14] border border-[#1F2937] text-center">
+            <span className="text-[9px] uppercase font-bold text-[#9CA3AF] block">Cashback</span>
+            <span className="text-xs font-black text-[#F59E0B] font-mono">
               +{participation.cashbackPoops.toLocaleString()} 👑
             </span>
           </div>
 
-          <div className="p-2.5 rounded-2xl bg-[#0D0B14] border border-[#2A2442] text-center shadow-md">
-            <span className="text-[9px] uppercase font-bold text-[#9E98B3] block">Schedule</span>
-            <span className="text-xs font-black text-[#A855F7] font-mono">
+          <div className="p-2.5 rounded-2xl bg-[#080C14] border border-[#1F2937] text-center">
+            <span className="text-[9px] uppercase font-bold text-[#9CA3AF] block">Schedule</span>
+            <span className="text-xs font-black text-[#F9FAFB] font-mono">
               {participation.daysClaimed} / {participation.totalRewardDays} Days
             </span>
           </div>
 
-          <div className="p-2.5 rounded-2xl bg-[#0D0B14] border border-[#2A2442] text-center shadow-md">
-            <span className="text-[9px] uppercase font-bold text-[#9E98B3] block">Earned Total</span>
-            <span className="text-xs font-black text-[#22C55E] font-mono">
+          <div className="p-2.5 rounded-2xl bg-[#080C14] border border-[#1F2937] text-center">
+            <span className="text-[9px] uppercase font-bold text-[#9CA3AF] block">Earned Total</span>
+            <span className="text-xs font-black text-[#34D399] font-mono">
               +{participation.totalDailyPoopsCredited.toLocaleString()} 👑
             </span>
           </div>
         </div>
 
         {/* Server-Authoritative Countdown Banner */}
-        <div className="p-3 rounded-2xl bg-[#0D0B14] border border-[#2A2442] flex items-center justify-between shadow-inner">
+        <div className="p-3 rounded-2xl bg-[#080C14] border border-[#1F2937] flex items-center justify-between shadow-inner">
           <div className="flex items-center gap-2">
-            <Clock className="w-4 h-4 text-[#FFB800] animate-spin" />
-            <span className="text-xs font-bold text-white">
+            <Clock className="w-4 h-4 text-[#F59E0B] animate-spin" />
+            <span className="text-xs font-bold text-[#F9FAFB]">
               {isCompleted ? 'Campaign Duration Finished' : 'Next Daily Reward (2,000 💩):'}
             </span>
           </div>
-          <span className="text-xs font-black font-mono text-[#FFB800] bg-[#FFB800]/15 px-2.5 py-1 rounded-xl border border-[#FFB800]/35 shadow-sm">
+          <span className="text-xs font-black font-mono text-[#F59E0B] bg-[#F59E0B]/12 px-2.5 py-1 rounded-xl border border-[#F59E0B]/25">
             {isCompleted ? 'COMPLETE' : formatCountdown(timeLeftMs)}
           </span>
         </div>
@@ -208,7 +208,7 @@ export const CampaignBanner: React.FC<CampaignBannerProps> = ({ onApplyDeposit }
             <button
               type="button"
               onClick={() => setShowHistory(!showHistory)}
-              className="w-full py-1.5 flex items-center justify-center gap-1.5 text-[11px] font-bold text-purple-300 hover:text-white transition-colors cursor-pointer"
+              className="w-full py-1.5 flex items-center justify-center gap-1.5 text-[11px] font-bold text-[#9CA3AF] hover:text-[#F9FAFB] transition-colors cursor-pointer"
             >
               <span>View Daily Disbursement History ({participation.dailyRewards.length})</span>
               {showHistory ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -219,14 +219,14 @@ export const CampaignBanner: React.FC<CampaignBannerProps> = ({ onApplyDeposit }
                 {participation.dailyRewards.map((r) => (
                   <div
                     key={r.id}
-                    className="p-2 rounded-xl bg-purple-950/40 border border-purple-500/20 flex items-center justify-between text-[11px]"
+                    className="p-2 rounded-xl bg-[#080C14] border border-[#1F2937] flex items-center justify-between text-[11px]"
                   >
                     <div className="flex items-center gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                      <span className="font-semibold text-white">Day {r.dayIndex} Reward</span>
-                      <span className="text-[10px] text-purple-300/70 font-mono">{r.rewardDate}</span>
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#34D399]" />
+                      <span className="font-semibold text-[#F9FAFB]">Day {r.dayIndex} Reward</span>
+                      <span className="text-[10px] text-[#9CA3AF] font-mono">{r.rewardDate}</span>
                     </div>
-                    <span className="font-mono font-bold text-amber-300">
+                    <span className="font-mono font-bold text-[#F59E0B]">
                       +{r.rewardPoops.toLocaleString()} 👑
                     </span>
                   </div>
@@ -243,57 +243,57 @@ export const CampaignBanner: React.FC<CampaignBannerProps> = ({ onApplyDeposit }
   // VIEW 2: NEW 20K ACTIVE USERS CELEBRATION CAMPAIGN PROMOTION BANNER
   // =========================================================================
   return (
-    <div className="rounded-3xl bg-[#171426] border border-[#FFB800]/50 p-4 shadow-[0_0_28px_rgba(255,184,0,0.18)] space-y-3.5 relative overflow-hidden select-none animate-in fade-in">
-      {/* Ambient Solar Gold & Electric Orchid Lights */}
-      <div className="absolute -top-12 -right-12 w-36 h-36 bg-[#FFB800]/18 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-[#A855F7]/20 rounded-full blur-3xl pointer-events-none" />
+    <div className="rounded-3xl bg-[#111827] border border-[#1F2937] p-4 shadow-xl space-y-3.5 relative overflow-hidden select-none animate-in fade-in">
+      {/* Subtle Ambient Gold & Emerald Lights */}
+      <div className="absolute -top-12 -right-12 w-36 h-36 bg-[#10B981]/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-[#F59E0B]/8 rounded-full blur-3xl pointer-events-none" />
 
       {/* Top Badge Row */}
       <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs">
-        <span className="px-3 py-1 rounded-full bg-gradient-to-r from-[#FFB800] to-[#FF8A00] text-[#0D0B14] text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-lg shadow-[#FFB800]/30 whitespace-nowrap">
-          <Trophy className="w-3.5 h-3.5 text-[#0D0B14] shrink-0" />
+        <span className="px-3 py-1 rounded-full bg-[#1E293B] border border-[#334155] text-[#F59E0B] text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 whitespace-nowrap">
+          <Trophy className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
           <span>{normalizeCampaignTitle(campaign.title)}!</span>
         </span>
-        <span className="text-[10px] text-[#22C55E] font-bold flex items-center gap-1.5 bg-[#22C55E]/10 px-2.5 py-0.5 rounded-full border border-[#22C55E]/35 whitespace-nowrap">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E] animate-pulse" />
+        <span className="text-[10px] text-[#34D399] font-bold flex items-center gap-1.5 bg-[#10B981]/12 px-2.5 py-0.5 rounded-full border border-[#10B981]/25 whitespace-nowrap">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#34D399] animate-pulse" />
           <span>🎉 Special Milestone Rewards</span>
         </span>
       </div>
 
       {/* Main Benefit Headline */}
       <div className="flex items-start gap-3">
-        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#FFB800] to-[#FF8A00] flex items-center justify-center text-[#0D0B14] shadow-xl shadow-[#FFB800]/30 shrink-0">
-          <Gift className="w-6 h-6 text-[#0D0B14]" />
+        <div className="w-12 h-12 rounded-2xl bg-[#1E293B] border border-[#334155] flex items-center justify-center text-[#F59E0B] shadow-md shrink-0">
+          <Gift className="w-6 h-6 text-[#F59E0B]" />
         </div>
         <div>
-          <h4 className="text-sm font-black text-white leading-tight font-display tracking-tight">
+          <h4 className="text-sm font-black text-[#F9FAFB] leading-tight font-display tracking-tight">
             💰 30% INSTANT CASHBACK + 🎁 $1 USDT DAILY
           </h4>
-          <p className="text-[11px] text-[#9E98B3] mt-1 leading-relaxed">
-            Deposit <strong className="text-[#FFB800] font-mono">$5–$10 USDT</strong> to unlock 30% cashback in TomCoins plus up to <strong className="text-[#A855F7] font-bold">13 days</strong> of 2,000 TomCoins/day automated rewards!
+          <p className="text-[11px] text-[#9CA3AF] mt-1 leading-relaxed">
+            Deposit <strong className="text-[#F59E0B] font-mono">$5–$10 USDT</strong> to unlock 30% cashback in TomCoins plus up to <strong className="text-[#34D399] font-bold">13 days</strong> of 2,000 TomCoins/day automated rewards!
           </p>
         </div>
       </div>
 
       {/* Three Specification Info Cards */}
       <div className="grid grid-cols-3 gap-2">
-        <div className="p-2.5 rounded-2xl bg-[#0D0B14] border border-[#2A2442] text-center shadow-md">
-          <span className="text-[9px] uppercase font-bold text-[#9E98B3] block">MINIMUM DEPOSIT</span>
-          <span className="text-xs font-black text-[#FFB800] font-mono">$5.00 USDT</span>
+        <div className="p-2.5 rounded-2xl bg-[#080C14] border border-[#1F2937] text-center">
+          <span className="text-[9px] uppercase font-bold text-[#9CA3AF] block">MINIMUM DEPOSIT</span>
+          <span className="text-xs font-black text-[#F59E0B] font-mono">$5.00 USDT</span>
         </div>
 
-        <div className="p-2.5 rounded-2xl bg-[#0D0B14] border border-[#2A2442] text-center shadow-md">
-          <span className="text-[9px] uppercase font-bold text-[#9E98B3] block">INSTANT BONUS</span>
-          <span className="text-xs font-black text-[#22C55E] font-mono">30% Cashback</span>
+        <div className="p-2.5 rounded-2xl bg-[#10B981]/12 border border-[#10B981]/25 text-center">
+          <span className="text-[9px] uppercase font-bold text-[#9CA3AF] block">INSTANT BONUS</span>
+          <span className="text-xs font-black text-[#34D399] font-mono">30% Cashback</span>
         </div>
 
-        <div className="p-2.5 rounded-2xl bg-[#0D0B14] border border-[#2A2442] text-center shadow-md">
-          <span className="text-[9px] uppercase font-bold text-[#9E98B3] block">DAILY REWARDS</span>
-          <span className="text-xs font-black text-[#A855F7] font-mono">Up to 13 Days</span>
+        <div className="p-2.5 rounded-2xl bg-[#080C14] border border-[#1F2937] text-center">
+          <span className="text-[9px] uppercase font-bold text-[#9CA3AF] block">DAILY REWARDS</span>
+          <span className="text-xs font-black text-[#F9FAFB] font-mono">Up to 13 Days</span>
         </div>
       </div>
 
-      {/* Call to Action Button */}
+      {/* Primary Wealth Emerald CTA Button */}
       <button
         type="button"
         onClick={() => {
@@ -301,11 +301,11 @@ export const CampaignBanner: React.FC<CampaignBannerProps> = ({ onApplyDeposit }
             onApplyDeposit(10.0);
           }
         }}
-        className="w-full py-3 rounded-2xl btn-gold-3d font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer active:scale-95 transition-all text-[#0D0B14]"
+        className="w-full py-3 rounded-2xl bg-gradient-to-r from-[#10B981] to-[#059669] hover:brightness-110 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer active:scale-95 transition-all text-[#F9FAFB] shadow-[0_4px_16px_rgba(16,185,129,0.25)]"
       >
-        <Sparkles className="w-4 h-4 text-[#0D0B14]" />
+        <Sparkles className="w-4 h-4 text-[#F9FAFB]" />
         <span>Celebrate & Earn More! ($10 Deposit)</span>
-        <ArrowRight className="w-4 h-4 text-[#0D0B14]" />
+        <ArrowRight className="w-4 h-4 text-[#F9FAFB]" />
       </button>
     </div>
   );

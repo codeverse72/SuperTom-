@@ -40,14 +40,14 @@ export const Home: React.FC<HomeProps> = ({ onNavigateToStore, onNavigateToDepos
           className="relative w-full max-w-[390px] cursor-pointer active:scale-[0.97] hover:scale-[1.01] transition-transform select-none group focus:outline-hidden"
           aria-label="Feed Tom biscuits to boost mining production"
         >
-          {/* Ambient Warm Golden Glow behind button */}
-          <div className="absolute inset-x-6 top-1/2 -translate-y-1/2 h-12 bg-radial from-amber-500/40 via-orange-500/25 to-transparent blur-xl pointer-events-none group-hover:from-amber-400/50 transition-all" />
+          {/* Ambient Subtle Vault Glow behind button */}
+          <div className="absolute inset-x-6 top-1/2 -translate-y-1/2 h-12 bg-radial from-[#F59E0B]/20 via-[#10B981]/10 to-transparent blur-xl pointer-events-none group-hover:from-[#F59E0B]/30 transition-all" />
 
           {/* High-Resolution 3D Rendered Feed Tom Pill Button */}
           <img
             src={feedTomButtonImg}
             alt="Feed Tom"
-            className="w-full h-auto object-contain filter drop-shadow-[0_8px_18px_rgba(0,0,0,0.65)] drop-shadow-[0_0_15px_rgba(245,158,11,0.35)] transition-all group-hover:brightness-105"
+            className="w-full h-auto object-contain filter drop-shadow-[0_8px_18px_rgba(0,0,0,0.65)] transition-all group-hover:brightness-105"
           />
         </button>
       </div>

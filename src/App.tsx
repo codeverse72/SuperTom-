@@ -132,15 +132,15 @@ export default function App() {
   return (
     <I18nProvider>
       <GameProvider>
-        <div className="min-h-screen bg-[#0D0B14] text-white flex justify-center items-center sm:py-4 selection:bg-[#A855F7] selection:text-white">
-        {/* Mobile-first Telegram Mini App container: Dopamine Gold & Deep Space */}
+        <div className="min-h-screen bg-[#080C14] text-[#F9FAFB] flex justify-center items-center sm:py-4 selection:bg-[#10B981] selection:text-[#F9FAFB]">
+        {/* Mobile-first Telegram Mini App container: Sovereign Vault */}
         <div
-          className="w-full max-w-[440px] min-h-screen sm:min-h-[920px] flex flex-col relative bg-[#0D0B14] shadow-[0_0_50px_rgba(168,85,247,0.25)] sm:rounded-[36px] border sm:border-2 border-[#2A2442] overflow-hidden"
+          className="w-full max-w-[440px] min-h-screen sm:min-h-[920px] flex flex-col relative bg-[#080C14] shadow-[0_0_50px_rgba(0,0,0,0.65)] sm:rounded-[36px] border border-[#1F2937] overflow-hidden"
           style={{ minHeight: 'var(--tg-viewport-height, 100vh)' }}
         >
-          {/* Subtle Electric Orchid & Solar Gold ambient glow */}
-          <div className="absolute top-0 left-0 right-0 h-64 bg-[radial-gradient(ellipse_at_top,rgba(168,85,247,0.18),transparent_70%)] pointer-events-none" />
-          <div className="absolute bottom-20 left-0 right-0 h-64 bg-[radial-gradient(ellipse_at_bottom,rgba(255,184,0,0.08),transparent_70%)] pointer-events-none" />
+          {/* Subtle Sovereign Vault Emerald & Gold ambient glow */}
+          <div className="absolute top-0 left-0 right-0 h-64 bg-[radial-gradient(ellipse_at_top,rgba(16,185,129,0.08),transparent_70%)] pointer-events-none" />
+          <div className="absolute bottom-20 left-0 right-0 h-64 bg-[radial-gradient(ellipse_at_bottom,rgba(245,158,11,0.05),transparent_70%)] pointer-events-none" />
 
           {/* Notification Toast */}
           <Toast />

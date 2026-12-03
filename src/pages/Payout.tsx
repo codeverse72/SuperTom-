@@ -1217,8 +1217,8 @@ Payment Reference / Memo: ${memo}`;
     const tokenContract = isQuoteMatching ? activeDepositQuote?.tokenContract : undefined;
 
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-        <div className="w-full max-w-sm rounded-3xl bg-[#090e1c] border border-cyan-500/40 p-4 space-y-3.5 shadow-2xl relative max-h-[92vh] overflow-y-auto">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#080C14]/85 backdrop-blur-md animate-in fade-in duration-200">
+        <div className="w-full max-w-sm rounded-3xl bg-[#111827] border border-[#1F2937] p-4 space-y-3.5 shadow-2xl relative max-h-[92vh] overflow-y-auto">
           {/* Close button */}
           <button
             type="button"
@@ -1540,24 +1540,24 @@ Payment Reference / Memo: ${memo}`;
         )}
 
         {/* Currency Card Header matching Screenshot 1 */}
-        <div className="rounded-2xl bg-[#090e1c] border border-cyan-500/30 p-3.5 shadow-xl flex items-center justify-between">
+        <div className="rounded-2xl bg-[#111827] border border-[#1F2937] p-3.5 shadow-xl flex items-center justify-between">
           <div className="flex items-center gap-3">
             {cur.renderIcon()}
             <div>
-              <h3 className="text-base font-black text-white font-display tracking-wide flex items-center gap-2">
+              <h3 className="text-base font-black text-[#F9FAFB] font-display tracking-wide flex items-center gap-2">
                 {cur.name}
               </h3>
-              <p className="text-xs text-slate-400 font-mono">
-                Network: <span className="text-cyan-300 font-semibold">{cur.network}</span>
+              <p className="text-xs text-[#9CA3AF] font-mono">
+                Network: <span className="text-[#34D399] font-semibold">{cur.network}</span>
               </p>
             </div>
           </div>
 
           <div className="text-right">
-            <span className="text-xs font-black text-cyan-400 tracking-wider">
+            <span className="text-xs font-black text-[#F59E0B] tracking-wider">
               DEPOSIT
             </span>
-            <p className="text-[11px] text-slate-400 font-mono">
+            <p className="text-[11px] text-[#9CA3AF] font-mono">
               Min: ${cur.minDepositUsd.toFixed(2)}
             </p>
           </div>
@@ -1624,9 +1624,9 @@ Payment Reference / Memo: ${memo}`;
         )}
 
         {/* Big QR Code Card matching Screenshot 1 */}
-        <div className="rounded-2xl bg-[#090e1c] border border-cyan-500/30 p-5 shadow-2xl flex flex-col items-center text-center space-y-3">
+        <div className="rounded-2xl bg-[#111827] border border-[#1F2937] p-5 shadow-2xl flex flex-col items-center text-center space-y-3">
           {/* Real Scannable QR Code */}
-          <div className="relative p-1 rounded-2xl bg-gradient-to-br from-cyan-400/40 via-purple-500/20 to-cyan-400/40 shadow-[0_0_25px_rgba(6,182,212,0.2)]">
+          <div className="relative p-1 rounded-2xl bg-[#1E293B] border border-[#334155] shadow-lg">
             <QRCode
               value={treasuryAddress}
               size={190}
@@ -1634,40 +1634,40 @@ Payment Reference / Memo: ${memo}`;
             />
           </div>
 
-          <p className="text-xs text-slate-300 font-medium">
+          <p className="text-xs text-[#9CA3AF] font-medium">
             Scan with ANY crypto wallet or copy address below
           </p>
 
           {/* Supported Wallets Tag matching Screenshot 1 */}
-          <div className="w-full py-1.5 px-3 rounded-full bg-[#0d162b] border border-cyan-500/20 text-[11px] text-cyan-300 font-semibold flex items-center justify-center gap-1.5">
-            <Check className="w-3.5 h-3.5 text-emerald-400 stroke-[3]" />
+          <div className="w-full py-1.5 px-3 rounded-full bg-[#080C14] border border-[#1F2937] text-[11px] text-[#34D399] font-semibold flex items-center justify-center gap-1.5">
+            <Check className="w-3.5 h-3.5 text-[#34D399] stroke-[3]" />
             <span>Keeper (Tonkeeper) • Trust Wallet • Telegram Wallet</span>
           </div>
         </div>
 
         {/* Official Deposit Address Card matching Screenshot 1 */}
-        <div className="rounded-2xl bg-[#090e1c] border border-cyan-500/30 p-3.5 space-y-2 shadow-xl">
+        <div className="rounded-2xl bg-[#111827] border border-[#1F2937] p-3.5 space-y-2 shadow-xl">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-bold text-slate-300 tracking-wider uppercase text-[11px]">
+            <span className="font-bold text-[#9CA3AF] tracking-wider uppercase text-[11px]">
               OFFICIAL {cur.id === 'BASE' ? `${baseAsset} (Base)` : cur.name} DEPOSIT ADDRESS
             </span>
-            <span className="px-2 py-0.5 rounded-md bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 text-[10px] font-black uppercase tracking-wider">
+            <span className="px-2 py-0.5 rounded-md bg-[#10B981]/12 border border-[#10B981]/25 text-[#34D399] text-[10px] font-black uppercase tracking-wider">
               ALL WALLETS SUPPORTED
             </span>
           </div>
 
-          <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#050811] border border-cyan-950/60">
-            <span className="text-xs font-mono text-cyan-200 break-all select-all leading-tight font-medium">
+          <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#080C14] border border-[#1F2937]">
+            <span className="text-xs font-mono text-[#F9FAFB] break-all select-all leading-tight font-medium">
               {treasuryAddress}
             </span>
             <button
               type="button"
               onClick={() => handleCopy(treasuryAddress, 'deposit_addr', 'Deposit Address')}
-              className="p-2 rounded-lg bg-cyan-950 hover:bg-cyan-900 border border-cyan-500/40 text-cyan-300 hover:text-white transition-all shrink-0 cursor-pointer"
+              className="p-2 rounded-lg bg-[#1E293B] hover:bg-[#273549] border border-[#334155] text-[#F9FAFB] transition-all shrink-0 cursor-pointer"
               title="Copy Address"
             >
               {copiedKey === 'deposit_addr' ? (
-                <Check className="w-4 h-4 text-emerald-400" />
+                <Check className="w-4 h-4 text-[#34D399]" />
               ) : (
                 <Copy className="w-4 h-4" />
               )}
@@ -1712,29 +1712,29 @@ Payment Reference / Memo: ${memo}`;
         )}
 
         {/* Transfer Comment / Memo Card (Matching Screenshot 1 exactly) */}
-        <div className="rounded-2xl bg-[#090e1c] border border-cyan-500/30 p-3.5 space-y-2 shadow-xl">
+        <div className="rounded-2xl bg-[#111827] border border-[#1F2937] p-3.5 space-y-2 shadow-xl">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-bold text-slate-300 tracking-wider uppercase text-[11px] flex items-center gap-1.5">
+            <span className="font-bold text-[#9CA3AF] tracking-wider uppercase text-[11px] flex items-center gap-1.5">
               <span>📄</span>
               <span>TRANSFER COMMENT / MEMO (OPTIONAL)</span>
             </span>
-            <span className="px-2 py-0.5 rounded-md bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 text-[10px] font-black uppercase tracking-wider">
+            <span className="px-2 py-0.5 rounded-md bg-[#10B981]/12 border border-[#10B981]/25 text-[#34D399] text-[10px] font-black uppercase tracking-wider">
               FASTEST AUTO-CREDIT
             </span>
           </div>
 
-          <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#050811] border border-cyan-950/60">
-            <span className="text-base font-black text-amber-400 font-mono tracking-wider">
+          <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#080C14] border border-[#1F2937]">
+            <span className="text-base font-black text-[#F59E0B] font-mono tracking-wider">
               {activeDepositQuote?.paymentReference || telegramUserId}
             </span>
             <button
               type="button"
               onClick={() => handleCopy(activeDepositQuote?.paymentReference || telegramUserId, 'memo_id', 'Deposit Memo')}
-              className="px-3 py-1.5 rounded-lg bg-cyan-950 hover:bg-cyan-900 border border-cyan-500/40 text-cyan-300 hover:text-white font-bold text-xs transition-all shrink-0 flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-[#1E293B] hover:bg-[#273549] border border-[#334155] text-[#F9FAFB] font-bold text-xs transition-all shrink-0 flex items-center gap-1.5 cursor-pointer"
             >
               {copiedKey === 'memo_id' ? (
                 <>
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                  <Check className="w-3.5 h-3.5 text-[#34D399]" />
                   <span>Copied!</span>
                 </>
               ) : (
@@ -1746,7 +1746,7 @@ Payment Reference / Memo: ${memo}`;
             </button>
           </div>
 
-          <p className="text-[11px] text-slate-400 leading-relaxed font-sans">
+          <p className="text-[11px] text-[#9CA3AF] leading-relaxed font-sans">
             Tip: Paste this reference in the transfer comment/memo for guaranteed instant credit!
           </p>
         </div>
@@ -1758,7 +1758,7 @@ Payment Reference / Memo: ${memo}`;
           onClick={() => {
             handleOpenPayment(cur);
           }}
-          className={`w-full py-3.5 rounded-2xl ${getButtonGradient(cur)} hover:brightness-110 active:scale-95 text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(0,180,216,0.35)] transition-all cursor-pointer border border-cyan-300/40 text-center select-none disabled:opacity-60`}
+          className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#10B981] to-[#059669] hover:brightness-110 active:scale-95 text-[#F9FAFB] font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-[0_4px_16px_rgba(16,185,129,0.25)] transition-all cursor-pointer text-center select-none disabled:opacity-60"
         >
           {isInitiatingPayment ? (
             <>
@@ -2012,12 +2012,12 @@ Payment Reference / Memo: ${memo}`;
         )}
 
         {/* Deposit Amount Selector */}
-        <div className="rounded-2xl bg-[#171426] border border-[#2A2442] p-3.5 space-y-3 shadow-xl">
+        <div className="rounded-2xl bg-[#111827] border border-[#1F2937] p-3.5 space-y-3 shadow-xl">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-bold text-white">
+            <span className="font-bold text-[#F9FAFB]">
               Select Deposit Amount (USD):
             </span>
-            <span className="text-[#22C55E] font-mono font-bold text-[11px]">
+            <span className="text-[#34D399] font-mono font-bold text-[11px] px-2 py-0.5 rounded-full bg-[#10B981]/12 border border-[#10B981]/25">
               Min: $1.00
             </span>
           </div>
@@ -2053,27 +2053,27 @@ Payment Reference / Memo: ${memo}`;
                   }}
                   className={`py-2 px-1 rounded-xl text-xs font-black transition-all cursor-pointer border ${
                     isSelected
-                      ? 'bg-gradient-to-r from-[#FFB800] to-[#FF8A00] text-[#0D0B14] border-[#FFB800] shadow-md ring-1 ring-[#FFB800]'
+                      ? 'bg-gradient-to-r from-[#10B981] to-[#059669] text-[#F9FAFB] border-[#10B981] shadow-[0_4px_16px_rgba(16,185,129,0.25)]'
                       : isBiscuitPrice
-                      ? 'bg-[#2A1D12] border-[#FFB800]/60 text-[#FFB800] hover:brightness-110'
-                      : 'bg-[#0D0B14] border-[#2A2442] text-[#9E98B3] hover:text-white hover:border-[#A855F7]/50'
+                      ? 'bg-[#1E293B] border-[#F59E0B]/40 text-[#F59E0B] hover:brightness-110'
+                      : 'bg-[#080C14] border-[#1F2937] text-[#9CA3AF] hover:text-[#F9FAFB] hover:border-[#334155]'
                   }`}
                 >
                   ${amt % 1 === 0 ? amt.toFixed(0) : amt.toFixed(2)}
                   {isBiscuitPrice ? (
-                    <span className={`block text-[8px] font-mono font-bold uppercase tracking-tight ${isSelected ? 'text-[#0D0B14]' : 'text-[#FFB800]'}`}>
+                    <span className={`block text-[8px] font-mono font-bold uppercase tracking-tight ${isSelected ? 'text-[#F9FAFB]' : 'text-[#F59E0B]'}`}>
                       Biscuit Price
                     </span>
                   ) : amt === 3 ? (
-                    <span className={`block text-[8px] font-mono font-bold ${isSelected ? 'text-[#0D0B14]' : 'text-[#A855F7]'}`}>
+                    <span className={`block text-[8px] font-mono font-bold ${isSelected ? 'text-[#F9FAFB]' : 'text-[#9CA3AF]'}`}>
                       3 Withdrawals
                     </span>
                   ) : amt === 5 ? (
-                    <span className={`block text-[8px] font-mono font-bold ${isSelected ? 'text-[#0D0B14]' : 'text-[#FFB800]'}`}>
+                    <span className={`block text-[8px] font-mono font-bold ${isSelected ? 'text-[#F9FAFB]' : 'text-[#F59E0B]'}`}>
                       Unlimited Payouts
                     </span>
                   ) : amt === 10 ? (
-                    <span className={`block text-[8px] font-mono font-bold ${isSelected ? 'text-[#0D0B14]' : 'text-[#22C55E]'}`}>
+                    <span className={`block text-[8px] font-mono font-bold ${isSelected ? 'text-[#F9FAFB]' : 'text-[#34D399]'}`}>
                       +30% + 13d Daily
                     </span>
                   ) : null}
@@ -2085,7 +2085,7 @@ Payment Reference / Memo: ${memo}`;
           {/* Custom USD input */}
           <div className="flex items-center gap-2 pt-1">
             <div className="relative flex-1">
-              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#FFB800] font-bold text-xs">$</span>
+              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#F59E0B] font-bold text-xs">$</span>
               <input
                 type="number"
                 step="0.5"
@@ -2113,18 +2113,18 @@ Payment Reference / Memo: ${memo}`;
                     });
                   }
                 }}
-                className="w-full pl-7 pr-3 py-2 rounded-xl bg-[#0D0B14] border border-[#2A2442] text-white font-mono font-bold text-xs focus:outline-none focus:border-[#FFB800]"
+                className="w-full pl-7 pr-3 py-2 rounded-xl bg-[#080C14] border border-[#1F2937] text-[#F9FAFB] font-mono font-bold text-xs focus:outline-none focus:border-[#10B981]"
                 placeholder="Custom USD amount"
               />
             </div>
-            <div className="text-right text-[11px] font-mono text-[#FFB800]">
+            <div className="text-right text-[11px] font-mono text-[#F59E0B]">
               {activeDepositQuote ? (
                 <span>
-                  ≈ <strong className="text-white">{activeDepositQuote.expectedCryptoAmount} {cur.id === 'BASE' ? baseAsset : cur.symbol}</strong>
+                  ≈ <strong className="text-[#F9FAFB]">{activeDepositQuote.expectedCryptoAmount} {cur.id === 'BASE' ? baseAsset : cur.symbol}</strong>
                   {activeDepositQuote.cryptoPriceUsd && activeDepositQuote.cryptoPriceUsd !== 1 && (
-                    <span className="text-[10px] text-[#9E98B3] ml-1">(@ ${activeDepositQuote.cryptoPriceUsd.toFixed(2)})</span>
+                    <span className="text-[10px] text-[#9CA3AF] ml-1">(@ ${activeDepositQuote.cryptoPriceUsd.toFixed(2)})</span>
                   )}
-                  <span className="text-[#9E98B3] text-[10px] ml-1">({(depositAmountUsd * 2000).toLocaleString()} TomCoins 👑)</span>
+                  <span className="text-[#9CA3AF] text-[10px] ml-1">({(depositAmountUsd * 2000).toLocaleString()} TomCoins 👑)</span>
                 </span>
               ) : (
                 <span>≈ {(depositAmountUsd * 2000).toLocaleString()} TomCoins 👑</span>
@@ -2134,7 +2134,7 @@ Payment Reference / Memo: ${memo}`;
         </div>
 
         {/* Step 4: Choose Wallet (Two-Wallet Protocol: Keeper & Trust Wallet) */}
-        <div className="rounded-2xl bg-[#171426] border border-[#2A2442] p-3.5 space-y-3 shadow-xl">
+        <div className="rounded-2xl bg-[#111827] border border-[#1F2937] p-3.5 space-y-3 shadow-xl">
           <div className="flex items-center justify-between">
             <h4 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5 font-display">
               <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
@@ -2220,20 +2220,20 @@ Payment Reference / Memo: ${memo}`;
         </div>
 
         {/* Payment Verification / Proof Submission Form */}
-        <form onSubmit={handleVerifyDeposit} className="rounded-2xl bg-[#171426] border border-[#2A2442] p-3.5 space-y-3 shadow-xl">
+        <form onSubmit={handleVerifyDeposit} className="rounded-2xl bg-[#111827] border border-[#1F2937] p-3.5 space-y-3 shadow-xl">
           <div className="flex items-center justify-between">
-            <h4 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#22C55E]" />
+            <h4 className="text-xs font-bold text-[#F9FAFB] uppercase tracking-wider flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#34D399]" />
               <span>Verify Blockchain Payment</span>
             </h4>
             <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold font-mono border ${
               depositStatus === 'COMPLETED' || depositStatus === 'CREDITED'
-                ? 'bg-[#22C55E]/15 text-[#22C55E] border-[#22C55E]/40'
+                ? 'bg-[#10B981]/12 text-[#34D399] border-[#10B981]/25'
                 : depositStatus === 'AWAITING_CONFIRMATIONS' || depositStatus === 'CONFIRMING'
-                ? 'bg-[#A855F7]/15 text-[#A855F7] border-[#A855F7]/40 animate-pulse'
+                ? 'bg-[#10B981]/12 text-[#34D399] border-[#10B981]/25 animate-pulse'
                 : depositStatus === 'HASH_SUBMITTED' || depositStatus === 'VERIFYING' || depositStatus === 'PAYMENT_DETECTED'
-                ? 'bg-[#A855F7]/15 text-[#A855F7] border-[#A855F7]/40 animate-pulse'
-                : 'bg-[#FFB800]/15 text-[#FFB800] border-[#FFB800]/40'
+                ? 'bg-[#10B981]/12 text-[#34D399] border-[#10B981]/25 animate-pulse'
+                : 'bg-[#F59E0B]/12 text-[#F59E0B] border-[#F59E0B]/25'
             }`}>
               {depositStatus === 'COMPLETED' || depositStatus === 'CREDITED'
                 ? 'VERIFIED & CREDITED'
@@ -2246,7 +2246,7 @@ Payment Reference / Memo: ${memo}`;
           </div>
 
           <div>
-            <label className="block text-[11px] text-[#9E98B3] font-semibold mb-1">
+            <label className="block text-[11px] text-[#9CA3AF] font-semibold mb-1">
               Transaction Hash (TXID)
             </label>
             <input
@@ -2259,7 +2259,7 @@ Payment Reference / Memo: ${memo}`;
                 setDepositError(null);
               }}
               placeholder="Paste transaction hash / txid here to verify..."
-              className="w-full px-3 py-2 rounded-xl bg-[#0D0B14] border border-[#2A2442] text-white font-mono text-xs focus:outline-none focus:border-[#FFB800] disabled:opacity-60"
+              className="w-full px-3 py-2 rounded-xl bg-[#080C14] border border-[#1F2937] text-[#F9FAFB] font-mono text-xs focus:outline-none focus:border-[#10B981] disabled:opacity-60"
             />
           </div>
 
@@ -2373,40 +2373,43 @@ Payment Reference / Memo: ${memo}`;
     <div className="space-y-4 animate-in fade-in duration-200 select-none pb-12">
       {/* 1. Header Title matching Screenshot 2 & 4 */}
       <div className="text-center">
-        <h2 className="text-lg font-black text-white font-display tracking-tight">
+        <h2 className="text-lg font-black text-[#F9FAFB] font-display tracking-tight">
           {activeTab === 'deposit' ? 'Deposit' : 'Withdraw'}
         </h2>
       </div>
 
-      {/* 2. Electric Orchid Top Reinvest Banner */}
-      <div className="rounded-2xl p-3.5 bg-gradient-to-r from-[#7E22CE] via-[#A855F7] to-[#9333EA] shadow-[0_0_22px_rgba(168,85,247,0.35)] border border-[#A855F7]/40 flex items-center justify-between text-white">
+      {/* 2. Sovereign Vault Reinvest Highlight Banner */}
+      <div
+        style={{ background: 'linear-gradient(145deg, #111E26 0%, #0D1B1E 100%)' }}
+        className="rounded-2xl p-3.5 shadow-lg border border-[#10B981]/30 flex items-center justify-between text-[#F9FAFB]"
+      >
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shadow-inner shrink-0">
-            <Cpu className="w-4 h-4 text-white" />
+          <div className="w-8 h-8 rounded-xl bg-[#10B981]/12 border border-[#10B981]/25 flex items-center justify-center shrink-0">
+            <Cpu className="w-4 h-4 text-[#34D399]" />
           </div>
           <div>
             <h4 className="text-xs font-black tracking-tight flex items-center gap-1">
               <span>Reinvest: +5% extra power</span>
-              <span className="text-[#FFB800]">✨</span>
+              <span className="text-[#F59E0B]">✨</span>
             </h4>
-            <p className="text-[10px] text-purple-100 font-medium">
+            <p className="text-[10px] text-[#34D399] font-medium">
               0% Commission
             </p>
           </div>
         </div>
 
         <div className="text-right">
-          <span className="text-[10px] uppercase font-bold text-purple-100">
+          <span className="text-[10px] uppercase font-bold text-[#9CA3AF]">
             Balance
           </span>
-          <div className="text-sm sm:text-base font-black text-white font-mono tracking-tight">
+          <div className="text-sm sm:text-base font-black text-[#F59E0B] font-mono tracking-tight">
             ${balanceUsd}
           </div>
         </div>
       </div>
 
       {/* 3. Segmented Pill Tab Switcher: "↗ Withdraw" | "↙ Deposit" */}
-      <div className="p-1 rounded-2xl bg-[#171426] border border-[#2A2442] flex items-center gap-1 shadow-xl">
+      <div className="p-1 rounded-2xl bg-[#111827] border border-[#1F2937] flex items-center gap-1 shadow-xl">
         <button
           type="button"
           onClick={() => {
@@ -2418,11 +2421,11 @@ Payment Reference / Memo: ${memo}`;
           }}
           className={`flex-1 py-2 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
             activeTab === 'payout'
-              ? 'bg-gradient-to-r from-[#FFB800] to-[#FF8A00] text-[#0D0B14] shadow-[0_0_14px_rgba(255,184,0,0.4)]'
-              : 'text-[#9E98B3] hover:text-white'
+              ? 'bg-gradient-to-r from-[#10B981] to-[#059669] text-[#F9FAFB] shadow-[0_4px_16px_rgba(16,185,129,0.25)]'
+              : 'text-[#9CA3AF] hover:text-[#F9FAFB]'
           }`}
         >
-          <span className={activeTab === 'payout' ? 'text-[#0D0B14]' : 'text-[#A855F7]'}>↗</span>
+          <span className={activeTab === 'payout' ? 'text-[#F9FAFB]' : 'text-[#34D399]'}>↗</span>
           <span>Withdraw</span>
         </button>
 
@@ -2437,11 +2440,11 @@ Payment Reference / Memo: ${memo}`;
           }}
           className={`flex-1 py-2 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
             activeTab === 'deposit'
-              ? 'bg-gradient-to-r from-[#FFB800] to-[#FF8A00] text-[#0D0B14] shadow-[0_0_14px_rgba(255,184,0,0.4)]'
-              : 'text-[#9E98B3] hover:text-white'
+              ? 'bg-gradient-to-r from-[#10B981] to-[#059669] text-[#F9FAFB] shadow-[0_4px_16px_rgba(16,185,129,0.25)]'
+              : 'text-[#9CA3AF] hover:text-[#F9FAFB]'
           }`}
         >
-          <span className={activeTab === 'deposit' ? 'text-[#0D0B14]' : 'text-[#A855F7]'}>↙</span>
+          <span className={activeTab === 'deposit' ? 'text-[#F9FAFB]' : 'text-[#34D399]'}>↙</span>
           <span>Deposit</span>
         </button>
       </div>
@@ -2453,7 +2456,7 @@ Payment Reference / Memo: ${memo}`;
         />
       )}
 
-      {/* 5. Live Payout Proofs Banner (Fresh Mint Success Pill) */}
+      {/* 5. Live Payout Proofs Banner (Yield Pill Style) */}
       <a
         href="https://t.me/+W9ypwO2_Pm0xZTJl"
         target="_blank"
@@ -2464,24 +2467,24 @@ Payment Reference / Memo: ${memo}`;
             window.Telegram.WebApp.openTelegramLink('https://t.me/+W9ypwO2_Pm0xZTJl');
           }
         }}
-        className="block rounded-2xl p-2.5 bg-[#171426] border border-[#22C55E]/40 hover:border-[#22C55E]/70 transition-all shadow-md cursor-pointer active:scale-[0.99]"
+        className="block rounded-2xl p-2.5 bg-[#111827] border border-[#10B981]/25 hover:border-[#10B981]/50 transition-all shadow-md cursor-pointer active:scale-[0.99]"
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-full bg-[#22C55E]/15 border border-[#22C55E]/40 flex items-center justify-center text-[#22C55E] shrink-0">
+            <div className="w-7 h-7 rounded-full bg-[#10B981]/12 border border-[#10B981]/25 flex items-center justify-center text-[#34D399] shrink-0">
               <Zap className="w-3.5 h-3.5 fill-current" />
             </div>
             <div>
-              <span className="text-xs font-black text-emerald-300 flex items-center gap-1">
+              <span className="text-xs font-black text-[#34D399] flex items-center gap-1">
                 <span>Live Payout Proofs</span>
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#34D399] animate-pulse" />
               </span>
-              <p className="text-[11px] text-emerald-400 font-medium font-sans">
+              <p className="text-[11px] text-[#9CA3AF] font-medium font-sans">
                 View verified receipts on Telegram
               </p>
             </div>
           </div>
-          <ChevronRight className="w-4 h-4 text-emerald-400" />
+          <ChevronRight className="w-4 h-4 text-[#34D399]" />
         </div>
       </a>
 
@@ -2643,7 +2646,7 @@ Payment Reference / Memo: ${memo}`;
           return (
             <div
               key={cur.id}
-              className="rounded-2xl bg-[#171426] border border-[#2A2442] hover:border-[#A855F7]/50 transition-all overflow-hidden shadow-lg"
+              className="rounded-2xl bg-[#111827] border border-[#1F2937] hover:border-[#334155] transition-all overflow-hidden shadow-lg"
             >
               {/* Currency Item Header Card */}
               <div
@@ -2655,25 +2658,25 @@ Payment Reference / Memo: ${memo}`;
                     setWithdrawError(null);
                   }
                 }}
-                className="p-3.5 flex items-center justify-between cursor-pointer active:bg-[#211C38]/50 transition-colors"
+                className="p-3.5 flex items-center justify-between cursor-pointer active:bg-[#1E293B]/60 transition-colors"
               >
                 <div className="flex items-center gap-3">
                   {cur.renderIcon()}
                   <div>
-                    <h4 className="text-sm font-black text-white font-display leading-tight">
+                    <h4 className="text-sm font-black text-[#F9FAFB] font-display leading-tight">
                       {cur.name}
                     </h4>
-                    <p className="text-xs text-[#9E98B3] font-mono mt-0.5">
-                      Network: <span className="text-[#A855F7] font-semibold">{cur.network}</span>
+                    <p className="text-xs text-[#9CA3AF] font-mono mt-0.5">
+                      Network: <span className="text-[#34D399] font-semibold">{cur.network}</span>
                     </p>
                   </div>
                 </div>
 
                 <div className="text-right">
-                  <span className="text-xs font-black text-[#FFB800] tracking-wider">
+                  <span className="text-xs font-black text-[#F59E0B] tracking-wider">
                     {activeTab === 'deposit' ? 'DEPOSIT' : 'WITHDRAW'}
                   </span>
-                  <p className="text-[11px] text-[#9E98B3] font-mono mt-0.5">
+                  <p className="text-[11px] text-[#9CA3AF] font-mono mt-0.5">
                     Min: ${activeTab === 'deposit' ? cur.minDepositUsd.toFixed(2) : cur.minWithdrawUsd.toFixed(2)}
                   </p>
                 </div>
@@ -2681,11 +2684,11 @@ Payment Reference / Memo: ${memo}`;
 
               {/* Payout (Withdrawal) Inline Form Expansion */}
               {isExpanded && activeTab === 'payout' && (
-                <div className="px-3.5 pb-4 pt-1 border-t border-[#2A2442] space-y-3 bg-[#0D0B14] animate-in fade-in duration-150">
+                <div className="px-3.5 pb-4 pt-1 border-t border-[#1F2937] space-y-3 bg-[#080C14] animate-in fade-in duration-150">
                   <form onSubmit={(e) => handleWithdrawSubmit(e, cur)} className="space-y-3 pt-2">
                     {/* Destination Address Input */}
                     <div>
-                      <label className="block text-[11px] font-bold text-[#9E98B3] mb-1">
+                      <label className="block text-[11px] font-bold text-[#9CA3AF] mb-1">
                         Destination {cur.name} Wallet Address:
                       </label>
                       <input
@@ -2697,15 +2700,15 @@ Payment Reference / Memo: ${memo}`;
                           setWithdrawError(null);
                         }}
                         placeholder={`Enter your ${cur.name} address`}
-                        className="w-full px-3 py-2.5 rounded-xl bg-[#171426] border border-[#2A2442] text-white placeholder-[#9E98B3]/50 text-xs font-mono focus:outline-none focus:border-[#FFB800]"
+                        className="w-full px-3 py-2.5 rounded-xl bg-[#111827] border border-[#1F2937] text-[#F9FAFB] placeholder-[#9CA3AF]/50 text-xs font-mono focus:outline-none focus:border-[#10B981]"
                       />
                     </div>
 
                     {/* Withdraw Amount Input with MAX button */}
                     <div>
-                      <div className="flex items-center justify-between text-[11px] font-bold text-[#9E98B3] mb-1">
+                      <div className="flex items-center justify-between text-[11px] font-bold text-[#9CA3AF] mb-1">
                         <span>Withdraw Amount (USD):</span>
-                        <span className="text-[#9E98B3] font-mono">
+                        <span className="text-[#9CA3AF] font-mono">
                           Min: $1.00 • Max: ${balanceUsd}
                         </span>
                       </div>
@@ -2722,21 +2725,21 @@ Payment Reference / Memo: ${memo}`;
                             setWithdrawError(null);
                           }}
                           placeholder="1.00"
-                          className="w-full pl-3 pr-14 py-2.5 rounded-xl bg-[#171426] border border-[#2A2442] text-white font-mono font-bold text-xs focus:outline-none focus:border-[#FFB800]"
+                          className="w-full pl-3 pr-14 py-2.5 rounded-xl bg-[#111827] border border-[#1F2937] text-[#F9FAFB] font-mono font-bold text-xs focus:outline-none focus:border-[#10B981]"
                         />
                         <button
                           type="button"
                           onClick={() => setWithdrawAmountUsd(balanceUsd)}
-                          className="absolute right-1.5 px-2.5 py-1 rounded-lg bg-[#A855F7]/20 border border-[#A855F7]/40 text-[#A855F7] hover:text-white font-black text-[10px] transition-colors cursor-pointer"
+                          className="absolute right-1.5 px-2.5 py-1 rounded-lg bg-[#1E293B] border border-[#334155] text-[#F59E0B] hover:text-[#F9FAFB] font-black text-[10px] transition-colors cursor-pointer"
                         >
                           MAX
                         </button>
                       </div>
 
-                      <p className="text-[10px] text-cyan-400 font-mono mt-1 font-semibold flex items-center justify-between">
+                      <p className="text-[10px] text-[#9CA3AF] font-mono mt-1 font-semibold flex items-center justify-between">
                         <span>Minimum withdrawal is $1.00 USD (2,000 TomCoins)</span>
                         {parseFloat(withdrawAmountUsd) > 0 && (
-                          <span className="text-amber-300">≈ {Math.round(parseFloat(withdrawAmountUsd) * 2000).toLocaleString()} TomCoins 👑</span>
+                          <span className="text-[#F59E0B]">≈ {Math.round(parseFloat(withdrawAmountUsd) * 2000).toLocaleString()} TomCoins 👑</span>
                         )}
                       </p>
                     </div>
@@ -2801,7 +2804,7 @@ Payment Reference / Memo: ${memo}`;
                         }
                       }}
                       disabled={isWithdrawing || (canSubmitWithdrawal ? (!withdrawAddress.trim() || !withdrawAmountUsd) : false)}
-                      className="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 via-blue-600 to-cyan-500 hover:brightness-110 active:scale-95 text-white font-black text-xs uppercase tracking-wider shadow-[0_0_20px_rgba(6,182,212,0.3)] transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+                      className="w-full py-3 rounded-xl bg-gradient-to-r from-[#10B981] to-[#059669] hover:brightness-110 active:scale-95 text-[#F9FAFB] font-black text-xs uppercase tracking-wider shadow-[0_4px_16px_rgba(16,185,129,0.25)] transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
                     >
                       {isWithdrawing ? (
                         <>
@@ -2825,16 +2828,16 @@ Payment Reference / Memo: ${memo}`;
       </div>
 
       {/* 7. History Section */}
-      <div className="rounded-2xl bg-[#171426] border border-[#2A2442] p-4 shadow-xl space-y-3">
+      <div className="rounded-2xl bg-[#111827] border border-[#1F2937] p-4 shadow-xl space-y-3">
         <div className="flex items-center justify-between">
-          <h4 className="text-xs font-bold text-white uppercase tracking-wider font-display">
+          <h4 className="text-xs font-bold text-[#F9FAFB] uppercase tracking-wider font-display">
             {activeTab === 'deposit' ? 'Recent Deposits' : 'Recent Withdrawals'}
           </h4>
           <button
             type="button"
             onClick={handleRefresh}
             disabled={isRefreshing}
-            className="p-1 rounded-lg text-[#9E98B3] hover:text-[#FFB800] transition-colors"
+            className="p-1 rounded-lg text-[#9CA3AF] hover:text-[#F59E0B] transition-colors"
             title="Refresh"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
@@ -2843,7 +2846,7 @@ Payment Reference / Memo: ${memo}`;
 
         {activeTab === 'deposit' ? (
           deposits && deposits.length > 0 ? (
-            <div className="divide-y divide-[#2A2442]">
+            <div className="divide-y divide-[#1F2937]">
               {deposits.slice(0, 5).map((d) => (
                 <div key={d.id} className="py-2.5 flex items-center justify-between text-xs">
                   <div>
@@ -2923,8 +2926,8 @@ Payment Reference / Memo: ${memo}`;
 
       {/* 8. Withdrawal Unlock & Activation Modal */}
       {showUnlockModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0D0B14]/88 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="w-full max-w-sm rounded-3xl bg-[#171426] border border-[#2A2442] p-4 space-y-3.5 shadow-2xl relative max-h-[92vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#080C14]/88 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="w-full max-w-sm rounded-3xl bg-[#111827] border border-[#1F2937] p-4 space-y-3.5 shadow-2xl relative max-h-[92vh] overflow-y-auto">
             {/* Close button */}
             <button
               type="button"

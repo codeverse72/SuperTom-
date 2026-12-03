@@ -116,8 +116,8 @@ export const CatCharacter: React.FC<CatCharacterProps> = ({ onNavigateToDeposit 
         className="relative w-full max-w-[410px] cursor-pointer flex justify-center items-center active:scale-[0.98] transition-transform group"
       >
         {/* Soft Radial Ambient Backglows */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-radial from-fuchsia-600/30 via-purple-700/20 to-transparent blur-3xl pointer-events-none -z-10" />
-        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 w-60 h-16 bg-amber-500/25 blur-2xl rounded-full pointer-events-none -z-10" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-radial from-[#10B981]/15 via-[#111827]/40 to-transparent blur-3xl pointer-events-none -z-10" />
+        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 w-60 h-16 bg-[#F59E0B]/15 blur-2xl rounded-full pointer-events-none -z-10" />
 
         {/* High-Resolution King Tom Throne Image */}
         <img

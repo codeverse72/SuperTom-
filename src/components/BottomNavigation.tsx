@@ -25,9 +25,9 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({ activeTab, o
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 px-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] pt-1 pointer-events-none">
+    <nav className="fixed bottom-0 left-0 right-0 z-40 pointer-events-none">
       <div className="max-w-[440px] mx-auto pointer-events-auto">
-        <div className="relative rounded-[26px] border border-[#2A2442] bg-[#171426]/95 shadow-[0_-8px_30px_rgba(7,5,14,0.85)] backdrop-blur-xl">
+        <div className="relative border-t border-[#1F2937] bg-[#111827]/85 shadow-[0_-8px_28px_rgba(4,7,13,0.75)] backdrop-blur-md px-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] pt-1">
           <div className="flex items-center justify-between p-1">
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -39,32 +39,23 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({ activeTab, o
                   onClick={() => onTabChange(item.id)}
                   className={`relative flex-1 flex flex-col items-center justify-center py-2 px-1 transition-all duration-200 cursor-pointer ${
                     isActive
-                      ? 'rounded-[20px] p-[1.5px] bg-gradient-to-r from-[#FFB800] to-[#FF8A00] shadow-[0_0_18px_rgba(255,184,0,0.45)]'
-                      : 'text-[#9E98B3] hover:text-white'
+                      ? 'text-[#F59E0B]'
+                      : 'text-[#9CA3AF] hover:text-[#F9FAFB]'
                   }`}
                 >
-                  {isActive ? (
-                    <div className="w-full h-full rounded-[18px] bg-[#171426] py-1.5 flex flex-col items-center justify-center">
-                      <Icon className="w-5 h-5 text-[#FFB800] fill-[#FFB800]/25 stroke-[#FFB800] drop-shadow-[0_0_8px_rgba(255,184,0,0.65)]" />
-                      <span className="text-[11px] font-black text-[#FFB800] mt-0.5 tracking-tight">
-                        {item.label}
-                      </span>
+                  <div className="flex flex-col items-center justify-center py-1.5">
+                    <div className="relative">
+                      <Icon className={`w-5 h-5 ${isActive ? 'text-[#F59E0B] stroke-[2.2]' : 'stroke-[1.8] text-[#9CA3AF]'}`} />
+                      {item.badge && (
+                        <span className="absolute -top-1 -right-2 flex items-center justify-center min-w-[14px] h-3.5 px-0.5 rounded-full bg-[#F59E0B] text-[9px] font-black text-[#080C14]">
+                          {typeof item.badge === 'number' ? item.badge : '•'}
+                        </span>
+                      )}
                     </div>
-                  ) : (
-                    <div className="flex flex-col items-center justify-center py-1.5">
-                      <div className="relative">
-                        <Icon className="w-5 h-5 stroke-[1.8] text-[#9E98B3]" />
-                        {item.badge && (
-                          <span className="absolute -top-1 -right-2 flex items-center justify-center min-w-[14px] h-3.5 px-0.5 rounded-full bg-[#FF8A00] text-[9px] font-black text-[#0D0B14]">
-                            {typeof item.badge === 'number' ? item.badge : '•'}
-                          </span>
-                        )}
-                      </div>
-                      <span className="text-[11px] font-medium text-[#9E98B3] mt-0.5 tracking-tight">
-                        {item.label}
-                      </span>
-                    </div>
-                  )}
+                    <span className={`text-[11px] mt-0.5 tracking-tight ${isActive ? 'font-bold text-[#F59E0B]' : 'font-medium text-[#9CA3AF]'}`}>
+                      {item.label}
+                    </span>
+                  </div>
                 </button>
               );
             })}

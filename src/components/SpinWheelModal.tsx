@@ -291,8 +291,8 @@ export const SpinWheelModal: React.FC = () => {
   if (!isWheelOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-[#0D0B14]/88 backdrop-blur-lg animate-in fade-in duration-200">
-      <div className="relative w-full max-w-sm rounded-3xl bg-[#171426] p-5 border border-[#2A2442] shadow-2xl flex flex-col items-center">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-[#080C14]/88 backdrop-blur-lg animate-in fade-in duration-200">
+      <div className="relative w-full max-w-sm rounded-3xl bg-[#111827] p-5 border border-[#1F2937] shadow-2xl flex flex-col items-center">
         {/* Top Close Button */}
         <button
           onClick={() => {
@@ -302,29 +302,29 @@ export const SpinWheelModal: React.FC = () => {
             }
           }}
           disabled={isSpinning}
-          className="absolute top-4 right-4 p-1.5 rounded-full text-[#9E98B3] hover:text-white bg-[#0D0B14] border border-[#2A2442] transition-colors disabled:opacity-40"
+          className="absolute top-4 right-4 p-1.5 rounded-full text-[#9CA3AF] hover:text-[#F9FAFB] bg-[#1E293B] border border-[#334155] transition-colors disabled:opacity-40"
         >
           <X className="w-4 h-4" />
         </button>
 
         {/* Modal Title */}
         <div className="text-center mb-3">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFB800]/15 border border-[#FFB800]/40 text-[#FFB800] text-xs font-bold mb-1">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F59E0B]/12 border border-[#F59E0B]/30 text-[#F59E0B] text-xs font-bold mb-1">
             <Sparkles className="w-3.5 h-3.5" />
             <span>LUCKY REWARD WHEEL</span>
           </div>
-          <h2 className="text-lg font-black text-white font-display tracking-tight">
+          <h2 className="text-lg font-black text-[#F9FAFB] font-display tracking-tight">
             Spin King Tom’s Wheel
           </h2>
-          <p className="text-[11px] text-[#9E98B3]">
+          <p className="text-[11px] text-[#9CA3AF]">
             Win up to 1,000 TomCoins!
           </p>
         </div>
 
         {/* Wheel Container with Top Pointer */}
         <div className="relative w-72 h-72 my-2 flex items-center justify-center select-none">
-          {/* Outer Neon Glow Ring */}
-          <div className="absolute inset-0 rounded-full border-4 border-[#FFB800]/35 shadow-[0_0_35px_rgba(168,85,247,0.35)] pointer-events-none" />
+          {/* Outer Subtle Glow Ring */}
+          <div className="absolute inset-0 rounded-full border-4 border-[#1F2937] shadow-[0_0_28px_rgba(16,185,129,0.18)] pointer-events-none" />
 
           {/* Golden Pointer at 12 o'clock pointing downward */}
           <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center pointer-events-none">
@@ -340,7 +340,7 @@ export const SpinWheelModal: React.FC = () => {
               transform: `rotate3d(0, 0, 1, ${currentRotationRef.current}deg)`,
               willChange: 'transform',
             }}
-            className="w-full h-full rounded-full overflow-hidden shadow-2xl relative border-2 border-amber-400/80 bg-[#14062a]"
+            className="w-full h-full rounded-full overflow-hidden shadow-2xl relative border-2 border-[#334155] bg-[#080C14]"
           >
             <svg viewBox="0 0 300 300" className="w-full h-full">
               {SPIN_REWARDS.map((reward, i) => {
@@ -415,10 +415,10 @@ export const SpinWheelModal: React.FC = () => {
             disabled={isSpinning || !isSpinReady}
             className={`w-full py-3 rounded-2xl font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-xl transition-all ${
               isSpinning
-                ? 'bg-purple-900/50 text-purple-400 cursor-not-allowed border border-purple-500/20'
+                ? 'bg-[#1E293B] text-[#9CA3AF] cursor-not-allowed border border-[#334155]'
                 : !isSpinReady
-                ? 'bg-purple-950/80 text-amber-300/80 border border-purple-800/50 cursor-not-allowed'
-                : 'btn-gold-3d cursor-pointer'
+                ? 'bg-[#080C14] text-[#F59E0B]/80 border border-[#1F2937] cursor-not-allowed'
+                : 'bg-gradient-to-r from-[#10B981] to-[#059669] text-[#F9FAFB] shadow-[0_4px_16px_rgba(16,185,129,0.25)] cursor-pointer'
             }`}
           >
             {isSpinning ? (
@@ -428,19 +428,19 @@ export const SpinWheelModal: React.FC = () => {
               </>
             ) : !isSpinReady ? (
               <>
-                <Clock className="w-4 h-4 text-amber-400" />
+                <Clock className="w-4 h-4 text-[#F59E0B]" />
                 <span>FREE SPIN IN {formatCountdown(remainingSpinTimeMs)}</span>
               </>
             ) : (
               <>
-                <Sparkles className="w-4 h-4 text-purple-950 fill-purple-950" />
+                <Sparkles className="w-4 h-4 text-[#F9FAFB]" />
                 <span>SPIN NOW</span>
               </>
             )}
           </button>
 
           {isWaitingServer && isSpinning && (
-            <p className="text-center text-[11px] font-medium text-[#FFB800]/90 mt-2 animate-pulse">
+            <p className="text-center text-[11px] font-medium text-[#F59E0B]/90 mt-2 animate-pulse">
               Connecting to reward server...
             </p>
           )}
@@ -450,42 +450,42 @@ export const SpinWheelModal: React.FC = () => {
       {/* Reward Reveal Modal (Real, instantly credited reward) */}
       <AnimatePresence>
         {showRewardModal && wonReward && wonClaimData && (
-          <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+          <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-[#080C14]/85 backdrop-blur-md">
             <motion.div
               initial={{ scale: 0.8, opacity: 0, y: 20 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.8, opacity: 0 }}
-              className="w-full max-w-xs rounded-3xl glass-panel p-6 border-2 border-amber-400 shadow-[0_0_50px_rgba(234,179,8,0.4)] flex flex-col items-center text-center bg-[#180930]"
+              className="w-full max-w-xs rounded-3xl p-6 border border-[#F59E0B]/40 shadow-2xl flex flex-col items-center text-center bg-[#111827]"
             >
-              <div className="w-16 h-16 rounded-full bg-amber-400/20 border-2 border-amber-400 flex items-center justify-center text-amber-300 mb-3 shadow-[0_0_20px_rgba(234,179,8,0.5)]">
+              <div className="w-16 h-16 rounded-full bg-[#F59E0B]/15 border border-[#F59E0B]/40 flex items-center justify-center text-[#F59E0B] mb-3">
                 <Trophy className="w-8 h-8 animate-bounce" />
               </div>
 
-              <span className="text-xs font-black text-amber-300 tracking-widest uppercase">
+              <span className="text-xs font-black text-[#F59E0B] tracking-widest uppercase">
                 {wonClaimData.amount === 0 ? '💫 Better Luck Next Time' : '🎉 Congratulations!'}
               </span>
 
-              <h3 className="text-2xl font-black text-white font-display mt-1">
+              <h3 className="text-2xl font-black text-[#F9FAFB] font-display mt-1">
                 {wonClaimData.label}
               </h3>
 
-              <p className="text-xs text-purple-200/90 mt-1.5 leading-relaxed">
+              <p className="text-xs text-[#9CA3AF] mt-1.5 leading-relaxed">
                 {wonClaimData.amount === 0
                   ? 'No TomCoins won this round. Don’t worry, your next free spin will be ready soon!'
                   : `Wheel landed on ${wonClaimData.label}! The reward has been directly credited to your live balance.`}
               </p>
 
               {/* Verified Account Balance Update Banner */}
-              <div className="w-full mt-3.5 p-2.5 rounded-xl bg-purple-950/90 border border-emerald-500/50 text-[11px] text-emerald-300 font-bold flex items-center justify-center gap-1.5 shadow-md">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              <div className="w-full mt-3.5 p-2.5 rounded-xl bg-[#10B981]/12 border border-[#10B981]/25 text-[11px] text-[#34D399] font-bold flex items-center justify-center gap-1.5 shadow-md">
+                <CheckCircle2 className="w-4 h-4 text-[#34D399] shrink-0" />
                 <span>
-                  New Balance: <strong className="font-mono text-amber-300 text-xs">{wonClaimData.newBalancePoops.toLocaleString()} TomCoins</strong> 👑
+                  New Balance: <strong className="font-mono text-[#F59E0B] text-xs">{wonClaimData.newBalancePoops.toLocaleString()} TomCoins</strong> 👑
                 </span>
               </div>
 
               <button
                 onClick={handleCloseRewardModal}
-                className="w-full mt-4 py-3 rounded-2xl btn-gold-3d font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer shadow-lg"
+                className="w-full mt-4 py-3 rounded-2xl bg-gradient-to-r from-[#10B981] to-[#059669] text-[#F9FAFB] font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer shadow-[0_4px_16px_rgba(16,185,129,0.25)]"
               >
                 <span>Collect & Continue</span>
               </button>
