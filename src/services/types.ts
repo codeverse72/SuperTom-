@@ -88,13 +88,47 @@ export interface MissionDto {
   title: string;
   description: string;
   rewardPoops: number;
-  category: 'daily' | 'social' | 'special';
+  category: 'daily' | 'social' | 'special' | 'promotions';
   icon: string;
   status: 'start' | 'in_progress' | 'verify' | 'completed' | 'claimed';
   progress: number;
   total: number;
   badge?: string;
   actionUrl?: string;
+}
+
+export type PromotionTargetType = 'BOT' | 'CHANNEL' | 'GROUP' | 'LINK';
+
+export interface PromotionEligibilityDto {
+  feeUsd: number;
+  availableCredits: number;
+  verifiedUnusedDeposits: Array<{
+    id: string;
+    amountUsdt: number;
+    currency: string;
+    network: string;
+    txHash?: string;
+    verifiedAt: number;
+  }>;
+  pendingDeposit: {
+    id: string;
+    amountUsdt: number;
+    currency: string;
+    network: string;
+    depositAddress: string;
+    paymentReference: string;
+    expectedCryptoAmount: number;
+    status: string;
+    txHash?: string;
+  } | null;
+  myPromotions: Array<{
+    missionId: string;
+    targetType: PromotionTargetType;
+    title: string;
+    description: string;
+    url: string;
+    createdAt: string;
+  }>;
 }
 
 export interface SpinStatusDto {

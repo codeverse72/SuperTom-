@@ -167,7 +167,7 @@ export const SPIN_MILESTONES: MilestoneTimerConfig[] = [
   { stage: 3, name: 'Third Spin', durationMs: 8 * 60 * 60 * 1000, durationLabel: '8 Hours' }
 ];
 
-export type MissionCategory = 'daily' | 'social' | 'special';
+export type MissionCategory = 'daily' | 'social' | 'special' | 'promotions';
 export type MissionStatus = 'start' | 'in_progress' | 'verify' | 'completed' | 'claimed';
 
 export interface Mission {

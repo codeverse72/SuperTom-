@@ -584,16 +584,21 @@ Your balance will be credited automatically once confirmed!`;
       const amountUsdtNum = Number(deposit.amountUsdt);
       const amountPoops = deposit.amountPoops;
       const explorerUrl = this.getExplorerUrl(deposit.network, cleanTx);
+      const isPromotionFee = Boolean(deposit.notes?.includes('[PROMOTION_LISTING]')) || amountPoops <= 0n;
 
-      // 1. Double-entry ledger balance transaction
-      const { balanceAfter } = await LedgerService.executeBalanceTransaction(tx, {
-        userId: deposit.userId,
-        type: 'DEPOSIT_CREDIT',
-        amount: amountPoops,
-        description: `Verified ${deposit.network} deposit ($${amountUsdtNum.toFixed(2)} USDT) [${cleanTx.slice(0, 8)}...]`,
-        referenceId: deposit.id,
-        idempotencyKey: `deposit_${deposit.id}_${cleanTx}`,
-      });
+      // 1. Double-entry ledger balance transaction (skipped for $1.00 promotion listing fees)
+      let newBalance: number | undefined;
+      if (!isPromotionFee && amountPoops > 0n) {
+        const { balanceAfter } = await LedgerService.executeBalanceTransaction(tx, {
+          userId: deposit.userId,
+          type: 'DEPOSIT_CREDIT',
+          amount: amountPoops,
+          description: `Verified ${deposit.network} deposit ($${amountUsdtNum.toFixed(2)} USDT) [${cleanTx.slice(0, 8)}...]`,
+          referenceId: deposit.id,
+          idempotencyKey: `deposit_${deposit.id}_${cleanTx}`,
+        });
+        newBalance = Number(balanceAfter);
+      }
 
       // 2. Update deposit status to CREDITED (and COMPLETED for backward compatibility)
       await tx.deposit.update({
@@ -610,29 +615,30 @@ Your balance will be credited automatically once confirmed!`;
         },
       });
 
-      // 2.5 Process 5K Members Celebration Campaign Enrollment & 30% Instant Cashback
-      try {
-        await CampaignService.processDepositForCampaign(tx, {
-          id: deposit.id,
-          userId: deposit.userId,
-          amountUsdt: deposit.amountUsdt,
-        });
-      } catch (cErr) {
-        logger.error('[DepositVerification] Campaign processing error:', cErr);
-      }
+      // 2.5 Process Campaign & Withdrawal Entitlements for balance deposits (not promotion ad fees)
+      if (!isPromotionFee) {
+        try {
+          await CampaignService.processDepositForCampaign(tx, {
+            id: deposit.id,
+            userId: deposit.userId,
+            amountUsdt: deposit.amountUsdt,
+          });
+        } catch (cErr) {
+          logger.error('[DepositVerification] Campaign processing error:', cErr);
+        }
 
-      // 2.6 Grant withdrawal entitlement ($3 for 3 withdrawals, $5 for unlimited)
-      try {
-        await WithdrawalEntitlementService.processDepositConfirmed(tx, {
-          userId: deposit.userId,
-          amountUsdt: amountUsdtNum,
-        });
-      } catch (wErr) {
-        logger.error('[DepositVerification] Withdrawal entitlement error:', wErr);
+        try {
+          await WithdrawalEntitlementService.processDepositConfirmed(tx, {
+            userId: deposit.userId,
+            amountUsdt: amountUsdtNum,
+          });
+        } catch (wErr) {
+          logger.error('[DepositVerification] Withdrawal entitlement error:', wErr);
+        }
       }
 
       // 3. Dispatch Telegram Notification
-      if (deposit.user?.telegramId) {
+      if (deposit.user?.telegramId && !isPromotionFee) {
         DepositVerificationService.sendTelegramDepositNotification(
           deposit.user.telegramId,
           amountUsdtNum,
@@ -644,8 +650,10 @@ Your balance will be credited automatically once confirmed!`;
 
       return {
         success: true,
-        message: 'Deposit confirmed and balance credited successfully!',
-        newBalance: Number(balanceAfter),
+        message: isPromotionFee
+          ? 'Promotion fee ($1.00) verified on blockchain! You can now publish your bot or channel.'
+          : 'Deposit confirmed and balance credited successfully!',
+        newBalance,
       };
     });
   }

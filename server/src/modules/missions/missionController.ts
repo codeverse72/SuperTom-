@@ -1,10 +1,12 @@
 import { Response } from 'express';
+import { z } from 'zod';
 import { prisma } from '../../config/database.js';
 import { AuthenticatedRequest } from '../../middleware/auth.js';
 import { sendSuccess, sendError } from '../../utils/apiResponse.js';
 import { LedgerService } from '../ledger/ledgerService.js';
 import { env } from '../../config/env.js';
 import { MissionCategory } from '@prisma/client';
+import { PromotionService } from './promotionService.js';
 
 export const WATCH_ADS_MISSION_ID = 'm7_watch_30_ads';
 export const WATCH_ADS_DAILY_TARGET = 12;
@@ -209,12 +211,14 @@ export function mapMissionToDto(
     }
   }
 
+  const isPromotion = m.id.startsWith('promo_') || (m.badge || '').startsWith('Promoted');
+
   return {
     id: m.id,
     title: m.title,
     description: m.description,
     rewardPoops: Number(m.rewardPoops),
-    category: m.category.toLowerCase() as 'daily' | 'social' | 'special',
+    category: (isPromotion ? 'promotions' : m.category.toLowerCase()) as 'daily' | 'social' | 'special' | 'promotions',
     icon: m.icon,
     badge: m.badge || undefined,
     actionUrl: m.actionUrl || undefined,
@@ -571,6 +575,90 @@ export class MissionController {
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Claim failed';
       sendError(res, msg, 400, 'MISSION_CLAIM_FAILED');
+    }
+  }
+
+  /**
+   * GET /api/v1/missions/promotions/status
+   */
+  public static async getPromotionStatus(req: AuthenticatedRequest, res: Response): Promise<void> {
+    const userId = req.user?.userId;
+    if (!userId) {
+      sendError(res, 'Unauthorized', 401, 'UNAUTHORIZED');
+      return;
+    }
+
+    try {
+      const eligibility = await PromotionService.getEligibility(userId);
+      sendSuccess(res, eligibility);
+    } catch {
+      sendError(res, 'Failed to check promotion status', 500, 'PROMOTION_STATUS_ERROR');
+    }
+  }
+
+  /**
+   * POST /api/v1/missions/promotions/payment-intent
+   */
+  public static async createPromotionPaymentIntent(req: AuthenticatedRequest, res: Response): Promise<void> {
+    const userId = req.user?.userId;
+    if (!userId) {
+      sendError(res, 'Unauthorized', 401, 'UNAUTHORIZED');
+      return;
+    }
+
+    const schema = z.object({
+      currency: z.string().min(2).max(20).default('TON'),
+      network: z.string().min(2).max(20).default('TON'),
+    });
+    const parse = schema.safeParse(req.body || {});
+    if (!parse.success) {
+      sendError(res, 'Invalid payment currency/network', 422, 'VALIDATION_ERROR', parse.error.format());
+      return;
+    }
+
+    try {
+      const intent = await PromotionService.createPaymentIntent(userId, parse.data.currency, parse.data.network);
+      sendSuccess(res, intent);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to create $1 promotion payment intent';
+      sendError(res, msg, 400, 'PROMOTION_PAYMENT_ERROR');
+    }
+  }
+
+  /**
+   * POST /api/v1/missions/promotions
+   * Publishes user's bot/channel promotion ONLY after verified $1.00 on-chain payment.
+   */
+  public static async publishPromotion(req: AuthenticatedRequest, res: Response): Promise<void> {
+    const userId = req.user?.userId;
+    if (!userId) {
+      sendError(res, 'Unauthorized', 401, 'UNAUTHORIZED');
+      return;
+    }
+
+    const schema = z.object({
+      title: z.string().trim().min(3, 'Title must be at least 3 characters').max(50, 'Title must be 50 characters or less'),
+      description: z.string().trim().max(140, 'Description must be 140 characters or less').optional(),
+      targetType: z.enum(['BOT', 'CHANNEL', 'GROUP', 'LINK']).default('CHANNEL'),
+      url: z.string().trim().min(3, 'Please provide a valid bot or channel link'),
+      depositId: z.string().optional(),
+    });
+
+    const parse = schema.safeParse(req.body);
+    if (!parse.success) {
+      const firstIssue = parse.error.issues[0]?.message || 'Invalid promotion details';
+      sendError(res, firstIssue, 422, 'VALIDATION_ERROR', parse.error.format());
+      return;
+    }
+
+    try {
+      const created = await PromotionService.publishPromotion(userId, parse.data);
+      sendSuccess(res, created, 201);
+    } catch (err: unknown) {
+      const statusCode = (err as any)?.statusCode || 400;
+      const code = (err as any)?.code || 'PROMOTION_PUBLISH_FAILED';
+      const msg = err instanceof Error ? err.message : 'Failed to publish promotion';
+      sendError(res, msg, statusCode, code);
     }
   }
 }
