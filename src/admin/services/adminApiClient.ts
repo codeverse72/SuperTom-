@@ -17,18 +17,8 @@ import {
 const RAW_URL = import.meta.env.VITE_API_BASE_URL || 'https://supertom-backend.onrender.com/api/v1';
 const BASE_URL = RAW_URL.replace(/\/+$/, '');
 
-interface CachedResponse {
-  data: unknown;
-  expiresAt: number;
-}
-
-const CLIENT_GET_CACHE_TTL_MS = 10_000;
-const NO_CACHE_PREFIXES = ['/auth/me', '/broadcast/jobs/', '/rpc-health'];
-
 class AdminApiClient {
   private token: string | null = null;
-  private getCache = new Map<string, CachedResponse>();
-  private inflightGets = new Map<string, Promise<{ success: boolean; data?: unknown; error?: string; transientError?: boolean }>>();
 
   constructor() {
     this.token = sessionStorage.getItem('supertom_admin_token');
@@ -36,24 +26,10 @@ class AdminApiClient {
 
   public setToken(token: string | null) {
     this.token = token;
-    this.getCache.clear();
-    this.inflightGets.clear();
     if (token) {
       sessionStorage.setItem('supertom_admin_token', token);
     } else {
       sessionStorage.removeItem('supertom_admin_token');
-    }
-  }
-
-  public invalidateCache(prefix?: string): void {
-    if (!prefix) {
-      this.getCache.clear();
-      return;
-    }
-    for (const key of this.getCache.keys()) {
-      if (key.startsWith(prefix)) {
-        this.getCache.delete(key);
-      }
     }
   }
 
@@ -86,26 +62,9 @@ class AdminApiClient {
 
   private async request<T>(
     endpoint: string,
-    options: RequestInit & { bypassCache?: boolean } = {}
-  ): Promise<{ success: boolean; data?: T; error?: string; transientError?: boolean }> {
+    options: RequestInit = {}
+  ): Promise<{ success: boolean; data?: T; error?: string }> {
     const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-    const method = (options.method || 'GET').toUpperCase();
-    const isGet = method === 'GET';
-    const shouldCache = isGet && !options.bypassCache && !NO_CACHE_PREFIXES.some((p) => cleanEndpoint.startsWith(p));
-
-    if (!isGet) {
-      this.invalidateCache();
-    } else if (shouldCache) {
-      const cached = this.getCache.get(cleanEndpoint);
-      if (cached && cached.expiresAt > Date.now()) {
-        return { success: true, data: cached.data as T };
-      }
-      const existingInflight = this.inflightGets.get(cleanEndpoint);
-      if (existingInflight && !options.signal) {
-        return existingInflight as Promise<{ success: boolean; data?: T; error?: string; transientError?: boolean }>;
-      }
-    }
-
     const url = `${BASE_URL}/admin${cleanEndpoint}`;
 
     const headers: Record<string, string> = {
@@ -118,100 +77,63 @@ class AdminApiClient {
       headers['Authorization'] = `Bearer ${this.token}`;
     }
 
-    const timeoutMs = cleanEndpoint === '/auth/login' || cleanEndpoint.startsWith('/broadcast/') ? 45000 : 25000;
-
     const executeFetch = async (targetUrl: string): Promise<Response> => {
       const controller = new AbortController();
-      const externalSignal = options.signal;
-      const onExternalAbort = () => controller.abort();
-      if (externalSignal) {
-        if (externalSignal.aborted) controller.abort();
-        else externalSignal.addEventListener('abort', onExternalAbort, { once: true });
-      }
-      const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
+      const timeoutId = window.setTimeout(() => controller.abort(), 60000);
       try {
         return await fetch(targetUrl, { ...options, headers, signal: controller.signal });
       } finally {
         window.clearTimeout(timeoutId);
-        externalSignal?.removeEventListener('abort', onExternalAbort);
       }
     };
 
-    const run = async (): Promise<{ success: boolean; data?: T; error?: string; transientError?: boolean }> => {
+    try {
+      let res: Response;
       try {
-        let res: Response;
-        try {
-          res = await executeFetch(url);
-        } catch (primaryErr: unknown) {
-          const isAbort = primaryErr instanceof Error && primaryErr.name === 'AbortError';
-          const canUseSameOriginProxy =
-            !isAbort &&
-            typeof window !== 'undefined' &&
-            window.location.protocol === 'https:' &&
-            BASE_URL.startsWith('http');
+        res = await executeFetch(url);
+      } catch (primaryErr: unknown) {
+        const isAbort = primaryErr instanceof Error && primaryErr.name === 'AbortError';
+        const canUseSameOriginProxy =
+          !isAbort &&
+          typeof window !== 'undefined' &&
+          window.location.protocol === 'https:' &&
+          BASE_URL.startsWith('http');
 
-          if (!canUseSameOriginProxy) {
-            throw primaryErr;
-          }
-          res = await executeFetch(`/api/v1/admin${cleanEndpoint}`);
+        if (!canUseSameOriginProxy) {
+          throw primaryErr;
         }
-
-        if ([502, 503, 504].includes(res.status)) {
-          await new Promise((r) => setTimeout(r, 900));
-          res = await executeFetch(res.url || url);
-        }
-
-        const json = await res.json().catch(() => null);
-
-        if (!res.ok) {
-          if (res.status === 401 && cleanEndpoint !== '/auth/login') {
-            this.setToken(null);
-            window.dispatchEvent(new CustomEvent('admin_auth_expired'));
-          }
-          const errorMsg = json?.error?.message || json?.message || `Request failed with status ${res.status}`;
-          return {
-            success: false,
-            error: errorMsg,
-            transientError: res.status >= 500 || res.status === 429,
-          };
-        }
-
-        const payload = (json?.data !== undefined ? json.data : json) as T;
-        if (shouldCache) {
-          if (this.getCache.size >= 100) {
-            const firstKey = this.getCache.keys().next().value;
-            if (firstKey) this.getCache.delete(firstKey);
-          }
-          this.getCache.set(cleanEndpoint, { data: payload, expiresAt: Date.now() + CLIENT_GET_CACHE_TTL_MS });
-        }
-
-        return {
-          success: true,
-          data: payload,
-        };
-      } catch (err: unknown) {
-        const isAbort = err instanceof Error && err.name === 'AbortError';
-        if (isAbort && options.signal?.aborted) {
-          return { success: false, error: 'Request cancelled', transientError: true };
-        }
-        const msg = isAbort
-          ? cleanEndpoint === '/auth/login'
-            ? 'Login request timed out — backend server may be restarting. Please try again in a few seconds.'
-            : 'Request timed out — backend server may be restarting. Please click Refresh to retry.'
-          : err instanceof Error
-            ? err.message
-            : 'Network failure';
-        return { success: false, error: msg, transientError: true };
-      } finally {
-        this.inflightGets.delete(cleanEndpoint);
+        res = await executeFetch(`/api/v1/admin${cleanEndpoint}`);
       }
-    };
 
-    const promise = run();
-    if (shouldCache && !options.signal) {
-      this.inflightGets.set(cleanEndpoint, promise);
+      if ([502, 503, 504].includes(res.status)) {
+        await new Promise((r) => setTimeout(r, 1200));
+        res = await executeFetch(res.url || url);
+      }
+
+      const json = await res.json().catch(() => null);
+
+      if (!res.ok) {
+        if (res.status === 401 && cleanEndpoint !== '/auth/login') {
+          this.setToken(null);
+          window.dispatchEvent(new CustomEvent('admin_auth_expired'));
+        }
+        const errorMsg = json?.error?.message || json?.message || `Request failed with status ${res.status}`;
+        return { success: false, error: errorMsg };
+      }
+
+      return {
+        success: true,
+        data: json?.data !== undefined ? json.data : json,
+      };
+    } catch (err: unknown) {
+      const isAbort = err instanceof Error && err.name === 'AbortError';
+      const msg = isAbort
+        ? 'Login request timed out — backend server may be restarting. Please try again in a few seconds.'
+        : err instanceof Error
+          ? err.message
+          : 'Network failure';
+      return { success: false, error: msg };
     }
-    return promise;
   }
 
   // === Auth ===

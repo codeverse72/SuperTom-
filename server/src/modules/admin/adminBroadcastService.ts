@@ -302,45 +302,22 @@ export class AdminBroadcastService {
   }
 
   public static async getAudienceCounts(now: Date = new Date()) {
-    const cutoff8h = new Date(now.getTime() - 8 * 3600 * 1000);
-    const cutoff24h = new Date(now.getTime() - 24 * 3600 * 1000);
-    const cutoff72h = new Date(now.getTime() - 72 * 3600 * 1000);
-    const cutoff7d = new Date(now.getTime() - 7 * 24 * 3600 * 1000);
+    const [allActive, inactive8h, inactive24h, inactive72h, inactive7d, lowBalance] = await Promise.all([
+      prisma.user.count({ where: buildAudienceWhereClause('all_active', now) }),
+      prisma.user.count({ where: buildAudienceWhereClause('inactive_8h', now) }),
+      prisma.user.count({ where: buildAudienceWhereClause('inactive_24h', now) }),
+      prisma.user.count({ where: buildAudienceWhereClause('inactive_72h', now) }),
+      prisma.user.count({ where: buildAudienceWhereClause('inactive_7d', now) }),
+      prisma.user.count({ where: buildAudienceWhereClause('low_balance', now) }),
+    ]);
 
-    const rows = await prisma.$queryRaw<
-      Array<{
-        all_active: number;
-        inactive_8h: number;
-        inactive_24h: number;
-        inactive_72h: number;
-        inactive_7d: number;
-        low_balance: number;
-      }>
-    >`
-      SELECT
-        COUNT(*)::int AS all_active,
-        COUNT(*) FILTER (
-          WHERE NOT EXISTS (
-            SELECT 1 FROM "Session" s
-            WHERE s."userId" = u."id" AND s."createdAt" >= ${cutoff8h}
-          )
-        )::int AS inactive_8h,
-        COUNT(*) FILTER (WHERE u."updatedAt" < ${cutoff24h})::int AS inactive_24h,
-        COUNT(*) FILTER (WHERE u."updatedAt" < ${cutoff72h})::int AS inactive_72h,
-        COUNT(*) FILTER (WHERE u."updatedAt" < ${cutoff7d})::int AS inactive_7d,
-        COUNT(*) FILTER (WHERE u."poopsBalance" < 1000)::int AS low_balance
-      FROM "User" u
-      WHERE u."accountStatus" = 'ACTIVE'
-    `;
-
-    const row = rows[0];
     return {
-      all_active: Number(row?.all_active ?? 0),
-      inactive_8h: Number(row?.inactive_8h ?? 0),
-      inactive_24h: Number(row?.inactive_24h ?? 0),
-      inactive_72h: Number(row?.inactive_72h ?? 0),
-      inactive_7d: Number(row?.inactive_7d ?? 0),
-      low_balance: Number(row?.low_balance ?? 0),
+      all_active: allActive,
+      inactive_8h: inactive8h,
+      inactive_24h: inactive24h,
+      inactive_72h: inactive72h,
+      inactive_7d: inactive7d,
+      low_balance: lowBalance,
     };
   }
 

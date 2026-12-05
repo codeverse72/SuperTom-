@@ -5,7 +5,6 @@ import { sendSuccess, sendError } from '../../utils/apiResponse.js';
 import { AuthenticatedAdminRequest, recordAuditLog } from '../../middleware/adminAuth.js';
 import { AccountStatus } from '@prisma/client';
 import { LedgerService } from '../ledger/ledgerService.js';
-import { adminCache } from './adminCache.js';
 
 const statusSchema = z.object({
   status: z.enum(['ACTIVE', 'SUSPENDED', 'BANNED']),
@@ -53,73 +52,61 @@ export class AdminUserController {
         ];
       }
 
-      const cacheKey = `users:list:${page}:${limit}:${status || ''}:${hasWallet || ''}:${search || ''}`;
-      const bypassCache = req.query.refresh === 'true' || req.query.refresh === '1';
-
-      const payload = await adminCache.getOrSet(
-        cacheKey,
-        10_000,
-        async () => {
-          const [total, users] = await Promise.all([
-            prisma.user.count({ where }),
-            prisma.user.findMany({
-              where,
-              skip,
-              take: limit,
-              orderBy: { createdAt: 'desc' },
-              include: {
-                miningSettlement: { select: { totalRatePerHour: true } },
-                wallets: {
-                  select: {
-                    id: true,
-                    network: true,
-                    walletAddress: true,
-                    isDefault: true,
-                    createdAt: true,
-                  },
-                  orderBy: { createdAt: 'desc' },
-                },
-                _count: { select: { referees: true, feedingEvents: true } },
+      const [total, users] = await Promise.all([
+        prisma.user.count({ where }),
+        prisma.user.findMany({
+          where,
+          skip,
+          take: limit,
+          orderBy: { createdAt: 'desc' },
+          include: {
+            miningSettlement: { select: { totalRatePerHour: true } },
+            wallets: {
+              select: {
+                id: true,
+                network: true,
+                walletAddress: true,
+                isDefault: true,
+                createdAt: true,
               },
-            }),
-          ]);
+              orderBy: { createdAt: 'desc' },
+            },
+            _count: { select: { referees: true, feedingEvents: true, wallets: true } },
+          },
+        }),
+      ]);
 
-          return {
-            total,
-            page,
-            limit,
-            totalPages: Math.ceil(total / limit),
-            users: users.map((u) => ({
-              id: u.id,
-              telegramId: u.telegramId.toString(),
-              username: u.username,
-              firstName: u.firstName,
-              lastName: u.lastName,
-              poopsBalance: Number(u.poopsBalance),
-              level: u.level,
-              levelTitle: u.levelTitle,
-              accountStatus: u.accountStatus,
-              miningRate: u.miningSettlement?.totalRatePerHour ?? 10,
-              referralCode: u.referralCode,
-              refereesCount: u._count.referees,
-              feedingCount: u._count.feedingEvents,
-              walletsCount: u.wallets.length,
-              primaryWallet: u.wallets[0]?.walletAddress ?? null,
-              wallets: u.wallets.map((w) => ({
-                id: w.id,
-                network: w.network,
-                walletAddress: w.walletAddress,
-                isDefault: w.isDefault,
-                createdAt: w.createdAt,
-              })),
-              createdAt: u.createdAt,
-            })),
-          };
-        },
-        bypassCache
-      );
-
-      sendSuccess(res, payload);
+      sendSuccess(res, {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+        users: users.map((u) => ({
+          id: u.id,
+          telegramId: u.telegramId.toString(),
+          username: u.username,
+          firstName: u.firstName,
+          lastName: u.lastName,
+          poopsBalance: Number(u.poopsBalance),
+          level: u.level,
+          levelTitle: u.levelTitle,
+          accountStatus: u.accountStatus,
+          miningRate: u.miningSettlement?.totalRatePerHour ?? 10,
+          referralCode: u.referralCode,
+          refereesCount: u._count.referees,
+          feedingCount: u._count.feedingEvents,
+          walletsCount: u._count.wallets,
+          primaryWallet: u.wallets[0]?.walletAddress ?? null,
+          wallets: u.wallets.map((w) => ({
+            id: w.id,
+            network: w.network,
+            walletAddress: w.walletAddress,
+            isDefault: w.isDefault,
+            createdAt: w.createdAt,
+          })),
+          createdAt: u.createdAt,
+        })),
+      });
     } catch {
       sendError(res, 'Failed to fetch users', 500, 'SERVER_ERROR');
     }

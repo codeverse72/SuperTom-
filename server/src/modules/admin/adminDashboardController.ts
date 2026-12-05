@@ -2,183 +2,164 @@ import { Response } from 'express';
 import { prisma } from '../../config/database.js';
 import { sendSuccess, sendError } from '../../utils/apiResponse.js';
 import { AuthenticatedAdminRequest } from '../../middleware/adminAuth.js';
-import { adminCache } from './adminCache.js';
-
-interface UserSummaryRow {
-  totalUsers: number;
-  activeUsers: number;
-  suspendedUsers: number;
-  bannedUsers: number;
-  newUsersLast24h: number;
-  poopsInCirculation: string | number | bigint;
-}
-
-interface DailySignupRow {
-  day: string;
-  count: number;
-}
 
 export class AdminDashboardController {
   /**
    * GET /api/v1/admin/dashboard/stats
    */
-  public static async getStats(req: AuthenticatedAdminRequest, res: Response): Promise<void> {
+  public static async getStats(_req: AuthenticatedAdminRequest, res: Response): Promise<void> {
     try {
-      const bypassCache = req.query.refresh === 'true' || req.query.refresh === '1';
-      const payload = await adminCache.getOrSet(
-        'dashboard:stats',
-        15_000,
-        async () => {
-          const now = new Date();
-          const twentyFourHoursAgo = new Date(now.getTime() - 24 * 3600 * 1000);
-          const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 3600 * 1000);
+      const now = new Date();
+      const twentyFourHoursAgo = new Date(now.getTime() - 24 * 3600 * 1000);
+      const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 3600 * 1000);
 
-          const [
-            userSummaryRows,
-            dailySignupRows,
-            totalMinedAgg,
-            withdrawalGroups,
-            confirmedDepositsAgg,
-            totalMissions,
-            completedMissions,
-            referralAgg,
-            recentWithdrawals,
-            recentAuditLogs,
-          ] = await Promise.all([
-            prisma.$queryRaw<UserSummaryRow[]>`
-              SELECT
-                COUNT(*)::int AS "totalUsers",
-                COUNT(*) FILTER (WHERE "accountStatus" = 'ACTIVE')::int AS "activeUsers",
-                COUNT(*) FILTER (WHERE "accountStatus" = 'SUSPENDED')::int AS "suspendedUsers",
-                COUNT(*) FILTER (WHERE "accountStatus" = 'BANNED')::int AS "bannedUsers",
-                COUNT(*) FILTER (WHERE "createdAt" >= ${twentyFourHoursAgo})::int AS "newUsersLast24h",
-                COALESCE(SUM("poopsBalance"), 0)::text AS "poopsInCirculation"
-              FROM "User"
-            `,
-            prisma.$queryRaw<DailySignupRow[]>`
-              SELECT
-                TO_CHAR(DATE_TRUNC('day', "createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD') AS day,
-                COUNT(*)::int AS count
-              FROM "User"
-              WHERE "createdAt" >= ${sevenDaysAgo}
-              GROUP BY 1
-              ORDER BY 1 ASC
-            `,
-            prisma.ledgerEntry.aggregate({
-              where: { type: 'MINING_SETTLEMENT' },
-              _sum: { amount: true },
-            }),
-            prisma.withdrawal.groupBy({
-              by: ['status'],
-              where: { status: { in: ['PENDING', 'COMPLETED'] } },
-              _count: { id: true },
-              _sum: { amountUsdt: true, amountPoops: true },
-            }),
-            prisma.deposit.aggregate({
-              where: { status: 'CONFIRMED' },
-              _count: { id: true },
-              _sum: { amountUsdt: true, amountPoops: true },
-            }),
-            prisma.mission.count(),
-            prisma.userMission.count({ where: { status: 'CLAIMED' } }),
-            prisma.referral.aggregate({
-              _count: { id: true },
-              _sum: { rewardPoops: true },
-            }),
-            prisma.withdrawal.findMany({
-              take: 5,
-              orderBy: { createdAt: 'desc' },
-              include: {
-                user: {
-                  select: { telegramId: true, username: true, firstName: true },
-                },
-              },
-            }),
-            prisma.adminAuditLog.findMany({
-              take: 5,
-              orderBy: { createdAt: 'desc' },
-              include: { admin: { select: { name: true, role: true } } },
-            }),
-          ]);
+      // 1. User Metrics
+      const [
+        totalUsers,
+        activeUsers,
+        suspendedUsers,
+        bannedUsers,
+        newUsersLast24h,
+        circulationAgg,
+      ] = await Promise.all([
+        prisma.user.count(),
+        prisma.user.count({ where: { accountStatus: 'ACTIVE' } }),
+        prisma.user.count({ where: { accountStatus: 'SUSPENDED' } }),
+        prisma.user.count({ where: { accountStatus: 'BANNED' } }),
+        prisma.user.count({ where: { createdAt: { gte: twentyFourHoursAgo } } }),
+        prisma.user.aggregate({ _sum: { poopsBalance: true } }),
+      ]);
 
-          const userSummary = userSummaryRows[0] || {
-            totalUsers: 0,
-            activeUsers: 0,
-            suspendedUsers: 0,
-            bannedUsers: 0,
-            newUsersLast24h: 0,
-            poopsInCirculation: '0',
-          };
+      // 2. Financial Metrics: Mining & Withdrawals & Deposits
+      const [
+        totalMinedAgg,
+        pendingWithdrawalsAgg,
+        completedWithdrawalsAgg,
+        confirmedDepositsAgg,
+      ] = await Promise.all([
+        prisma.ledgerEntry.aggregate({
+          where: { type: 'MINING_SETTLEMENT' },
+          _sum: { amount: true },
+        }),
+        prisma.withdrawal.aggregate({
+          where: { status: 'PENDING' },
+          _count: { id: true },
+          _sum: { amountUsdt: true, amountPoops: true },
+        }),
+        prisma.withdrawal.aggregate({
+          where: { status: 'COMPLETED' },
+          _count: { id: true },
+          _sum: { amountUsdt: true, amountPoops: true },
+        }),
+        prisma.deposit.aggregate({
+          where: { status: 'CONFIRMED' },
+          _count: { id: true },
+          _sum: { amountUsdt: true, amountPoops: true },
+        }),
+      ]);
 
-          const growthMap: Record<string, number> = {};
-          for (let i = 6; i >= 0; i--) {
-            const d = new Date(now.getTime() - i * 24 * 3600 * 1000);
-            growthMap[d.toISOString().split('T')[0]] = 0;
-          }
-          for (const row of dailySignupRows) {
-            if (growthMap[row.day] !== undefined) {
-              growthMap[row.day] = Number(row.count) || 0;
-            }
-          }
+      // 3. Quest & Referral Metrics
+      const [totalMissions, completedMissions, totalReferrals, referralBonusesAgg] =
+        await Promise.all([
+          prisma.mission.count(),
+          prisma.userMission.count({ where: { status: 'CLAIMED' } }),
+          prisma.referral.count(),
+          prisma.referral.aggregate({ _sum: { rewardPoops: true } }),
+        ]);
 
-          const pendingWithdrawalsAgg = withdrawalGroups.find((g) => g.status === 'PENDING');
-          const completedWithdrawalsAgg = withdrawalGroups.find((g) => g.status === 'COMPLETED');
+      // 4. Last 7 Days Registrations & Volume for Charts
+      const recentUsers = await prisma.user.findMany({
+        where: { createdAt: { gte: sevenDaysAgo } },
+        select: { createdAt: true },
+      });
 
-          return {
-            users: {
-              total: Number(userSummary.totalUsers) || 0,
-              active: Number(userSummary.activeUsers) || 0,
-              suspended: Number(userSummary.suspendedUsers) || 0,
-              banned: Number(userSummary.bannedUsers) || 0,
-              newLast24h: Number(userSummary.newUsersLast24h) || 0,
-              growthChart: Object.entries(growthMap).map(([date, count]) => ({ date, count })),
+      // Group registrations by YYYY-MM-DD
+      const growthMap: Record<string, number> = {};
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(now.getTime() - i * 24 * 3600 * 1000);
+        const key = d.toISOString().split('T')[0];
+        growthMap[key] = 0;
+      }
+      for (const u of recentUsers) {
+        const key = u.createdAt.toISOString().split('T')[0];
+        if (growthMap[key] !== undefined) {
+          growthMap[key]++;
+        }
+      }
+
+      const growthChart = Object.entries(growthMap).map(([date, count]) => ({
+        date,
+        count,
+      }));
+
+      // 5. Recent Activity
+      const [recentWithdrawals, recentAuditLogs] = await Promise.all([
+        prisma.withdrawal.findMany({
+          take: 5,
+          orderBy: { createdAt: 'desc' },
+          include: {
+            user: {
+              select: { telegramId: true, username: true, firstName: true },
             },
-            economy: {
-              poopsInCirculation: Number(userSummary.poopsInCirculation ?? 0),
-              totalPoopsMined: Number(totalMinedAgg._sum.amount ?? 0n),
-              usdtExchangeRate: 2000,
-            },
-            withdrawals: {
-              pendingCount: pendingWithdrawalsAgg?._count.id ?? 0,
-              pendingUsdt: Number(pendingWithdrawalsAgg?._sum.amountUsdt ?? 0),
-              completedCount: completedWithdrawalsAgg?._count.id ?? 0,
-              completedUsdt: Number(completedWithdrawalsAgg?._sum.amountUsdt ?? 0),
-            },
-            deposits: {
-              confirmedCount: confirmedDepositsAgg._count.id,
-              confirmedUsdt: Number(confirmedDepositsAgg._sum.amountUsdt ?? 0),
-            },
-            missions: {
-              totalCatalog: totalMissions,
-              totalCompleted: completedMissions,
-            },
-            referrals: {
-              totalReferrals: referralAgg._count.id,
-              totalBonusesDistributed: Number(referralAgg._sum.rewardPoops ?? 0n),
-            },
-            recentActivity: {
-              withdrawals: recentWithdrawals.map((w) => ({
-                id: w.id,
-                username: w.user.username || w.user.firstName || w.user.telegramId.toString(),
-                amountUsdt: Number(w.amountUsdt),
-                status: w.status,
-                createdAt: w.createdAt,
-              })),
-              auditLogs: recentAuditLogs.map((l) => ({
-                id: l.id,
-                adminName: l.admin.name,
-                role: l.admin.role,
-                action: l.action,
-                targetEntity: l.targetEntity,
-                createdAt: l.createdAt,
-              })),
-            },
-          };
+          },
+        }),
+        prisma.adminAuditLog.findMany({
+          take: 5,
+          orderBy: { createdAt: 'desc' },
+          include: { admin: { select: { name: true, role: true } } },
+        }),
+      ]);
+
+      sendSuccess(res, {
+        users: {
+          total: totalUsers,
+          active: activeUsers,
+          suspended: suspendedUsers,
+          banned: bannedUsers,
+          newLast24h: newUsersLast24h,
+          growthChart,
         },
-        bypassCache
-      );
-
-      sendSuccess(res, payload);
+        economy: {
+          poopsInCirculation: Number(circulationAgg._sum.poopsBalance ?? 0n),
+          totalPoopsMined: Number(totalMinedAgg._sum.amount ?? 0n),
+          usdtExchangeRate: 2000,
+        },
+        withdrawals: {
+          pendingCount: pendingWithdrawalsAgg._count.id,
+          pendingUsdt: Number(pendingWithdrawalsAgg._sum.amountUsdt ?? 0),
+          completedCount: completedWithdrawalsAgg._count.id,
+          completedUsdt: Number(completedWithdrawalsAgg._sum.amountUsdt ?? 0),
+        },
+        deposits: {
+          confirmedCount: confirmedDepositsAgg._count.id,
+          confirmedUsdt: Number(confirmedDepositsAgg._sum.amountUsdt ?? 0),
+        },
+        missions: {
+          totalCatalog: totalMissions,
+          totalCompleted: completedMissions,
+        },
+        referrals: {
+          totalReferrals,
+          totalBonusesDistributed: Number(referralBonusesAgg._sum.rewardPoops ?? 0n),
+        },
+        recentActivity: {
+          withdrawals: recentWithdrawals.map((w) => ({
+            id: w.id,
+            username: w.user.username || w.user.firstName || w.user.telegramId.toString(),
+            amountUsdt: Number(w.amountUsdt),
+            status: w.status,
+            createdAt: w.createdAt,
+          })),
+          auditLogs: recentAuditLogs.map((l) => ({
+            id: l.id,
+            adminName: l.admin.name,
+            role: l.admin.role,
+            action: l.action,
+            targetEntity: l.targetEntity,
+            createdAt: l.createdAt,
+          })),
+        },
+      });
     } catch {
       sendError(res, 'Failed to fetch dashboard statistics', 500, 'SERVER_ERROR');
     }

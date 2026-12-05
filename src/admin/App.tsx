@@ -1,26 +1,23 @@
-import React, { Suspense, lazy, useState } from 'react';
+import React, { useState } from 'react';
 import { useAdminAuth } from './context/AdminAuthContext';
 import { LoginPage } from './pages/LoginPage';
 import { Sidebar, AdminTab } from './components/Sidebar';
 import { Header } from './components/Header';
+import { DashboardPage } from './pages/DashboardPage';
+import { UsersPage } from './pages/UsersPage';
+import { MiningPage } from './pages/MiningPage';
+import { BiscuitsPage } from './pages/BiscuitsPage';
+import { MissionsPage } from './pages/MissionsPage';
+import { SpinPage } from './pages/SpinPage';
+import { PayoutsPage } from './pages/PayoutsPage';
+import { PayoutAutomationPage } from './pages/PayoutAutomationPage';
+import { TonConfigPage } from './pages/TonConfigPage';
+import { CampaignPage } from './pages/CampaignPage';
+import { BroadcastPage } from './pages/BroadcastPage';
+import { TransactionsPage } from './pages/TransactionsPage';
+import { ReferralsPage } from './pages/ReferralsPage';
+import { AuditLogsPage } from './pages/AuditLogsPage';
 import { Crown } from 'lucide-react';
-
-const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
-const UsersPage = lazy(() => import('./pages/UsersPage').then((m) => ({ default: m.UsersPage })));
-const MiningPage = lazy(() => import('./pages/MiningPage').then((m) => ({ default: m.MiningPage })));
-const BiscuitsPage = lazy(() => import('./pages/BiscuitsPage').then((m) => ({ default: m.BiscuitsPage })));
-const MissionsPage = lazy(() => import('./pages/MissionsPage').then((m) => ({ default: m.MissionsPage })));
-const SpinPage = lazy(() => import('./pages/SpinPage').then((m) => ({ default: m.SpinPage })));
-const PayoutsPage = lazy(() => import('./pages/PayoutsPage').then((m) => ({ default: m.PayoutsPage })));
-const PayoutAutomationPage = lazy(() =>
-  import('./pages/PayoutAutomationPage').then((m) => ({ default: m.PayoutAutomationPage }))
-);
-const TonConfigPage = lazy(() => import('./pages/TonConfigPage').then((m) => ({ default: m.TonConfigPage })));
-const CampaignPage = lazy(() => import('./pages/CampaignPage').then((m) => ({ default: m.CampaignPage })));
-const BroadcastPage = lazy(() => import('./pages/BroadcastPage').then((m) => ({ default: m.BroadcastPage })));
-const TransactionsPage = lazy(() => import('./pages/TransactionsPage').then((m) => ({ default: m.TransactionsPage })));
-const ReferralsPage = lazy(() => import('./pages/ReferralsPage').then((m) => ({ default: m.ReferralsPage })));
-const AuditLogsPage = lazy(() => import('./pages/AuditLogsPage').then((m) => ({ default: m.AuditLogsPage })));
 
 export const App: React.FC = () => {
   const { admin, isLoading } = useAdminAuth();
@@ -115,28 +112,20 @@ export const App: React.FC = () => {
         />
 
         <main className="flex-1 p-6 lg:p-8 max-w-7xl w-full mx-auto">
-          <Suspense
-            fallback={
-              <div className="py-20 text-center text-xs font-mono text-amber-400 animate-pulse">
-                Loading module...
-              </div>
-            }
-          >
-            {activeTab === 'dashboard' && <DashboardPage />}
-            {activeTab === 'users' && <UsersPage />}
-            {activeTab === 'mining' && <MiningPage />}
-            {activeTab === 'biscuits' && <BiscuitsPage />}
-            {activeTab === 'missions' && <MissionsPage />}
-            {activeTab === 'spin' && <SpinPage />}
-            {activeTab === 'payouts' && <PayoutsPage />}
-            {activeTab === 'payoutAutomation' && <PayoutAutomationPage />}
-            {activeTab === 'tonConfig' && <TonConfigPage />}
-            {activeTab === 'campaign' && <CampaignPage />}
-            {activeTab === 'broadcast' && <BroadcastPage />}
-            {activeTab === 'transactions' && <TransactionsPage />}
-            {activeTab === 'referrals' && <ReferralsPage />}
-            {activeTab === 'audit' && <AuditLogsPage />}
-          </Suspense>
+          {activeTab === 'dashboard' && <DashboardPage />}
+          {activeTab === 'users' && <UsersPage />}
+          {activeTab === 'mining' && <MiningPage />}
+          {activeTab === 'biscuits' && <BiscuitsPage />}
+          {activeTab === 'missions' && <MissionsPage />}
+          {activeTab === 'spin' && <SpinPage />}
+          {activeTab === 'payouts' && <PayoutsPage />}
+          {activeTab === 'payoutAutomation' && <PayoutAutomationPage />}
+          {activeTab === 'tonConfig' && <TonConfigPage />}
+          {activeTab === 'campaign' && <CampaignPage />}
+          {activeTab === 'broadcast' && <BroadcastPage />}
+          {activeTab === 'transactions' && <TransactionsPage />}
+          {activeTab === 'referrals' && <ReferralsPage />}
+          {activeTab === 'audit' && <AuditLogsPage />}
         </main>
       </div>
     </div>

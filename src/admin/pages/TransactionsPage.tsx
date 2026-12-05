@@ -1,7 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { adminApi } from '../services/adminApiClient';
 import { TransactionItem } from '../types/admin';
-import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { Badge } from '../components/Badge';
 import { FileText, Search, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 
@@ -12,7 +11,6 @@ export const TransactionsPage: React.FC = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [typeFilter, setTypeFilter] = useState('');
   const [search, setSearch] = useState('');
-  const debouncedSearch = useDebouncedValue(search, 300);
   const [isLoading, setIsLoading] = useState(false);
 
   const fetchTransactions = useCallback(async () => {
@@ -21,7 +19,7 @@ export const TransactionsPage: React.FC = () => {
       page,
       limit: 20,
       type: typeFilter || undefined,
-      search: debouncedSearch || undefined,
+      search: search || undefined,
     });
     if (res.success && res.data) {
       setTransactions(res.data.transactions);
@@ -29,7 +27,7 @@ export const TransactionsPage: React.FC = () => {
       setTotalPages(res.data.totalPages);
     }
     setIsLoading(false);
-  }, [page, typeFilter, debouncedSearch]);
+  }, [page, typeFilter, search]);
 
   useEffect(() => {
     fetchTransactions();
@@ -80,10 +78,7 @@ export const TransactionsPage: React.FC = () => {
             ))}
           </select>
           <button
-            onClick={() => {
-              adminApi.invalidateCache('/transactions');
-              fetchTransactions();
-            }}
+            onClick={fetchTransactions}
             disabled={isLoading}
             className="p-2 rounded-xl bg-purple-950/40 hover:bg-purple-900/60 border border-purple-900/40 text-slate-300 transition-colors"
           >
