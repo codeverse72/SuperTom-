@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { adminApi } from '../services/adminApiClient';
 import { AuditLogItem } from '../types/admin';
+import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { Badge } from '../components/Badge';
 import { Modal } from '../components/Modal';
 import { ShieldAlert, Search, Eye, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
@@ -11,6 +12,7 @@ export const AuditLogsPage: React.FC = () => {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [actionFilter, setActionFilter] = useState('');
+  const debouncedActionFilter = useDebouncedValue(actionFilter, 300);
   const [selectedLog, setSelectedLog] = useState<AuditLogItem | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -19,7 +21,7 @@ export const AuditLogsPage: React.FC = () => {
     const res = await adminApi.getAuditLogs({
       page,
       limit: 20,
-      action: actionFilter || undefined,
+      action: debouncedActionFilter || undefined,
     });
     if (res.success && res.data) {
       setLogs(res.data.logs);
@@ -27,7 +29,7 @@ export const AuditLogsPage: React.FC = () => {
       setTotalPages(res.data.totalPages);
     }
     setIsLoading(false);
-  }, [page, actionFilter]);
+  }, [page, debouncedActionFilter]);
 
   useEffect(() => {
     fetchLogs();
@@ -50,7 +52,10 @@ export const AuditLogsPage: React.FC = () => {
           />
         </div>
         <button
-          onClick={fetchLogs}
+          onClick={() => {
+            adminApi.invalidateCache('/audit-logs');
+            fetchLogs();
+          }}
           disabled={isLoading}
           className="p-2 rounded-xl bg-purple-950/40 hover:bg-purple-900/60 border border-purple-900/40 text-slate-300 transition-colors"
         >

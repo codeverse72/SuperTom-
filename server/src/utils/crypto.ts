@@ -163,6 +163,22 @@ export interface AdminTokenPayload {
   adminId: string;
   email: string;
   role: 'SUPER_ADMIN' | 'ADMIN' | 'SUPPORT';
+  tokenType?: 'ADMIN_ACCESS';
+}
+
+const ADMIN_JWT_AUDIENCE = 'supertom-admin';
+const ADMIN_JWT_ISSUER = 'supertom-backend';
+
+/**
+ * Derives a domain-separated signing key for Admin JWTs from JWT_SECRET
+ * so player access tokens cannot be replayed against Admin endpoints.
+ */
+function getAdminJwtSecret(): string {
+  const explicitAdminSecret = process.env.ADMIN_JWT_SECRET?.trim();
+  if (explicitAdminSecret && explicitAdminSecret.length >= 32) {
+    return explicitAdminSecret;
+  }
+  return crypto.createHmac('sha256', env.JWT_SECRET).update('supertom-admin-jwt-domain-v1').digest('hex');
 }
 
 /**
@@ -173,6 +189,22 @@ export function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16).toString('hex');
   const hash = crypto.pbkdf2Sync(password, salt, 100000, 64, 'sha512').toString('hex');
   return `${salt}:${hash}`;
+}
+
+/**
+ * Non-blocking PBKDF2 password hash using libuv worker threads.
+ */
+export function hashPasswordAsync(password: string): Promise<string> {
+  const salt = crypto.randomBytes(16).toString('hex');
+  return new Promise((resolve, reject) => {
+    crypto.pbkdf2(password, salt, 100000, 64, 'sha512', (err, derivedKey) => {
+      if (err) {
+        reject(err);
+        return;
+      }
+      resolve(`${salt}:${derivedKey.toString('hex')}`);
+    });
+  });
 }
 
 /**
@@ -190,21 +222,68 @@ export function verifyPassword(password: string, storedHash: string): boolean {
 }
 
 /**
- * Signs an Admin JWT token.
+ * Non-blocking PBKDF2 password verification so admin logins never block the Node event loop.
  */
-export function signAdminToken(payload: AdminTokenPayload): string {
-  return jwt.sign(payload, env.JWT_SECRET, {
-    expiresIn: '24h',
+export function verifyPasswordAsync(password: string, storedHash: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    try {
+      const [salt, originalHash] = storedHash.split(':');
+      if (!salt || !originalHash) {
+        resolve(false);
+        return;
+      }
+      crypto.pbkdf2(password, salt, 100000, 64, 'sha512', (err, derivedKey) => {
+        if (err) {
+          resolve(false);
+          return;
+        }
+        try {
+          const originalBuf = Buffer.from(originalHash, 'hex');
+          if (derivedKey.length !== originalBuf.length) {
+            resolve(false);
+            return;
+          }
+          resolve(crypto.timingSafeEqual(derivedKey, originalBuf));
+        } catch {
+          resolve(false);
+        }
+      });
+    } catch {
+      resolve(false);
+    }
   });
 }
 
 /**
- * Verifies an Admin JWT token.
+ * Signs a domain-separated Admin JWT token.
+ */
+export function signAdminToken(payload: AdminTokenPayload): string {
+  return jwt.sign(
+    {
+      adminId: payload.adminId,
+      email: payload.email,
+      role: payload.role,
+      tokenType: 'ADMIN_ACCESS',
+    },
+    getAdminJwtSecret(),
+    {
+      expiresIn: '24h',
+      audience: ADMIN_JWT_AUDIENCE,
+      issuer: ADMIN_JWT_ISSUER,
+    }
+  );
+}
+
+/**
+ * Verifies a domain-separated Admin JWT token.
  */
 export function verifyAdminToken(token: string): AdminTokenPayload | null {
   try {
-    const decoded = jwt.verify(token, env.JWT_SECRET) as AdminTokenPayload;
-    if (decoded && decoded.adminId && decoded.role) {
+    const decoded = jwt.verify(token, getAdminJwtSecret(), {
+      audience: ADMIN_JWT_AUDIENCE,
+      issuer: ADMIN_JWT_ISSUER,
+    }) as AdminTokenPayload;
+    if (decoded && decoded.adminId && decoded.role && decoded.tokenType === 'ADMIN_ACCESS') {
       return decoded;
     }
     return null;

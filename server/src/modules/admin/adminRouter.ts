@@ -1,5 +1,10 @@
 import { Router } from 'express';
-import { requireAdminAuth, requireAdminRole } from '../../middleware/adminAuth.js';
+import {
+  requireAdminAuth,
+  requireAdminRole,
+  adminLoginRateLimitMiddleware,
+} from '../../middleware/adminAuth.js';
+import { adminCache } from './adminCache.js';
 import { AdminAuthController } from './adminAuthController.js';
 import { AdminDashboardController } from './adminDashboardController.js';
 import { AdminUserController } from './adminUserController.js';
@@ -17,11 +22,23 @@ import { PayoutAutomationController } from '../payoutAutomation/payoutAutomation
 
 export const adminRouter = Router();
 
-// === 1. Public Admin Auth ===
-adminRouter.post('/auth/login', AdminAuthController.login);
+// === 1. Public Admin Auth (Brute-force rate limited) ===
+adminRouter.post('/auth/login', adminLoginRateLimitMiddleware, AdminAuthController.login);
 
 // === Protected Admin Endpoints (Requires Admin Session) ===
 adminRouter.use(requireAdminAuth);
+
+// Auto-invalidate admin read cache whenever a mutating operation succeeds
+adminRouter.use((req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS') {
+    res.on('finish', () => {
+      if (res.statusCode < 400) {
+        adminCache.invalidateAll();
+      }
+    });
+  }
+  next();
+});
 
 // Auth Profile & Password
 adminRouter.get('/auth/me', AdminAuthController.getProfile);

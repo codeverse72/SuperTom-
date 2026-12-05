@@ -1,4 +1,5 @@
-import express, { Express, Request, Response } from 'express';
+import zlib from 'node:zlib';
+import express, { Express, Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
@@ -62,6 +63,38 @@ export function createApp(): Express {
 
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: true, limit: '1mb' }));
+
+  // Lightweight built-in gzip compression for JSON responses >= 1 KB
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const acceptEncoding = req.headers['accept-encoding'] || '';
+    if (!/\bgzip\b/i.test(String(acceptEncoding))) {
+      next();
+      return;
+    }
+
+    const originalJson = res.json.bind(res);
+    res.json = ((body: unknown) => {
+      if (res.headersSent) {
+        return originalJson(body);
+      }
+      try {
+        const serialized = JSON.stringify(body);
+        if (!serialized || serialized.length < 1024) {
+          return originalJson(body);
+        }
+        const compressed = zlib.gzipSync(Buffer.from(serialized, 'utf8'));
+        res.setHeader('Content-Encoding', 'gzip');
+        res.setHeader('Vary', 'Accept-Encoding');
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.setHeader('Content-Length', String(compressed.length));
+        return res.send(compressed);
+      } catch {
+        return originalJson(body);
+      }
+    }) as Response['json'];
+
+    next();
+  });
 
   if (env.NODE_ENV !== 'test') {
     app.use(morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev'));

@@ -5,6 +5,7 @@ import { Badge } from '../components/Badge';
 import { Modal } from '../components/Modal';
 import { StatCard } from '../components/StatCard';
 import { useAdminAuth } from '../context/AdminAuthContext';
+import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -34,6 +35,7 @@ export const PayoutsPage: React.FC = () => {
   const [withdrawalTotalPages, setWithdrawalTotalPages] = useState(1);
   const [withdrawalStatus, setWithdrawalStatus] = useState<string>('');
   const [withdrawalSearch, setWithdrawalSearch] = useState('');
+  const debouncedWithdrawalSearch = useDebouncedValue(withdrawalSearch, 300);
   const [withdrawalStats, setWithdrawalStats] = useState<{
     totalCompletedUsdt: number;
     totalCompletedPoops: number;
@@ -82,6 +84,7 @@ export const PayoutsPage: React.FC = () => {
   const [declineDepositReason, setDeclineDepositReason] = useState('');
   const [isDecliningDeposit, setIsDecliningDeposit] = useState(false);
   const [depositSearch, setDepositSearch] = useState('');
+  const debouncedDepositSearch = useDebouncedValue(depositSearch, 300);
 
   // Manual Deposit / Balance Credit Modal
   const [showManualDepositModal, setShowManualDepositModal] = useState(false);
@@ -99,7 +102,7 @@ export const PayoutsPage: React.FC = () => {
       page: withdrawalPage,
       limit: 15,
       status: withdrawalStatus || undefined,
-      search: withdrawalSearch || undefined,
+      search: debouncedWithdrawalSearch || undefined,
     });
     if (res.success && res.data) {
       setWithdrawals(res.data.withdrawals);
@@ -110,7 +113,7 @@ export const PayoutsPage: React.FC = () => {
       }
     }
     setIsLoading(false);
-  }, [withdrawalPage, withdrawalStatus, withdrawalSearch]);
+  }, [withdrawalPage, withdrawalStatus, debouncedWithdrawalSearch]);
 
   const fetchDeposits = useCallback(async () => {
     setIsLoading(true);
@@ -118,7 +121,7 @@ export const PayoutsPage: React.FC = () => {
       page: depositPage,
       limit: 25,
       status: depositStatus || undefined,
-      search: depositSearch || undefined,
+      search: debouncedDepositSearch || undefined,
     });
     if (res.success && res.data) {
       setDeposits(res.data.deposits);
@@ -129,7 +132,7 @@ export const PayoutsPage: React.FC = () => {
       }
     }
     setIsLoading(false);
-  }, [depositPage, depositStatus, depositSearch]);
+  }, [depositPage, depositStatus, debouncedDepositSearch]);
 
   useEffect(() => {
     if (activeSubTab === 'withdrawals') {

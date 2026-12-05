@@ -1,9 +1,15 @@
 import { Request, Response } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../config/database.js';
-import { hashPassword, verifyPassword, signAdminToken } from '../../utils/crypto.js';
+import { hashPasswordAsync, verifyPasswordAsync, signAdminToken } from '../../utils/crypto.js';
 import { sendSuccess, sendError } from '../../utils/apiResponse.js';
-import { AuthenticatedAdminRequest, recordAuditLog } from '../../middleware/adminAuth.js';
+import {
+  AuthenticatedAdminRequest,
+  recordAuditLog,
+  recordFailedAdminLogin,
+  clearAdminLoginRateLimit,
+  invalidateAdminAuthCache,
+} from '../../middleware/adminAuth.js';
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -27,26 +33,32 @@ export class AdminAuthController {
     }
 
     const { email, password } = parse.data;
+    const normalizedEmail = email.toLowerCase().trim();
+    const clientIp = req.ip || '0.0.0.0';
 
     try {
       const admin = await prisma.adminUser.findUnique({
-        where: { email: email.toLowerCase().trim() },
+        where: { email: normalizedEmail },
       });
 
       if (!admin || !admin.isActive) {
+        recordFailedAdminLogin(clientIp, normalizedEmail);
         sendError(res, 'Invalid credentials or inactive account', 401, 'INVALID_CREDENTIALS');
         return;
       }
 
-      const isMatch = verifyPassword(password, admin.passwordHash);
+      const isMatch = await verifyPasswordAsync(password, admin.passwordHash);
       if (!isMatch) {
+        recordFailedAdminLogin(clientIp, normalizedEmail);
         sendError(res, 'Invalid credentials', 401, 'INVALID_CREDENTIALS');
         return;
       }
 
+      clearAdminLoginRateLimit(clientIp, normalizedEmail);
+      const loginAt = new Date();
       await prisma.adminUser.update({
         where: { id: admin.id },
-        data: { lastLoginAt: new Date() },
+        data: { lastLoginAt: loginAt },
       });
 
       const token = signAdminToken({
@@ -55,7 +67,8 @@ export class AdminAuthController {
         role: admin.role,
       });
 
-      await recordAuditLog({
+      // Fire-and-forget audit log so login response returns immediately
+      void recordAuditLog({
         adminId: admin.id,
         action: 'ADMIN_LOGIN',
         targetEntity: 'AdminUser',
@@ -70,7 +83,7 @@ export class AdminAuthController {
           email: admin.email,
           name: admin.name,
           role: admin.role,
-          lastLoginAt: admin.lastLoginAt,
+          lastLoginAt: loginAt,
         },
       });
     } catch {
@@ -139,18 +152,20 @@ export class AdminAuthController {
         return;
       }
 
-      const isMatch = verifyPassword(currentPassword, admin.passwordHash);
+      const isMatch = await verifyPasswordAsync(currentPassword, admin.passwordHash);
       if (!isMatch) {
         sendError(res, 'Current password incorrect', 400, 'INCORRECT_PASSWORD');
         return;
       }
 
-      const newHash = hashPassword(newPassword);
+      const newHash = await hashPasswordAsync(newPassword);
 
       await prisma.adminUser.update({
         where: { id: admin.id },
         data: { passwordHash: newHash },
       });
+
+      invalidateAdminAuthCache(admin.id);
 
       await recordAuditLog({
         adminId: admin.id,

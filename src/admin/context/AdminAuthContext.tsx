@@ -12,12 +12,43 @@ interface AdminAuthContextType {
 
 const AdminAuthContext = createContext<AdminAuthContextType | undefined>(undefined);
 
+const ADMIN_PROFILE_STORAGE_KEY = 'supertom_admin_profile';
+
+function loadCachedAdminProfile(): AdminUser | null {
+  try {
+    if (!adminApi.isAuthenticated()) return null;
+    const raw = sessionStorage.getItem(ADMIN_PROFILE_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as AdminUser;
+    return parsed?.id && parsed?.role ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveCachedAdminProfile(profile: AdminUser | null): void {
+  try {
+    if (profile) {
+      sessionStorage.setItem(ADMIN_PROFILE_STORAGE_KEY, JSON.stringify(profile));
+    } else {
+      sessionStorage.removeItem(ADMIN_PROFILE_STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [admin, setAdmin] = useState<AdminUser | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const initialCachedAdmin = loadCachedAdminProfile();
+  const [admin, setAdmin] = useState<AdminUser | null>(initialCachedAdmin);
+  // Only block rendering on first boot when a token exists without a cached profile
+  const [isLoading, setIsLoading] = useState<boolean>(
+    adminApi.isAuthenticated() && !initialCachedAdmin
+  );
 
   const fetchProfile = useCallback(async () => {
     if (!adminApi.isAuthenticated()) {
+      saveCachedAdminProfile(null);
       setIsLoading(false);
       return;
     }
@@ -25,8 +56,10 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     const res = await adminApi.getProfile();
     if (res.success && res.data) {
       setAdmin(res.data);
-    } else {
+      saveCachedAdminProfile(res.data);
+    } else if (!res.transientError) {
       adminApi.logout();
+      saveCachedAdminProfile(null);
       setAdmin(null);
     }
     setIsLoading(false);
@@ -36,6 +69,7 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     fetchProfile();
 
     const handleExpired = () => {
+      saveCachedAdminProfile(null);
       setAdmin(null);
     };
 
@@ -46,6 +80,7 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const login = async (email: string, pass: string) => {
     const res = await adminApi.login(email, pass);
     if (res.success && res.data?.admin) {
+      saveCachedAdminProfile(res.data.admin);
       setAdmin(res.data.admin);
       return { success: true };
     }
@@ -54,6 +89,7 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const logout = () => {
     adminApi.logout();
+    saveCachedAdminProfile(null);
     setAdmin(null);
   };
 

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../../config/database.js';
 import { sendSuccess, sendError } from '../../utils/apiResponse.js';
 import { AuthenticatedAdminRequest, recordAuditLog } from '../../middleware/adminAuth.js';
+import { adminCache } from './adminCache.js';
 import { LedgerService } from '../ledger/ledgerService.js';
 import { CampaignService } from '../campaign/campaignService.js';
 import { PayoutAutomationService } from '../payoutAutomation/payoutAutomationService.js';
@@ -62,7 +63,7 @@ export class AdminPayoutController {
         ];
       }
 
-      const [total, withdrawals, completedStats, pendingCount, processingCount] = await Promise.all([
+      const [total, withdrawals, summaryStats] = await Promise.all([
         prisma.withdrawal.count({ where }),
         prisma.withdrawal.findMany({
           where,
@@ -81,12 +82,27 @@ export class AdminPayoutController {
             },
           },
         }),
-        prisma.withdrawal.aggregate({
-          where: { status: 'COMPLETED' },
-          _sum: { amountUsdt: true, amountPoops: true },
-        }),
-        prisma.withdrawal.count({ where: { status: 'PENDING' } }),
-        prisma.withdrawal.count({ where: { status: 'PROCESSING' } }),
+        adminCache.getOrSet(
+          'withdrawals:summary',
+          15_000,
+          async () => {
+            const [completedStats, pendingCount, processingCount] = await Promise.all([
+              prisma.withdrawal.aggregate({
+                where: { status: 'COMPLETED' },
+                _sum: { amountUsdt: true, amountPoops: true },
+              }),
+              prisma.withdrawal.count({ where: { status: 'PENDING' } }),
+              prisma.withdrawal.count({ where: { status: 'PROCESSING' } }),
+            ]);
+            return {
+              totalCompletedUsdt: Number(completedStats._sum.amountUsdt || 0),
+              totalCompletedPoops: Number(completedStats._sum.amountPoops || 0),
+              pendingCount,
+              processingCount,
+            };
+          },
+          req.query.refresh === 'true' || req.query.refresh === '1'
+        ),
       ]);
 
       sendSuccess(res, {
@@ -94,12 +110,7 @@ export class AdminPayoutController {
         page,
         limit,
         totalPages: Math.ceil(total / limit),
-        stats: {
-          totalCompletedUsdt: Number(completedStats._sum.amountUsdt || 0),
-          totalCompletedPoops: Number(completedStats._sum.amountPoops || 0),
-          pendingCount,
-          processingCount,
-        },
+        stats: summaryStats,
         withdrawals: withdrawals.map((w) => ({
           id: w.id,
           userId: w.userId,
@@ -426,7 +437,7 @@ export class AdminPayoutController {
         ];
       }
 
-      const [total, deposits, confirmedStats, pendingCount] = await Promise.all([
+      const [total, deposits, depositSummaryStats] = await Promise.all([
         prisma.deposit.count({ where }),
         prisma.deposit.findMany({
           where,
@@ -439,28 +450,42 @@ export class AdminPayoutController {
             },
           },
         }),
-        prisma.deposit.aggregate({
-          where: { status: { in: ['CONFIRMED', 'COMPLETED', 'CREDITED', 'SUCCESS'] } },
-          _sum: { amountUsdt: true, amountPoops: true },
-        }),
-        prisma.deposit.count({
-          where: {
-            status: {
-              in: [
-                'HASH_SUBMITTED',
-                'VERIFYING',
-                'AWAITING_CONFIRMATIONS',
-                'PAYMENT_DETECTED',
-                'CONFIRMING',
-                'DETECTING',
-                'PENDING_CONFIRMATION',
-                'UNDER_REVIEW',
-                'PENDING',
-              ],
-            },
-            txHash: { not: null },
+        adminCache.getOrSet(
+          'deposits:summary',
+          15_000,
+          async () => {
+            const [confirmedStats, pendingCount] = await Promise.all([
+              prisma.deposit.aggregate({
+                where: { status: { in: ['CONFIRMED', 'COMPLETED', 'CREDITED', 'SUCCESS'] } },
+                _sum: { amountUsdt: true, amountPoops: true },
+              }),
+              prisma.deposit.count({
+                where: {
+                  status: {
+                    in: [
+                      'HASH_SUBMITTED',
+                      'VERIFYING',
+                      'AWAITING_CONFIRMATIONS',
+                      'PAYMENT_DETECTED',
+                      'CONFIRMING',
+                      'DETECTING',
+                      'PENDING_CONFIRMATION',
+                      'UNDER_REVIEW',
+                      'PENDING',
+                    ],
+                  },
+                  txHash: { not: null },
+                },
+              }),
+            ]);
+            return {
+              totalConfirmedUsdt: Number(confirmedStats._sum.amountUsdt || 0),
+              totalConfirmedPoops: Number(confirmedStats._sum.amountPoops || 0),
+              pendingCount,
+            };
           },
-        }),
+          req.query.refresh === 'true' || req.query.refresh === '1'
+        ),
       ]);
 
       sendSuccess(res, {
@@ -468,11 +493,7 @@ export class AdminPayoutController {
         page,
         limit,
         totalPages: Math.ceil(total / limit),
-        stats: {
-          totalConfirmedUsdt: Number(confirmedStats._sum.amountUsdt || 0),
-          totalConfirmedPoops: Number(confirmedStats._sum.amountPoops || 0),
-          pendingCount,
-        },
+        stats: depositSummaryStats,
         deposits: deposits.map((d) => ({
           id: d.id,
           userId: d.userId,
@@ -948,7 +969,11 @@ export class AdminPayoutController {
       minDepositTon: z.number().min(0.01).optional(),
       maxDepositTon: z.number().max(100000).optional(),
       monitoringEnabled: z.boolean().optional(),
-      tonConnectManifestUrl: z.string().url().optional(),
+      tonConnectManifestUrl: z
+        .string()
+        .url()
+        .refine((v) => /^https?:\/\//i.test(v), 'Manifest URL must use http or https')
+        .optional(),
     });
 
     const parse = updateSchema.safeParse(req.body);

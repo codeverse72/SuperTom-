@@ -4,6 +4,7 @@ import { UserListItem, UserDetail } from '../types/admin';
 import { Badge } from '../components/Badge';
 import { Modal } from '../components/Modal';
 import { useAdminAuth } from '../context/AdminAuthContext';
+import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import {
   Search,
   Eye,
@@ -25,6 +26,7 @@ export const UsersPage: React.FC = () => {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 300);
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [walletFilter, setWalletFilter] = useState<'all' | 'has_wallet' | 'no_wallet'>('all');
   const [copiedWalletId, setCopiedWalletId] = useState<string | null>(null);
@@ -52,7 +54,7 @@ export const UsersPage: React.FC = () => {
     const res = await adminApi.getUsers({
       page,
       limit: 15,
-      search: search || undefined,
+      search: debouncedSearch || undefined,
       status: statusFilter || undefined,
       hasWallet: walletFilter === 'has_wallet' ? 'true' : walletFilter === 'no_wallet' ? 'false' : undefined,
     });
@@ -62,7 +64,7 @@ export const UsersPage: React.FC = () => {
       setTotalPages(res.data.totalPages);
     }
     setIsLoading(false);
-  }, [page, search, statusFilter, walletFilter]);
+  }, [page, debouncedSearch, statusFilter, walletFilter]);
 
   useEffect(() => {
     fetchUsers();

@@ -20,7 +20,10 @@ export const DashboardPage: React.FC = () => {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  const fetchStats = async () => {
+  const fetchStats = async (forceRefresh: boolean = false) => {
+    if (forceRefresh) {
+      adminApi.invalidateCache('/dashboard');
+    }
     setIsLoading(true);
     const res = await adminApi.getDashboardStats();
     if (res.success && res.data) {
@@ -30,7 +33,7 @@ export const DashboardPage: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchStats();
+    fetchStats(false);
   }, []);
 
   return (
@@ -42,7 +45,7 @@ export const DashboardPage: React.FC = () => {
           <p className="text-xs text-slate-400">Live operational data from Supabase PostgreSQL.</p>
         </div>
         <button
-          onClick={fetchStats}
+          onClick={() => fetchStats(true)}
           disabled={isLoading}
           className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-purple-950/60 hover:bg-purple-900 border border-purple-500/30 text-purple-300 text-xs font-bold transition-all disabled:opacity-50"
         >

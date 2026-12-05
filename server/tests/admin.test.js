@@ -1,6 +1,20 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { hashPassword, verifyPassword, signAdminToken, verifyAdminToken } from '../dist/utils/crypto.js';
+import {
+  hashPassword,
+  hashPasswordAsync,
+  verifyPassword,
+  verifyPasswordAsync,
+  signAdminToken,
+  verifyAdminToken,
+  signAccessToken,
+} from '../dist/utils/crypto.js';
+import {
+  checkAdminLoginRateLimit,
+  recordFailedAdminLogin,
+  clearAdminLoginRateLimit,
+} from '../dist/middleware/adminAuth.js';
+import { adminCache } from '../dist/modules/admin/adminCache.js';
 
 describe('Admin Authentication & Security Suite', () => {
   test('should securely hash password with PBKDF2 salt and verify match', () => {
@@ -50,6 +64,70 @@ describe('Admin Authentication & Security Suite', () => {
     ];
     const invalidSum = invalidConfig.reduce((acc, r) => acc + r.percentage, 0);
     assert.equal(Math.abs(invalidSum - 100) < 0.001, false);
+  });
+
+  test('should verify passwords asynchronously without blocking the event loop', async () => {
+    const password = 'AsyncAdminPassword#2026';
+    const hash = await hashPasswordAsync(password);
+    assert.ok(hash.includes(':'));
+    assert.equal(await verifyPasswordAsync(password, hash), true);
+    assert.equal(await verifyPasswordAsync('WrongPass', hash), false);
+  });
+
+  test('should reject player access JWT when presented as an Admin JWT (domain separation)', () => {
+    const playerToken = signAccessToken({
+      userId: 'user-1',
+      telegramId: '123456',
+      username: 'player1',
+    });
+    assert.equal(verifyAdminToken(playerToken), null);
+  });
+
+  test('should enforce brute-force rate limits on failed admin login attempts and reset on success', () => {
+    const ip = '203.0.113.42';
+    const email = 'rate-test@supertom.io';
+    const baseTime = Date.now();
+    clearAdminLoginRateLimit(ip, email);
+
+    for (let i = 0; i < 12; i++) {
+      assert.equal(checkAdminLoginRateLimit(ip, email, baseTime).allowed, true);
+      recordFailedAdminLogin(ip, email, baseTime);
+    }
+
+    const blocked = checkAdminLoginRateLimit(ip, email, baseTime + 1000);
+    assert.equal(blocked.allowed, false);
+    assert.ok(blocked.retryAfterSec > 0);
+
+    clearAdminLoginRateLimit(ip, email);
+    assert.equal(checkAdminLoginRateLimit(ip, email, baseTime + 1000).allowed, true);
+  });
+
+  test('adminCache should cache, deduplicate inflight fetches, and invalidate cleanly', async () => {
+    adminCache.invalidateAll();
+    let fetchCount = 0;
+    const loader = async () => {
+      fetchCount++;
+      await new Promise((r) => setTimeout(r, 15));
+      return { total: 42 };
+    };
+
+    const [a, b] = await Promise.all([
+      adminCache.getOrSet('test:stats', 5000, loader),
+      adminCache.getOrSet('test:stats', 5000, loader),
+    ]);
+
+    assert.equal(fetchCount, 1);
+    assert.deepEqual(a, { total: 42 });
+    assert.deepEqual(b, { total: 42 });
+
+    const c = await adminCache.getOrSet('test:stats', 5000, loader);
+    assert.equal(fetchCount, 1);
+    assert.deepEqual(c, { total: 42 });
+
+    adminCache.invalidatePrefix('test:');
+    await adminCache.getOrSet('test:stats', 5000, loader);
+    assert.equal(fetchCount, 2);
+    adminCache.invalidateAll();
   });
 });
 
