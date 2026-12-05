@@ -15,7 +15,7 @@ const envSchema = z.object({
   
   // Telegram Bot Credentials
   TELEGRAM_BOT_TOKEN: z.string().default('TEST_BOT_TOKEN_PLACEHOLDER'),
-  TELEGRAM_BOT_USERNAME: z.string().default('SuperTomBot'),
+  TELEGRAM_BOT_USERNAME: z.string().default('SuperrTombot'),
   
   // Security & JWT
   JWT_SECRET: z.string().default('supertom_jwt_super_secret_key_production_2026_xyz'),

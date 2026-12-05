@@ -267,19 +267,36 @@ export function getTelegramStartParam(): string | null {
   return null;
 }
 
+const STALE_BOT_USERNAMES = new Set(['supertom_robot', 'supertombot']);
+
 /**
- * Configured bot username placeholder for deep linking.
+ * Configured Telegram bot username (without @) for deep linking.
  */
 export function getTelegramBotUsername(): string {
-  return import.meta.env.VITE_TELEGRAM_BOT_USERNAME || 'SuperrTombot';
+  const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+  const raw = env?.VITE_TELEGRAM_BOT_USERNAME || 'SuperrTombot';
+  const cleaned = raw.trim().replace(/^@+/, '');
+  if (!cleaned || STALE_BOT_USERNAMES.has(cleaned.toLowerCase())) {
+    return 'SuperrTombot';
+  }
+  return cleaned;
 }
 
 /**
- * Generates an official Telegram deep link for sharing and referrals.
+ * Generates a reliable Telegram bot deep link (`https://t.me/<bot>?start=<code>`) for referrals.
+ * Uses `?start=` rather than `?startapp=` so it always opens `@SuperrTombot` in Telegram without
+ * requiring a separate BotFather direct-link Mini App short name.
  */
-export function generateReferralLink(referralCode: string): string {
+export function generateReferralLink(referralCode?: string | null): string {
   const botUsername = getTelegramBotUsername();
-  return `https://t.me/${botUsername}?startapp=${encodeURIComponent(referralCode)}`;
+  const trimmed = typeof referralCode === 'string' ? referralCode.trim() : '';
+  const cleaned = trimmed.replace(/^ref_/i, '').trim();
+
+  if (!cleaned || cleaned.toUpperCase() === 'UNLINKED') {
+    return `https://t.me/${botUsername}`;
+  }
+
+  return `https://t.me/${botUsername}?start=${encodeURIComponent(cleaned)}`;
 }
 
 /**

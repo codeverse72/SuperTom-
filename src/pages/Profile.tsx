@@ -64,7 +64,9 @@ export const Profile: React.FC = () => {
     }
   };
 
-  const referralUrl = generateReferralLink(user?.referralCode || 'UNLINKED');
+  const referralUrl = generateReferralLink(
+    user?.referralCode || (user?.telegramId ? String(user.telegramId) : 'UNLINKED')
+  );
 
   const handleCopyReferral = () => {
     hapticSelection();

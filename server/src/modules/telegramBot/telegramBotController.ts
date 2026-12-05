@@ -376,9 +376,10 @@ export class TelegramBotController {
     const fromId = BigInt(params.from.id);
     const chatId = params.chatId.toString();
 
-    // 1. Extract optional referral code from "/start <refCode>"
+    // 1. Extract & normalize optional referral code from "/start <refCode>"
     const parts = params.text.trim().split(/\s+/);
-    const rawRefCode = parts.length > 1 ? parts[1].trim().toUpperCase() : null;
+    const rawRefArg = parts.length > 1 ? parts.slice(1).join(' ').trim() : null;
+    const normalizedRefCode = ReferralService.normalizeReferralCode(rawRefArg);
 
     // 2. Ensure user record exists in Supabase
     let user = await prisma.user.findUnique({
@@ -442,8 +443,24 @@ export class TelegramBotController {
       logger.info(`[TelegramBot] New user registered via Telegram /start: ID ${user.id}, TG ${fromId}`);
     }
 
+    // Resolve referrer and persist pending referral intent so opening via Menu button still credits
+    let canonicalRefCode: string | null = normalizedRefCode;
+    if (normalizedRefCode && !user.referredById) {
+      const referrer = await ReferralService.findReferrerByCodeOrTelegramId(normalizedRefCode, fromId);
+      if (referrer) {
+        canonicalRefCode = referrer.referralCode;
+        await prisma.pendingReferral.upsert({
+          where: { telegramId: fromId },
+          create: { telegramId: fromId, referralCode: referrer.referralCode },
+          update: { referralCode: referrer.referralCode },
+        }).catch((e) => logger.warn('[TelegramBot] Failed to upsert PendingReferral:', e));
+      } else {
+        canonicalRefCode = null;
+      }
+    }
+
     // 3. Render and deliver the multilingual Language Selection prompt
-    const { text, inlineKeyboard } = this.renderLanguagePrompt(rawRefCode);
+    const { text, inlineKeyboard } = this.renderLanguagePrompt(canonicalRefCode);
 
     try {
       const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
@@ -559,7 +576,7 @@ export class TelegramBotController {
     if (data.startsWith('set_lang:')) {
       const parts = data.split(':');
       const chosenLangRaw = parts[1] || 'en';
-      const refCode = parts[2] ? parts[2].trim().toUpperCase() : null;
+      const refCode = ReferralService.normalizeReferralCode(parts[2] || null);
 
       const validLangs: BotLanguage[] = ['en', 'fa', 'ru', 'fr'];
       const chosenLang: BotLanguage = validLangs.includes(chosenLangRaw as BotLanguage)
@@ -595,12 +612,9 @@ export class TelegramBotController {
       // Handle referral if passed in callback and user not referred yet
       if (refCode && user && !user.referredById) {
         try {
-          const referrer = await prisma.user.findUnique({
-            where: { referralCode: refCode },
-            select: { id: true, telegramId: true, username: true, firstName: true },
-          });
+          const referrer = await ReferralService.findReferrerByCodeOrTelegramId(refCode, fromId);
 
-          if (referrer && referrer.telegramId !== fromId) {
+          if (referrer) {
             referrerName = referrer.firstName || (referrer.username ? `@${referrer.username}` : 'a fellow feline miner');
             await ReferralService.attributeAndCreditReferral({
               referrerId: referrer.id,

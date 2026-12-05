@@ -1,5 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { ReferralService } from '../dist/modules/referrals/referralService.js';
 
 const REFERRAL_REWARD_POOPS = 450n;
 
@@ -10,9 +11,9 @@ describe('Referral System: Reward Only When Referent Opens Bot', () => {
       let referentOpenedBot = false;
       let referralRecordCreated = false;
 
-      // User A generates link and shares it
-      const referralLink = 'https://t.me/SuperrTombot?startapp=TOM123';
-      assert.ok(referralLink.includes('startapp=TOM123'));
+      // User A generates link and shares it using standard bot ?start= deep link
+      const referralLink = 'https://t.me/SuperrTombot?start=TOM123';
+      assert.ok(referralLink.startsWith('https://t.me/SuperrTombot?start=TOM123'));
 
       // If referent has not launched the bot:
       if (referentOpenedBot) {
@@ -113,6 +114,60 @@ describe('Referral System: Reward Only When Referent Opens Bot', () => {
 
       const isCompleted = friendsWhoOpenedBot >= required;
       assert.equal(isCompleted, true, 'Mission should complete when 3 friends have joined');
+    });
+  });
+
+  describe('5. Referral Code Normalization & Referrer Lookup', () => {
+    test('normalizeReferralCode strips ref_ prefix, trims, uppercases, and filters reserved nav tokens', () => {
+      assert.equal(ReferralService.normalizeReferralCode('TOM98XYZ'), 'TOM98XYZ');
+      assert.equal(ReferralService.normalizeReferralCode('  ref_tom98xyz  '), 'TOM98XYZ');
+      assert.equal(ReferralService.normalizeReferralCode('REF-123456789'), '123456789');
+      assert.equal(ReferralService.normalizeReferralCode('UNLINKED'), null);
+      assert.equal(ReferralService.normalizeReferralCode('watch_ad'), null);
+      assert.equal(ReferralService.normalizeReferralCode('ads'), null);
+      assert.equal(ReferralService.normalizeReferralCode(''), null);
+      assert.equal(ReferralService.normalizeReferralCode(null), null);
+    });
+
+    test('findReferrerByCodeOrTelegramId resolves by referralCode or numeric telegramId and blocks self-referral', async () => {
+      const mockDb = {
+        user: {
+          findUnique: async ({ where }) => {
+            if (where.referralCode === 'TOMVIP1') {
+              return {
+                id: 'user-ref-1',
+                telegramId: 900100200n,
+                username: 'alice',
+                firstName: 'Alice',
+                referralCode: 'TOMVIP1',
+              };
+            }
+            if (where.telegramId === 900100200n) {
+              return {
+                id: 'user-ref-1',
+                telegramId: 900100200n,
+                username: 'alice',
+                firstName: 'Alice',
+                referralCode: 'TOMVIP1',
+              };
+            }
+            return null;
+          },
+        },
+      };
+
+      const byCode = await ReferralService.findReferrerByCodeOrTelegramId('ref_tomvip1', 111222333n, mockDb);
+      assert.equal(byCode?.id, 'user-ref-1');
+      assert.equal(byCode?.referralCode, 'TOMVIP1');
+
+      const byTgId = await ReferralService.findReferrerByCodeOrTelegramId('ref_900100200', 111222333n, mockDb);
+      assert.equal(byTgId?.id, 'user-ref-1');
+
+      const selfReferral = await ReferralService.findReferrerByCodeOrTelegramId('TOMVIP1', 900100200n, mockDb);
+      assert.equal(selfReferral, null, 'Self-referral must be rejected');
+
+      const missing = await ReferralService.findReferrerByCodeOrTelegramId('TOMUNKNOWN', 111222333n, mockDb);
+      assert.equal(missing, null);
     });
   });
 });

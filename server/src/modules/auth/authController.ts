@@ -56,11 +56,9 @@ export class AuthController {
     const { user: tgUser, start_param } = verification.data;
     const tgId = BigInt(tgUser.id);
 
-    const inputStartParam = (start_param && start_param.trim().length > 0)
-      ? start_param.trim().toUpperCase()
-      : (startParam && startParam.trim().length > 0)
-      ? startParam.trim().toUpperCase()
-      : null;
+    const inputStartParam =
+      ReferralService.normalizeReferralCode(start_param) ||
+      ReferralService.normalizeReferralCode(startParam);
 
     try {
       // Find existing user or create a new player inside a transaction
@@ -93,12 +91,8 @@ export class AuthController {
 
         let referrerId: string | null = null;
         if (effectiveReferralCode) {
-          const referrer = await tx.user.findUnique({
-            where: { referralCode: effectiveReferralCode },
-            select: { id: true, telegramId: true },
-          });
-          // Strictly enforce no self-referral
-          if (referrer && referrer.telegramId !== tgId) {
+          const referrer = await ReferralService.findReferrerByCodeOrTelegramId(effectiveReferralCode, tgId, tx);
+          if (referrer) {
             referrerId = referrer.id;
           }
         }

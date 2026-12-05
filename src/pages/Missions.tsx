@@ -418,7 +418,7 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
   };
 
   const getReferralUrl = () => {
-    const refCode = user?.referralCode || 'TOMVIP';
+    const refCode = user?.referralCode || (user?.telegramId ? String(user.telegramId) : '');
     return generateReferralLink(refCode);
   };
 

@@ -17,7 +17,91 @@ export interface AttributeReferralResult {
   totalReferees?: number;
 }
 
+export interface ResolvedReferrer {
+  id: string;
+  telegramId: bigint;
+  username: string | null;
+  firstName: string | null;
+  referralCode: string;
+}
+
+const RESERVED_START_PARAMS = new Set([
+  'UNLINKED',
+  'NONE',
+  'NULL',
+  'UNDEFINED',
+  'ADS',
+  'WATCH_AD',
+  'MISSIONS',
+  'STORE',
+  'PAYOUT',
+  'PROFILE',
+]);
+
 export class ReferralService {
+  /**
+   * Normalizes an incoming referral/start parameter from Telegram `/start` or Mini App `startapp`.
+   * Strips optional `ref_` / `ref-` prefixes, trims whitespace, uppercases, and rejects reserved nav tokens.
+   */
+  public static normalizeReferralCode(raw?: string | null): string | null {
+    if (typeof raw !== 'string') return null;
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+
+    const stripped = trimmed.replace(/^ref[-_]/i, '').trim();
+    if (!stripped) return null;
+
+    const upper = stripped.toUpperCase();
+    if (RESERVED_START_PARAMS.has(upper)) return null;
+    if (!/^[A-Z0-9_-]{3,32}$/.test(upper)) return null;
+
+    return upper;
+  }
+
+  /**
+   * Resolves a referrer by canonical `referralCode` or numeric Telegram user ID fallback,
+   * rejecting self-referrals when `excludeTelegramId` matches the resolved referrer.
+   */
+  public static async findReferrerByCodeOrTelegramId(
+    rawCode?: string | null,
+    excludeTelegramId?: bigint,
+    db: Pick<typeof prisma, 'user'> = prisma
+  ): Promise<ResolvedReferrer | null> {
+    const normalized = this.normalizeReferralCode(rawCode);
+    if (!normalized) return null;
+
+    const selectFields = {
+      id: true,
+      telegramId: true,
+      username: true,
+      firstName: true,
+      referralCode: true,
+    } as const;
+
+    let referrer = await db.user.findUnique({
+      where: { referralCode: normalized },
+      select: selectFields,
+    });
+
+    if (!referrer && /^\d{5,20}$/.test(normalized)) {
+      try {
+        referrer = await db.user.findUnique({
+          where: { telegramId: BigInt(normalized) },
+          select: selectFields,
+        });
+      } catch {
+        return null;
+      }
+    }
+
+    if (!referrer) return null;
+    if (excludeTelegramId !== undefined && referrer.telegramId === excludeTelegramId) {
+      return null;
+    }
+
+    return referrer;
+  }
+
   /**
    * Immediately attributes and credits referral rewards when a referent opens the bot.
    * Can be triggered when the referent sends /start or clicks START in Telegram chat,

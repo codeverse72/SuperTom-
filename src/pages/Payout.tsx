@@ -41,7 +41,7 @@ import { DepositDto, WithdrawalEntitlementDto, CreateDepositIntentResponseDto } 
 import { CampaignBanner } from '../components/CampaignBanner';
 import { sound } from '../utils/sound';
 import { useTonConnect } from '../hooks/useTonConnect';
-import { shareViaTelegram } from '../utils/telegram';
+import { generateReferralLink, shareViaTelegram } from '../utils/telegram';
 
 // Toggle to temporarily hide or bring back King VIP Pass ($3) per user preference
 const SHOW_KING_VIP_PASS = false;
@@ -846,11 +846,10 @@ Payment Reference / Memo: ${memo}`;
 
   const handleShareReferralPass = () => {
     sound.playTap();
-    const refCode = user?.referralCode || telegramUserId;
-    const botUsername = 'SuperTom_robot';
-    const url = `https://t.me/${botUsername}?start=ref_${refCode}`;
+    const refCode = user?.referralCode || (telegramUserId ? String(telegramUserId) : '');
+    const url = generateReferralLink(refCode);
     if (navigator.clipboard) {
-      navigator.clipboard.writeText(url);
+      navigator.clipboard.writeText(url).catch(() => {});
     }
     shareViaTelegram(
       url,
