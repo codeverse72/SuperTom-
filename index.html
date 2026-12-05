@@ -23,10 +23,11 @@
     <script type="text/javascript" src="https://cdn.tgads.space/assets/js/adexium-widget.min.js"></script>
     <script type="text/javascript">
       document.addEventListener('DOMContentLoaded', () => {
-        const adexiumWidget = new AdexiumWidget({wid: 'dd81f1ec-401b-498c-a2f3-0a4bb0032b59', adFormat: 'interstitial'});
-        window.adexiumWidget = adexiumWidget;
-        window.__adexiumWidget = adexiumWidget;
-        adexiumWidget.autoMode();
+        if (typeof AdexiumWidget === 'function') {
+          const adexiumWidget = new AdexiumWidget({wid: 'dd81f1ec-401b-498c-a2f3-0a4bb0032b59', adFormat: 'interstitial'});
+          window.adexiumWidget = adexiumWidget;
+          window.__adexiumWidget = adexiumWidget;
+        }
       });
     </script>
   </head>

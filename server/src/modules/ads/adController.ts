@@ -47,11 +47,10 @@ export class AdController {
         return;
       }
 
-      // Check Telegram initData freshness if provided in header
+      // Check Telegram initData freshness if provided in header (24h window matching JWT login)
       const initDataRaw = (req.headers['x-telegram-init-data'] as string | undefined)?.trim();
       if (initDataRaw) {
-        // Enforce max age of 900 seconds (15 minutes), matching Adexium's freshness rule
-        const validation = verifyTelegramInitData(initDataRaw, env.TELEGRAM_BOT_TOKEN, 900);
+        const validation = verifyTelegramInitData(initDataRaw, env.TELEGRAM_BOT_TOKEN, 86400);
         if (!validation.isValid) {
           sendError(
             res,

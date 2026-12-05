@@ -75,12 +75,13 @@ export interface AdSessionResult {
 
 export const DEFAULT_ADSGRAM_BLOCK_ID = '59392';
 export const DEFAULT_ADEXIUM_WID = 'dd81f1ec-401b-498c-a2f3-0a4bb0032b59';
-const AD_LOAD_TIMEOUT_MS = 8_000; // 8s load timeout before triggering fallback
+const AD_LOAD_TIMEOUT_MS = 4_500; // Fast 4.5s timeout before failing over
 const AD_PLAYBACK_TIMEOUT_MS = 90_000; // 90s max playback safety
-const MAX_TELEGRAM_AUTH_AGE_SECONDS = 900; // 15 minutes max age
+const MAX_TELEGRAM_AUTH_AGE_SECONDS = 86_400; // 24 hours (matches JWT session window)
 
 let currentActiveSession: Promise<AdSessionResult> | null = null;
-let lastServedProvider: 'adsgram' | 'adexium' = 'adexium';
+let cachedAdsgramController: AdsgramAdController | null = null;
+let cachedAdsgramKey: string | null = null;
 
 function getAdsgramBlockId(): string {
   const envVal = (import.meta as { env?: Record<string, string | undefined> }).env
@@ -169,13 +170,6 @@ export function getAdexiumWidget(): AdexiumWidgetInstance | null {
         adFormat: 'interstitial',
       });
       window.__adexiumWidget = widget;
-      try {
-        if (typeof widget.autoMode === 'function') {
-          widget.autoMode();
-        }
-      } catch (autoErr) {
-        console.warn('[Adexium] autoMode call notice:', autoErr);
-      }
       return widget;
     } catch (err) {
       console.warn('[Adexium] SDK initialization deferred:', err);
@@ -185,16 +179,106 @@ export function getAdexiumWidget(): AdexiumWidgetInstance | null {
   return null;
 }
 
+function isAdsDebugRequested(): boolean {
+  return Boolean(
+    (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_ADS_DEBUG === 'true' ||
+      (typeof window !== 'undefined' &&
+        (new URLSearchParams(window.location.search).get('test_ads') === 'true' ||
+          window.location.hash.includes('test_ads=true') ||
+          window.localStorage?.getItem('supertom_test_ads') === 'true'))
+  );
+}
+
 /**
- * Executes an Adexium ad session with full event listeners, timeout handling, and server verification.
+ * Returns a cached/pre-initialized Adsgram rewarded video controller so `.show()` starts immediately on click.
+ */
+export function getAdsgramController(): AdsgramAdController | null {
+  if (typeof window === 'undefined' || !window.Adsgram?.init) {
+    return null;
+  }
+  const blockId = getAdsgramBlockId();
+  const debug = isAdsDebugRequested();
+  const cacheKey = `${blockId}:${debug}`;
+
+  if (cachedAdsgramController && cachedAdsgramKey === cacheKey) {
+    return cachedAdsgramController;
+  }
+
+  try {
+    cachedAdsgramController = window.Adsgram.init({
+      blockId,
+      debug,
+      debugBannerType: 'RewardedVideo',
+    });
+    cachedAdsgramKey = cacheKey;
+    return cachedAdsgramController;
+  } catch (err) {
+    console.warn('[Ads] Adsgram init failed:', err);
+    return null;
+  }
+}
+
+/**
+ * Shared helper to await the parallel createSession response and verify completion on the backend.
+ */
+async function verifyAndCompleteAdSession(
+  provider: 'adsgram' | 'adexium',
+  sessionPromise: ReturnType<typeof adService.createSession>,
+  viewDurationMs: number,
+  onStateChange?: (state: AdLifecycleState, statusText?: string) => void
+): Promise<AdSessionResult> {
+  try {
+    const sessionRes = await sessionPromise;
+    if (!sessionRes.success || !sessionRes.data) {
+      const errCode = sessionRes.error?.code;
+      const errMsg = sessionRes.error?.message || 'Failed to verify ad session.';
+      if (errCode === 'MISSION_ALREADY_CLAIMED') {
+        onStateChange?.('REWARD_CREDITED', errMsg);
+        return { completed: false, state: 'REWARD_CREDITED', provider, message: errMsg, canFallback: false };
+      }
+      if (errCode === 'TELEGRAM_SESSION_EXPIRED') {
+        onStateChange?.('SESSION_EXPIRED', errMsg);
+        return { completed: false, state: 'SESSION_EXPIRED', provider, message: errMsg, canFallback: false };
+      }
+      onStateChange?.('FAILED', errMsg);
+      return { completed: false, state: 'FAILED', provider, message: errMsg, canFallback: false };
+    }
+
+    const { sessionId, sessionToken } = sessionRes.data;
+    const verifyRes = await adService.completeSession(sessionId, sessionToken, viewDurationMs);
+    if (!verifyRes.success || !verifyRes.data) {
+      const msg = verifyRes.error?.message || 'Failed to verify advertisement completion.';
+      onStateChange?.('FAILED', msg);
+      return { completed: false, state: 'FAILED', provider, message: msg, canFallback: false };
+    }
+
+    onStateChange?.('REWARD_CREDITED', verifyRes.data.message || 'Reward credited successfully!');
+    return {
+      completed: true,
+      state: 'REWARD_CREDITED',
+      provider,
+      message: verifyRes.data.message,
+      sessionData: verifyRes.data,
+      canFallback: false,
+    };
+  } catch (err) {
+    console.error(`[${provider}] Complete session request failed:`, err);
+    const msg = 'Network error verifying reward. Please check your connection.';
+    onStateChange?.('FAILED', msg);
+    return { completed: false, state: 'FAILED', provider, message: msg, canFallback: false };
+  }
+}
+
+/**
+ * Executes an Adexium ad session with parallel backend session creation (non-blocking SDK call).
  */
 async function runAdexiumSession(
   onStateChange?: (state: AdLifecycleState, statusText?: string) => void
 ): Promise<AdSessionResult> {
   let widget = getAdexiumWidget();
   if (!widget) {
-    for (let i = 0; i < 4; i++) {
-      await new Promise((r) => setTimeout(r, 400));
+    for (let i = 0; i < 3; i++) {
+      await new Promise((r) => setTimeout(r, 250));
       widget = getAdexiumWidget();
       if (widget) break;
     }
@@ -210,25 +294,12 @@ async function runAdexiumSession(
     };
   }
 
-  const sessionRes = await adService.createSession('adexium');
-  if (!sessionRes.success || !sessionRes.data) {
-    const errCode = sessionRes.error?.code;
-    const msg = sessionRes.error?.message || 'Failed to start ad session.';
-    if (errCode === 'MISSION_ALREADY_CLAIMED') {
-      onStateChange?.('REWARD_CREDITED', msg);
-      return { completed: false, state: 'REWARD_CREDITED', provider: 'adexium', message: msg, canFallback: false };
-    }
-    if (errCode === 'TELEGRAM_SESSION_EXPIRED') {
-      onStateChange?.('SESSION_EXPIRED', msg);
-      return { completed: false, state: 'SESSION_EXPIRED', provider: 'adexium', message: msg, canFallback: false };
-    }
-    return { completed: false, state: 'FAILED', provider: 'adexium', message: msg, canFallback: true };
-  }
-
-  const { sessionId, sessionToken } = sessionRes.data;
+  // Start backend session creation in parallel so SDK display happens inside the user gesture
+  const sessionPromise = adService.createSession('adexium');
 
   return new Promise<AdSessionResult>((resolve) => {
     let settled = false;
+    let displayTriggered = false;
     let adDisplayed = false;
     let displayStartTime = 0;
     let loadTimeoutId: number | undefined;
@@ -250,7 +321,33 @@ async function runAdexiumSession(
       if (settled) return;
       settled = true;
       cleanupListeners();
-      resolve(result);
+      if (result.canFallback) {
+        void sessionPromise.catch(() => null).finally(() => resolve(result));
+      } else {
+        resolve(result);
+      }
+    };
+
+    const triggerDisplayOnce = (ad: unknown, format?: string) => {
+      if (displayTriggered || settled) return;
+      const adPayload = Array.isArray(ad) ? ad[0] : ad;
+      if (!adPayload) {
+        handleNoAdFound();
+        return;
+      }
+      displayTriggered = true;
+      try {
+        widget!.displayAd(adPayload, format || 'interstitial');
+      } catch (err) {
+        console.warn('[Adexium] displayAd error:', err);
+        finish({
+          completed: false,
+          state: 'FAILED',
+          provider: 'adexium',
+          message: 'Failed to display advertisement.',
+          canFallback: true,
+        });
+      }
     };
 
     loadTimeoutId = window.setTimeout(() => {
@@ -264,18 +361,7 @@ async function runAdexiumSession(
     }, AD_LOAD_TIMEOUT_MS);
 
     const handleAdReceived = (ad: unknown, format?: string) => {
-      try {
-        widget!.displayAd(ad, format || 'interstitial');
-      } catch (err) {
-        console.warn('[Adexium] displayAd error:', err);
-        finish({
-          completed: false,
-          state: 'FAILED',
-          provider: 'adexium',
-          message: 'Failed to display advertisement.',
-          canFallback: true,
-        });
-      }
+      triggerDisplayOnce(ad, format);
     };
 
     const handleAdDisplayed = () => {
@@ -285,7 +371,6 @@ async function runAdexiumSession(
         window.clearTimeout(loadTimeoutId);
         loadTimeoutId = undefined;
       }
-      // Safety timeout for playback
       playbackTimeoutId = window.setTimeout(() => {
         finish({
           completed: false,
@@ -317,43 +402,8 @@ async function runAdexiumSession(
 
       const viewDurationMs = Date.now() - displayStartTime;
       onStateChange?.('VERIFYING_REWARD', 'Verifying advertisement completion...');
-
-      try {
-        const verifyRes = await adService.completeSession(sessionId, sessionToken, viewDurationMs);
-        if (!verifyRes.success || !verifyRes.data) {
-          const msg = verifyRes.error?.message || 'Failed to verify advertisement completion.';
-          onStateChange?.('FAILED', msg);
-          finish({
-            completed: false,
-            state: 'FAILED',
-            provider: 'adexium',
-            message: msg,
-            canFallback: false,
-          });
-          return;
-        }
-
-        onStateChange?.('REWARD_CREDITED', verifyRes.data.message || 'Reward credited successfully!');
-        finish({
-          completed: true,
-          state: 'REWARD_CREDITED',
-          provider: 'adexium',
-          message: verifyRes.data.message,
-          sessionData: verifyRes.data,
-          canFallback: false,
-        });
-      } catch (err) {
-        console.error('[Adexium] Complete session request failed:', err);
-        const msg = 'Network error verifying reward. Please check your connection.';
-        onStateChange?.('FAILED', msg);
-        finish({
-          completed: false,
-          state: 'FAILED',
-          provider: 'adexium',
-          message: msg,
-          canFallback: false,
-        });
-      }
+      const verified = await verifyAndCompleteAdSession('adexium', sessionPromise, viewDurationMs, onStateChange);
+      finish(verified);
     };
 
     const handleNoAdFound = () => {
@@ -390,13 +440,7 @@ async function runAdexiumSession(
           .requestAd('interstitial', false)
           .then((ads) => {
             if (ads && (!Array.isArray(ads) || ads.length > 0)) {
-              if (!adDisplayed) {
-                try {
-                  widget!.displayAd(ads, 'interstitial');
-                } catch (e) {
-                  console.warn('[Adexium] displayAd from promise error:', e);
-                }
-              }
+              triggerDisplayOnce(ads, 'interstitial');
             } else {
               handleNoAdFound();
             }
@@ -418,23 +462,22 @@ async function runAdexiumSession(
 }
 
 /**
- * Executes an Adsgram rewarded video session with timeout handling and server verification.
+ * Executes an Adsgram rewarded video session immediately inside the user gesture,
+ * creating the backend verification session in parallel for zero pre-roll lag.
  */
 async function runAdsgramSession(
   onStateChange?: (state: AdLifecycleState, statusText?: string) => void
 ): Promise<AdSessionResult> {
-  let adsgramAvailable = typeof window !== 'undefined' && Boolean(window.Adsgram);
-  if (!adsgramAvailable && typeof window !== 'undefined') {
-    for (let i = 0; i < 5; i++) {
-      await new Promise((r) => setTimeout(r, 300));
-      if (window.Adsgram) {
-        adsgramAvailable = true;
-        break;
-      }
+  let controller = getAdsgramController();
+  if (!controller && typeof window !== 'undefined') {
+    for (let i = 0; i < 4; i++) {
+      await new Promise((r) => setTimeout(r, 200));
+      controller = getAdsgramController();
+      if (controller) break;
     }
   }
 
-  if (!adsgramAvailable || !window.Adsgram?.init) {
+  if (!controller) {
     return {
       completed: false,
       state: 'NO_AD_AVAILABLE',
@@ -444,41 +487,10 @@ async function runAdsgramSession(
     };
   }
 
-  const sessionRes = await adService.createSession('adsgram');
-  if (!sessionRes.success || !sessionRes.data) {
-    const errCode = sessionRes.error?.code;
-    const errMsg = sessionRes.error?.message || 'Failed to start ad session.';
-
-    if (errCode === 'MISSION_ALREADY_CLAIMED') {
-      onStateChange?.('REWARD_CREDITED', errMsg);
-      return { completed: false, state: 'REWARD_CREDITED', provider: 'adsgram', message: errMsg, canFallback: false };
-    }
-
-    if (errCode === 'TELEGRAM_SESSION_EXPIRED') {
-      onStateChange?.('SESSION_EXPIRED', errMsg);
-      return { completed: false, state: 'SESSION_EXPIRED', provider: 'adsgram', message: errMsg, canFallback: false };
-    }
-
-    return { completed: false, state: 'FAILED', provider: 'adsgram', message: errMsg, canFallback: true };
-  }
-
-  const { sessionId, sessionToken } = sessionRes.data;
-  const blockId = getAdsgramBlockId();
-
-  const isDebugRequested =
-    (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_ADS_DEBUG === 'true' ||
-    (typeof window !== 'undefined' && (
-      new URLSearchParams(window.location.search).get('test_ads') === 'true' ||
-      window.location.hash.includes('test_ads=true') ||
-      window.localStorage?.getItem('supertom_test_ads') === 'true'
-    ));
+  // Create backend ad session in parallel so `controller.show()` invokes synchronously in the tap handler
+  const sessionPromise = adService.createSession('adsgram');
 
   try {
-    const controller = window.Adsgram.init({
-      blockId,
-      debug: Boolean(isDebugRequested),
-      debugBannerType: 'RewardedVideo',
-    });
     onStateChange?.('AD_RUNNING', 'Advertisement in progress...');
     const startTime = Date.now();
     const result = await controller.show();
@@ -486,23 +498,7 @@ async function runAdsgramSession(
     if (result && result.done === true) {
       const viewDurationMs = Date.now() - startTime;
       onStateChange?.('VERIFYING_REWARD', 'Verifying advertisement completion...');
-
-      const verifyRes = await adService.completeSession(sessionId, sessionToken, viewDurationMs);
-      if (verifyRes.success && verifyRes.data) {
-        onStateChange?.('REWARD_CREDITED', verifyRes.data.message || 'Reward credited successfully!');
-        return {
-          completed: true,
-          state: 'REWARD_CREDITED',
-          provider: 'adsgram',
-          message: verifyRes.data.message,
-          sessionData: verifyRes.data,
-          canFallback: false,
-        };
-      } else {
-        const msg = verifyRes.error?.message || 'Failed to verify advertisement completion.';
-        onStateChange?.('FAILED', msg);
-        return { completed: false, state: 'FAILED', provider: 'adsgram', message: msg, canFallback: false };
-      }
+      return await verifyAndCompleteAdSession('adsgram', sessionPromise, viewDurationMs, onStateChange);
     } else {
       const msg = 'Ad closed early. Watch until the timer finishes to earn progress.';
       onStateChange?.('FAILED', msg);
@@ -518,7 +514,6 @@ async function runAdsgramSession(
     const errObj = err as Partial<AdsgramShowPromiseResult> & { message?: string };
     const desc = (errObj?.description || errObj?.message || '').toLowerCase();
 
-    // If user explicitly skipped or closed early
     if (desc.includes('skip') || desc.includes('close') || desc.includes('abort') || desc.includes('cancel')) {
       const msg = 'Ad closed early. Watch until the timer finishes to earn progress.';
       onStateChange?.('FAILED', msg);
@@ -531,6 +526,8 @@ async function runAdsgramSession(
       };
     }
 
+    // Wait for primary createSession to settle before triggering fallback createSession
+    await sessionPromise.catch(() => null);
     console.warn('[Ads] Adsgram returned no ad or error:', err);
     return {
       completed: false,
@@ -543,16 +540,9 @@ async function runAdsgramSession(
 }
 
 /**
- * Starts a server-verified rewarded ad session utilizing both Adexium and Adsgram in parallel.
- * 
- * Parallel Serving Strategy:
- * 1. Alternates primary provider between Adexium (dd81f1ec-401b-498c-a2f3-0a4bb0032b59) and Adsgram (59392).
- * 2. If the chosen network has no inventory or errors, immediately cascades to the alternate network.
- * 3. Guarantees balanced distribution and maximum fill rate across both platforms.
- * 4. Verifies playback on the backend cryptographically before crediting quest / withdrawal progression.
- * 
- * @param onStateChange Optional lifecycle callback to update the Watch Ad button UI
- * @param preferredProvider Optional override to target 'adexium' or 'adsgram' directly
+ * Starts a server-verified rewarded ad session.
+ * Uses Adsgram Rewarded Video (59392) first for instant, smooth in-app playback,
+ * with automatic failover to Adexium (dd81f1ec-401b-498c-a2f3-0a4bb0032b59) when needed.
  */
 export async function runServerVerifiedAdSession(
   onStateChange?: (state: AdLifecycleState, statusText?: string) => void,
@@ -579,33 +569,31 @@ export async function runServerVerifiedAdSession(
       };
     }
 
-    // 2. Strict Waterfall Mediation: Adexium 1st priority; fall back to Adsgram only when Adexium exhausts/errors
-    const primaryProvider: 'adsgram' | 'adexium' = preferredProvider || 'adexium';
+    // 2. Adsgram Rewarded Video 1st priority; fail over to Adexium only when Adsgram exhausts/errors
+    const primaryProvider: 'adsgram' | 'adexium' = preferredProvider || 'adsgram';
     const fallbackProvider: 'adsgram' | 'adexium' =
-      primaryProvider === 'adexium' ? 'adsgram' : 'adexium';
+      primaryProvider === 'adsgram' ? 'adexium' : 'adsgram';
 
-    onStateChange?.('LOADING_AD', `Connecting to ${primaryProvider === 'adexium' ? 'Adexium' : 'Adsgram'}...`);
+    onStateChange?.('LOADING_AD', `Connecting to ${primaryProvider === 'adsgram' ? 'Adsgram' : 'Adexium'}...`);
 
-    const primaryResult = primaryProvider === 'adexium'
-      ? await runAdexiumSession(onStateChange)
-      : await runAdsgramSession(onStateChange);
+    const primaryResult = primaryProvider === 'adsgram'
+      ? await runAdsgramSession(onStateChange)
+      : await runAdexiumSession(onStateChange);
 
     if (primaryResult.completed) {
-      lastServedProvider = primaryProvider;
       return primaryResult;
     }
 
-    // 3. Failover: When Adexium has no inventory or fails, immediately try Adsgram
+    // 3. Failover: When primary has no inventory or fails, immediately try fallback provider
     if (primaryResult.canFallback) {
-      console.info(`[Ads] Waterfall mediation: ${primaryProvider} unavailable/unfilled, switching to ${fallbackProvider}...`);
-      onStateChange?.('LOADING_AD', `Connecting to ${fallbackProvider === 'adexium' ? 'Adexium' : 'Adsgram'}...`);
+      console.info(`[Ads] Failover: ${primaryProvider} unavailable/unfilled, switching to ${fallbackProvider}...`);
+      onStateChange?.('LOADING_AD', `Connecting to ${fallbackProvider === 'adsgram' ? 'Adsgram' : 'Adexium'}...`);
 
-      const fallbackResult = fallbackProvider === 'adexium'
-        ? await runAdexiumSession(onStateChange)
-        : await runAdsgramSession(onStateChange);
+      const fallbackResult = fallbackProvider === 'adsgram'
+        ? await runAdsgramSession(onStateChange)
+        : await runAdexiumSession(onStateChange);
 
       if (fallbackResult.completed) {
-        lastServedProvider = fallbackProvider;
         return fallbackResult;
       }
 

@@ -33,7 +33,7 @@ import { Mission, MissionCategory } from '../config/gameConfig';
 import { formatNumber } from '../utils/probability';
 import { sound } from '../utils/sound';
 import { shareViaTelegram, generateReferralLink } from '../utils/telegram';
-import { runServerVerifiedAdSession, AdLifecycleState } from '../utils/adexiumRewarded';
+import { runServerVerifiedAdSession, getAdsgramController, AdLifecycleState } from '../utils/adexiumRewarded';
 import { useTonConnect } from '../hooks/useTonConnect';
 import { paymentService } from '../services/paymentService';
 import { missionService } from '../services/missionService';
@@ -107,6 +107,7 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
   };
 
   useEffect(() => {
+    getAdsgramController();
     void loadPromotionStatus();
   }, []);
 
@@ -369,7 +370,9 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
     if (result.completed) {
       sound.playReward();
       try {
-        localStorage.setItem('supertom_last_quest_ad_time', String(Date.now()));
+        const nowStr = String(Date.now());
+        localStorage.setItem('supertom_last_quest_ad_time', nowStr);
+        localStorage.setItem('supertom_last_auto_ad_time', nowStr);
       } catch {}
       setAdCooldownSeconds(QUEST_AD_COOLDOWN_SECONDS);
       showToast(
