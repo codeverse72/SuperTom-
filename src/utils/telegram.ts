@@ -304,7 +304,10 @@ export function generateReferralLink(referralCode?: string | null): string {
  */
 export function shareViaTelegram(shareUrl: string, text?: string): void {
   const webApp = getTelegramWebApp();
-  const caption = text || 'Join me on SuperTom and start mining with King Tom! 👑🐱';
+  const botUsername = getTelegramBotUsername();
+  const rawCaption = text || `Join me on @${botUsername} and start mining with King Tom! 👑🐱`;
+  // Separate caption from the URL with a blank line so Telegram parses the URL entity cleanly
+  const caption = rawCaption.startsWith('\n') ? rawCaption : `\n${rawCaption}`;
   const tgShareUrl = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(caption)}`;
 
   if (webApp?.openTelegramLink) {
