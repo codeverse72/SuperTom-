@@ -771,7 +771,7 @@ export class TelegramBotController {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               chat_id: message.chat.id.toString(),
-              text: `🎬 <b>${t.btnWatchAds}</b>\n\nWatch sponsored video advertisements to earn TomCoins, boost your mining, and unlock <b>FREE cryptocurrency withdrawals</b> (30 ads/day for 5 days)!\n\n👇 Tap below to start watching:`,
+              text: `🎬 <b>${t.btnWatchAds}</b>\n\nWatch sponsored video advertisements to earn TomCoins, boost your mining, and unlock <b>FREE cryptocurrency withdrawals</b> (12 ads/day for 5 days)!\n\n👇 Tap below to start watching:`,
               parse_mode: 'HTML',
               reply_markup: {
                 inline_keyboard: [

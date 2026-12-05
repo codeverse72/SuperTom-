@@ -382,9 +382,9 @@ export interface CampaignStatusResponseDto {
 export interface AdWatchWithdrawalProgressDto {
   daysCompleted: number; // 0 to 5
   targetDays: number; // 5
-  todayAdsWatched: number; // 0 to 30
-  todayAdsTarget: number; // 30
-  isTodayCompleted: boolean; // true if today >= 30
+  todayAdsWatched: number; // 0 to 12
+  todayAdsTarget: number; // 12
+  isTodayCompleted: boolean; // true if today >= 12
   canClaimReward: boolean; // true if daysCompleted >= 5
   totalQualifyingDays: number;
   claimedCycles: number;

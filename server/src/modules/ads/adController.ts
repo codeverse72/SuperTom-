@@ -250,7 +250,7 @@ export class AdController {
           },
         });
 
-        // Update User Daily Watch 30 Ads Mission
+        // Update User Daily Watch 12 Ads Mission
         const existingMission = await tx.userMission.findUnique({
           where: { userId_missionId: { userId, missionId: WATCH_ADS_MISSION_ID } },
         });
@@ -323,9 +323,9 @@ export class AdController {
         isQuestCompleted: result.isQuestCompleted,
         adWithdrawalUnlocked,
         message: adWithdrawalUnlocked
-          ? '🎉 Congratulations! You completed 30 ads today and unlocked a FREE withdrawal request (5/5 Days completed)!'
+          ? `🎉 Congratulations! You completed ${WATCH_ADS_DAILY_TARGET} ads today and unlocked a FREE withdrawal request (5/5 Days completed)!`
           : result.isQuestCompleted
-          ? 'Congratulations! You reached 30/30 daily ads. Claim your 500 TomCoins reward!'
+          ? `Congratulations! You reached ${WATCH_ADS_DAILY_TARGET}/${WATCH_ADS_DAILY_TARGET} daily ads. Claim your 500 TomCoins reward!`
           : `Advertisement recorded successfully (${result.missionProgress}/${result.total})!`,
       });
     } catch (err) {

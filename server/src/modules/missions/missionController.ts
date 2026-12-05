@@ -542,7 +542,7 @@ export class MissionController {
         }
 
         if (isWatchAds && userMission.progress < WATCH_ADS_DAILY_TARGET) {
-          throw new Error('Watch all 30 ads today before claiming this reward');
+          throw new Error(`Watch all ${WATCH_ADS_DAILY_TARGET} ads today before claiming this reward`);
         }
 
         // 1. Mark mission claimed

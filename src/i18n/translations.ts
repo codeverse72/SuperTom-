@@ -73,7 +73,7 @@ export const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     'quests.watchAdsTitle': 'Watch 12 Ads Daily',
     'payout.title': 'Deposit & Withdrawal',
     'payout.activate': 'Activate Withdrawals',
-    'payout.freeAdPass': 'Free Ad Pass (Watch 30 Ads/Day for 5 Days)',
+    'payout.freeAdPass': 'Free Ad Pass (Watch 12 Ads/Day for 5 Days)',
   },
 
   fa: {
@@ -133,7 +133,7 @@ export const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     'quests.watchAdsTitle': 'مشاهده روزانه ۱۲ تبلیغ',
     'payout.title': 'واریز و برداشت',
     'payout.activate': 'فعال‌سازی برداشت',
-    'payout.freeAdPass': 'مجوز رایگان تبلیغات (مشاهده ۳۰ تبلیغ روزانه به مدت ۵ روز)',
+    'payout.freeAdPass': 'مجوز رایگان تبلیغات (مشاهده ۱۲ تبلیغ روزانه به مدت ۵ روز)',
   },
 
   ru: {
@@ -193,7 +193,7 @@ export const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     'quests.watchAdsTitle': 'Смотреть 12 реклам ежедневно',
     'payout.title': 'Депозит и вывод',
     'payout.activate': 'Активировать вывод',
-    'payout.freeAdPass': 'Бесплатный пропуск (30 реклам в день в течение 5 дней)',
+    'payout.freeAdPass': 'Бесплатный пропуск (12 реклам в день в течение 5 дней)',
   },
 
   fr: {
@@ -253,7 +253,7 @@ export const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     'quests.watchAdsTitle': 'Regarder 12 publicités par jour',
     'payout.title': 'Dépôt & Retrait',
     'payout.activate': 'Activer les Retraits',
-    'payout.freeAdPass': 'Pass Pub Gratuit (30 pubs/jour pendant 5 jours)',
+    'payout.freeAdPass': 'Pass Pub Gratuit (12 pubs/jour pendant 5 jours)',
   },
 };
 

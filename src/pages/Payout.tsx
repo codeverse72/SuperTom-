@@ -2580,7 +2580,7 @@ Payment Reference / Memo: ${memo}`;
                     <span className="px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-300 text-[9px] font-black uppercase tracking-wider">UNLOCK REQUIRED</span>
                   </div>
                   <p className="text-[10px] text-slate-300">
-                    Deposit $1, watch 30 ads/day for 5 days, or invite 10 friends.
+                    Deposit $1, watch 12 ads/day for 5 days, or invite 10 friends.
                   </p>
                 </div>
               </div>
@@ -3021,7 +3021,7 @@ Payment Reference / Memo: ${memo}`;
                 </button>
               </div>
 
-              {/* Option 2: Free Ad Pass (Watch 30 Ads/Day for 5 Days) - 2nd Position */}
+              {/* Option 2: Free Ad Pass (Watch 12 Ads/Day for 5 Days) - 2nd Position */}
               <div className="rounded-2xl bg-gradient-to-br from-[#120a2a] via-[#0b0c20] to-[#070b15] border border-purple-500/50 p-3 space-y-2 shadow-md relative overflow-hidden">
                 <div className="absolute top-0 right-0 bg-gradient-to-l from-emerald-500 to-teal-500 text-slate-950 font-black text-[8px] uppercase px-2.5 py-0.5 rounded-bl-lg tracking-wider shadow-md">
                   100% FREE • NO DEPOSIT
@@ -3034,7 +3034,9 @@ Payment Reference / Memo: ${memo}`;
                     </div>
                     <div>
                       <h4 className="text-xs font-black text-purple-300 font-display">Free Ad Pass</h4>
-                      <span className="text-[10px] text-purple-200/90 font-bold">Watch 30 Ads / Day for 5 Days</span>
+                      <span className="text-[10px] text-purple-200/90 font-bold">
+                        Watch {entitlement?.adWatchProgress?.todayAdsTarget || 12} Ads / Day for 5 Days
+                      </span>
                     </div>
                   </div>
                   <div className="text-right">
@@ -3056,6 +3058,7 @@ Payment Reference / Memo: ${memo}`;
                   <div className="grid grid-cols-5 gap-1.5">
                     {[1, 2, 3, 4, 5].map((dayNum) => {
                       const daysDone = entitlement?.adWatchProgress?.daysCompleted || 0;
+                      const dailyTarget = entitlement?.adWatchProgress?.todayAdsTarget || 12;
                       const isDone = daysDone >= dayNum;
                       const isCurrent = daysDone + 1 === dayNum;
                       return (
@@ -3074,8 +3077,8 @@ Payment Reference / Memo: ${memo}`;
                             {isDone
                               ? '✓'
                               : isCurrent
-                              ? `${entitlement?.adWatchProgress?.todayAdsWatched || 0}/30`
-                              : '30 ads'}
+                              ? `${entitlement?.adWatchProgress?.todayAdsWatched || 0}/${dailyTarget}`
+                              : `${dailyTarget} ads`}
                           </span>
                         </div>
                       );
@@ -3086,13 +3089,20 @@ Payment Reference / Memo: ${memo}`;
                   <div className="pt-0.5 border-t border-purple-900/30 flex items-center justify-between text-[9px] text-slate-400">
                     <span className="flex items-center gap-1">
                       <Clock className="w-3 h-3 text-cyan-400" />
-                      <span>Today: {entitlement?.adWatchProgress?.todayAdsWatched || 0}/30 watched</span>
+                      <span>
+                        Today: {entitlement?.adWatchProgress?.todayAdsWatched || 0}/{entitlement?.adWatchProgress?.todayAdsTarget || 12} watched
+                      </span>
                     </span>
                     {entitlement?.adWatchProgress?.isTodayCompleted ? (
                       <span className="text-emerald-400 font-bold">✓ Today Complete!</span>
                     ) : (
                       <span className="text-purple-300">
-                        {30 - (entitlement?.adWatchProgress?.todayAdsWatched || 0)} more needed
+                        {Math.max(
+                          0,
+                          (entitlement?.adWatchProgress?.todayAdsTarget || 12) -
+                            (entitlement?.adWatchProgress?.todayAdsWatched || 0)
+                        )}{' '}
+                        more needed
                       </span>
                     )}
                   </div>
@@ -3126,7 +3136,7 @@ Payment Reference / Memo: ${memo}`;
                     <span>
                       {entitlement?.adWatchProgress?.isTodayCompleted
                         ? `DAY ${entitlement?.adWatchProgress?.daysCompleted || 1} SAVED ✓ (RETURN TOMORROW)`
-                        : `WATCH TODAY'S ADS (${entitlement?.adWatchProgress?.todayAdsWatched || 0}/30) >`}
+                        : `WATCH TODAY'S ADS (${entitlement?.adWatchProgress?.todayAdsWatched || 0}/${entitlement?.adWatchProgress?.todayAdsTarget || 12}) >`}
                     </span>
                   </button>
                 )}

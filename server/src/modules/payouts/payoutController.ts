@@ -229,7 +229,7 @@ export class PayoutController {
       if ((err as any)?.code === 'WITHDRAWAL_DEPOSIT_REQUIRED') {
         sendError(
           res,
-          'A deposit of $1.00 (for 3 withdrawals), $3.00 (for unlimited withdrawals), or watching 30 ads/day for 5 days is required to unlock payouts.',
+          'A deposit of $1.00 (for 3 withdrawals), $3.00 (for unlimited withdrawals), or watching 12 ads/day for 5 days is required to unlock payouts.',
           403,
           'WITHDRAWAL_DEPOSIT_REQUIRED',
           { requiresDeposit: true }
@@ -243,7 +243,7 @@ export class PayoutController {
 
   /**
    * POST /api/v1/payouts/claim-ad-unlock
-   * Claims a withdrawal request unlocked via the "Watch 30 Ads/Day for 5 Days" quest.
+   * Claims a withdrawal request unlocked via the "Watch 12 Ads/Day for 5 Days" quest.
    */
   public static async claimAdUnlock(req: AuthenticatedRequest, res: Response): Promise<void> {
     const userId = req.user?.userId;
