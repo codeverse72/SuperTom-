@@ -53,23 +53,23 @@ export const CatCharacter: React.FC<CatCharacterProps> = ({ onNavigateToDeposit 
   };
 
   return (
-    <div className="relative w-full select-none flex flex-col items-center">
+    <div className="relative w-full max-w-[350px] mx-auto select-none flex flex-col items-center">
       {/* Floating Neon Purple Paw Prints in ambient space */}
       {/* Left glowing paw print */}
-      <div className="absolute left-1 top-6 text-xl sm:text-2xl text-[#c026d3] opacity-80 filter drop-shadow-[0_0_12px_#d946ef] pointer-events-none animate-pulse">
+      <div className="absolute left-2 top-8 text-xl sm:text-2xl text-[#c026d3] opacity-80 filter drop-shadow-[0_0_12px_#d946ef] pointer-events-none animate-pulse">
         🐾
       </div>
       {/* Right glowing upper paw print */}
-      <div className="absolute right-3 top-1 text-xl sm:text-2xl text-[#c026d3] opacity-80 filter drop-shadow-[0_0_12px_#d946ef] pointer-events-none animate-pulse">
+      <div className="absolute right-3 top-2 text-xl sm:text-2xl text-[#c026d3] opacity-80 filter drop-shadow-[0_0_12px_#d946ef] pointer-events-none animate-pulse">
         🐾
       </div>
       {/* Right glowing lower paw print */}
-      <div className="absolute right-1 bottom-6 text-2xl sm:text-3xl text-[#c026d3] opacity-80 filter drop-shadow-[0_0_14px_#d946ef] pointer-events-none animate-pulse">
+      <div className="absolute right-2 bottom-4 text-2xl sm:text-3xl text-[#c026d3] opacity-80 filter drop-shadow-[0_0_14px_#d946ef] pointer-events-none animate-pulse">
         🐾
       </div>
 
       {/* Speech Bubble - Precisely positioned at top-right of King Tom */}
-      <div className="relative w-full max-w-[400px] flex justify-end pr-2 z-20 -mb-3">
+      <div className="relative w-full flex justify-end pr-1 z-20 -mb-1">
         <AnimatePresence mode="wait">
           <motion.div
             key={speechIndex}
@@ -108,20 +108,20 @@ export const CatCharacter: React.FC<CatCharacterProps> = ({ onNavigateToDeposit 
         </AnimatePresence>
       </div>
 
-      {/* Main King Tom Throne and Gold Coins Container */}
+      {/* Main King Tom Mining & Coins Container */}
       <div
         onClick={handleCatClick}
-        className="relative w-full max-w-[330px] cursor-pointer flex justify-center items-center active:scale-[0.98] transition-transform group"
+        className="relative w-full max-w-[260px] sm:max-w-[285px] cursor-pointer flex justify-center items-center active:scale-[0.98] transition-transform group"
       >
         {/* Soft Radial Ambient Backglows */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-radial from-[#10B981]/15 via-[#111827]/40 to-transparent blur-3xl pointer-events-none -z-10" />
-        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 w-60 h-16 bg-[#F59E0B]/15 blur-2xl rounded-full pointer-events-none -z-10" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-56 h-56 bg-radial from-[#a855f7]/20 via-[#111827]/40 to-transparent blur-3xl pointer-events-none -z-10" />
+        <div className="absolute bottom-1 left-1/2 -translate-x-1/2 w-52 h-14 bg-[#F59E0B]/15 blur-2xl rounded-full pointer-events-none -z-10" />
 
-        {/* High-Resolution King Tom Throne Image */}
+        {/* High-Resolution King Tom Illustration */}
         <img
           src={catThroneImg}
-          alt="King Tom on Royal Throne with Gold Coins"
-          className="w-full h-auto object-contain filter drop-shadow-[0_12px_24px_rgba(0,0,0,0.65)] drop-shadow-[0_0_20px_rgba(217,70,239,0.25)] transition-all group-hover:brightness-105"
+          alt="King Tom mining with Royal Crown and Pickaxe"
+          className="w-auto max-w-full max-h-[225px] sm:max-h-[250px] object-contain mx-auto filter drop-shadow-[0_12px_24px_rgba(0,0,0,0.65)] drop-shadow-[0_0_20px_rgba(217,70,239,0.25)] transition-all group-hover:brightness-105"
         />
 
         {/* Floating Tap Hearts when petting */}
