@@ -299,3 +299,11 @@ export interface AuditLogItem {
   createdAt: string;
 }
 
+export interface MaintenanceConfig {
+  enabled: boolean;
+  message: string;
+  estimatedResumeAt: string | null;
+  updatedAt: string;
+  updatedBy: string | null;
+}
+

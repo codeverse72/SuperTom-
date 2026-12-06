@@ -17,6 +17,7 @@ import { adminRouter } from './modules/admin/adminRouter.js';
 import { campaignRouter } from './modules/campaign/campaignRouter.js';
 import { telegramBotRouter } from './modules/telegramBot/telegramBotRouter.js';
 import { adRouter } from './modules/ads/adRouter.js';
+import { MaintenanceController, maintenanceGuardMiddleware } from './modules/system/maintenanceController.js';
 import { swaggerDocument } from './docs/swagger.js';
 import { sendSuccess } from './utils/apiResponse.js';
 
@@ -87,6 +88,8 @@ export function createApp(): Express {
 
   // 4. Mount API v1 Modular Routes
   const apiV1 = express.Router();
+  apiV1.get('/system/maintenance', MaintenanceController.getPublicStatus);
+  apiV1.use(maintenanceGuardMiddleware);
   apiV1.use('/auth', authRouter);
   apiV1.use('/user', userRouter);
   apiV1.use('/mining', miningRouter);

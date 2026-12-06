@@ -12,6 +12,7 @@ import {
   TransactionItem,
   ReferralStats,
   AuditLogItem,
+  MaintenanceConfig,
 } from '../types/admin';
 
 const RAW_URL = import.meta.env.VITE_API_BASE_URL || 'https://supertom-backend.onrender.com/api/v1';
@@ -954,6 +955,22 @@ class AdminApiClient {
   public async cancelBroadcastJob(jobId: string) {
     return this.request<{ job: any; message: string }>(`/broadcast/jobs/${jobId}/cancel`, {
       method: 'POST',
+    });
+  }
+
+  // === Maintenance Break Control ===
+  public async getMaintenanceStatus() {
+    return this.request<MaintenanceConfig>('/maintenance');
+  }
+
+  public async updateMaintenanceStatus(payload: {
+    enabled: boolean;
+    message?: string;
+    estimatedResumeAt?: string | null;
+  }) {
+    return this.request<MaintenanceConfig>('/maintenance', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
     });
   }
 }

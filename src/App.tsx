@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { I18nProvider } from './context/I18nContext';
 import { GameProvider } from './context/GameContext';
 import { Header } from './components/Header';
 import { BottomNavigation, NavTab } from './components/BottomNavigation';
 import { Toast } from './components/Toast';
+import { MaintenanceScreen } from './components/MaintenanceScreen';
 import { Home } from './pages/Home';
 import { Missions } from './pages/Missions';
 import { Store } from './pages/Store';
@@ -61,11 +62,61 @@ export default function App() {
   });
   const { showBack, hideBack, hapticSelection } = useTelegram();
 
-  // Pre-warm Render backend immediately on app open so cold starts finish before user taps Spin
+  // Maintenance mode check + live listener for Mini App players (never blocks /admin)
+  const [maintenance, setMaintenance] = useState<{
+    enabled: boolean;
+    message: string;
+    estimatedResumeAt?: string | null;
+  }>({ enabled: false, message: '', estimatedResumeAt: null });
+  const [isCheckingMaint, setIsCheckingMaint] = useState(false);
+
+  const checkMaintenanceStatus = useCallback(async (reloadIfResolved: boolean = false) => {
+    setIsCheckingMaint(true);
+    try {
+      const res = await apiClient.get<{
+        enabled: boolean;
+        message: string;
+        estimatedResumeAt?: string | null;
+      }>('/system/maintenance');
+      if (res.success && res.data) {
+        if (res.data.enabled) {
+          setMaintenance({
+            enabled: true,
+            message: res.data.message,
+            estimatedResumeAt: res.data.estimatedResumeAt || null,
+          });
+        } else {
+          setMaintenance({ enabled: false, message: '', estimatedResumeAt: null });
+          if (reloadIfResolved) {
+            window.location.reload();
+          }
+        }
+      }
+    } finally {
+      setIsCheckingMaint(false);
+    }
+  }, []);
+
+  // Pre-warm Render backend & check maintenance status immediately on app open
   useEffect(() => {
     if (isAdminRoute) return;
     void apiClient.get('/health');
-  }, [isAdminRoute]);
+    void checkMaintenanceStatus(false);
+
+    const handleMaintenanceEvent = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ enabled?: boolean; message?: string; estimatedResumeAt?: string | null }>).detail;
+      if (detail?.enabled) {
+        setMaintenance({
+          enabled: true,
+          message: detail.message || '',
+          estimatedResumeAt: detail.estimatedResumeAt || null,
+        });
+      }
+    };
+
+    window.addEventListener('supertom_maintenance_mode', handleMaintenanceEvent);
+    return () => window.removeEventListener('supertom_maintenance_mode', handleMaintenanceEvent);
+  }, [isAdminRoute, checkMaintenanceStatus]);
 
   // Trigger polite auto-ad on app startup / opening with a short delay so King Tom renders first,
   // respecting the 1-minute minimum cooldown. Also run periodic interval every 1 minute while playing.
@@ -115,6 +166,17 @@ export default function App() {
       >
         <AdminApp />
       </React.Suspense>
+    );
+  }
+
+  if (maintenance.enabled) {
+    return (
+      <MaintenanceScreen
+        message={maintenance.message}
+        estimatedResumeAt={maintenance.estimatedResumeAt}
+        isChecking={isCheckingMaint}
+        onRetry={() => void checkMaintenanceStatus(true)}
+      />
     );
   }
 

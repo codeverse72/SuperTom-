@@ -14,6 +14,7 @@ import { AdminAuditLogController } from './adminAuditLogController.js';
 import { AdminCampaignController } from './adminCampaignController.js';
 import { AdminBroadcastController } from './adminBroadcastController.js';
 import { PayoutAutomationController } from '../payoutAutomation/payoutAutomationController.js';
+import { MaintenanceController } from '../system/maintenanceController.js';
 
 export const adminRouter = Router();
 
@@ -29,6 +30,14 @@ adminRouter.post('/auth/change-password', AdminAuthController.changePassword);
 
 // Dashboard
 adminRouter.get('/dashboard/stats', AdminDashboardController.getStats);
+
+// System Maintenance Break Control
+adminRouter.get('/maintenance', MaintenanceController.getAdminStatus);
+adminRouter.put(
+  '/maintenance',
+  requireAdminRole(['SUPER_ADMIN', 'ADMIN']),
+  MaintenanceController.updateAdminStatus
+);
 
 // User Management
 adminRouter.get('/users', AdminUserController.listUsers);

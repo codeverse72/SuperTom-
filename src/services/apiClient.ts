@@ -157,9 +157,10 @@ class ApiClient {
         response = await executeFetch(fallbackUrl, remaining);
       }
 
-      // Brief single retry on transient 502/503/504 ONLY if sufficient timeout budget remains
+      // Brief single retry on transient 502/503/504 ONLY if not maintenance mode and sufficient timeout budget remains
+      const isMaintenanceHeader = response.headers.get('X-Maintenance-Mode') === '1';
       const remainingBeforeRetry = timeoutMs - (Date.now() - startPerf);
-      if ([502, 503, 504].includes(response.status) && remainingBeforeRetry > 4000) {
+      if (!isMaintenanceHeader && [502, 503, 504].includes(response.status) && remainingBeforeRetry > 4000) {
         await new Promise((r) => setTimeout(r, 1000));
         const budgetAfterWait = timeoutMs - (Date.now() - startPerf);
         if (budgetAfterWait > 2000) {
@@ -173,12 +174,27 @@ class ApiClient {
 
       if (!response.ok) {
         let errorMsg = `Server error: ${response.status} ${response.statusText}`;
+        let errorCode = `HTTP_${response.status}`;
         try {
           const errorJson = await response.json();
           if (errorJson.error?.message) {
             errorMsg = errorJson.error.message;
           } else if (errorJson.message) {
             errorMsg = errorJson.message;
+          }
+          if (errorJson.error?.code) {
+            errorCode = errorJson.error.code;
+          }
+          if (errorCode === 'MAINTENANCE_MODE' && typeof window !== 'undefined') {
+            window.dispatchEvent(
+              new CustomEvent('supertom_maintenance_mode', {
+                detail: {
+                  enabled: true,
+                  message: errorMsg,
+                  estimatedResumeAt: errorJson.error?.details?.estimatedResumeAt || null,
+                },
+              })
+            );
           }
         } catch {
           // Response body was not JSON
@@ -187,7 +203,7 @@ class ApiClient {
         return {
           success: false,
           error: {
-            code: `HTTP_${response.status}`,
+            code: errorCode,
             message: errorMsg,
           },
         };

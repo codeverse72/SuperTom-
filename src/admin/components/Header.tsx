@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
-import { ShieldCheck, Server, Key, Check, AlertCircle } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { ShieldCheck, Server, Key, Check, AlertCircle, Wrench, Power } from 'lucide-react';
 import { useAdminAuth } from '../context/AdminAuthContext';
 import { Badge } from './Badge';
 import { Modal } from './Modal';
 import { adminApi } from '../services/adminApiClient';
+import { MaintenanceConfig } from '../types/admin';
 
 interface HeaderProps {
   title: string;
@@ -12,7 +13,7 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({ title, subtitle, actionButton }) => {
-  const { admin } = useAdminAuth();
+  const { admin, hasRole } = useAdminAuth();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -20,6 +21,59 @@ export const Header: React.FC<HeaderProps> = ({ title, subtitle, actionButton })
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+
+  // Maintenance Break state
+  const [maintenanceConfig, setMaintenanceConfig] = useState<MaintenanceConfig | null>(null);
+  const [isMaintModalOpen, setIsMaintModalOpen] = useState(false);
+  const [maintMessage, setMaintMessage] = useState(
+    'SuperTom is currently undergoing a major update to bring you new features and improvements. Please check back shortly!'
+  );
+  const [maintDurationMins, setMaintDurationMins] = useState<string>('30');
+  const [maintError, setMaintError] = useState<string | null>(null);
+  const [maintSuccess, setMaintSuccess] = useState<string | null>(null);
+  const [isSavingMaint, setIsSavingMaint] = useState(false);
+
+  const loadMaintenanceStatus = useCallback(async () => {
+    const res = await adminApi.getMaintenanceStatus();
+    if (res.success && res.data) {
+      setMaintenanceConfig(res.data);
+      if (res.data.message) setMaintMessage(res.data.message);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadMaintenanceStatus();
+  }, [loadMaintenanceStatus]);
+
+  const handleToggleMaintenance = async (targetEnabled: boolean) => {
+    setMaintError(null);
+    setMaintSuccess(null);
+    setIsSavingMaint(true);
+
+    const mins = parseInt(maintDurationMins, 10);
+    const estimatedResumeAt =
+      targetEnabled && !isNaN(mins) && mins > 0
+        ? new Date(Date.now() + mins * 60_000).toISOString()
+        : null;
+
+    const res = await adminApi.updateMaintenanceStatus({
+      enabled: targetEnabled,
+      message: maintMessage.trim() || undefined,
+      estimatedResumeAt,
+    });
+    setIsSavingMaint(false);
+
+    if (res.success && res.data) {
+      setMaintenanceConfig(res.data);
+      setMaintSuccess(
+        res.data.enabled
+          ? 'Maintenance Break ENABLED! Players now see the Maintenance screen.'
+          : 'Maintenance Break ENDED! SuperTom Mini App is live for all players.'
+      );
+    } else {
+      setMaintError(res.error || 'Failed to update maintenance mode.');
+    }
+  };
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,8 +118,30 @@ export const Header: React.FC<HeaderProps> = ({ title, subtitle, actionButton })
           {subtitle && <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>}
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
           {actionButton}
+
+          {/* Maintenance Break Toggle Button */}
+          {hasRole(['SUPER_ADMIN', 'ADMIN']) && (
+            <button
+              type="button"
+              onClick={() => {
+                setMaintError(null);
+                setMaintSuccess(null);
+                void loadMaintenanceStatus();
+                setIsMaintModalOpen(true);
+              }}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer shadow-sm ${
+                maintenanceConfig?.enabled
+                  ? 'bg-rose-950/80 hover:bg-rose-900 border-rose-500/70 text-rose-200 animate-pulse shadow-rose-500/20'
+                  : 'bg-amber-950/40 hover:bg-amber-900/50 border-amber-500/40 text-amber-200'
+              }`}
+              title="Enable or disable global Maintenance Break for major updates"
+            >
+              <Wrench className={`w-3.5 h-3.5 ${maintenanceConfig?.enabled ? 'text-rose-400' : 'text-amber-400'}`} />
+              <span>{maintenanceConfig?.enabled ? 'Maintenance: ON' : 'Maintenance Break'}</span>
+            </button>
+          )}
 
           {/* Change Password Button */}
           <button
@@ -97,6 +173,143 @@ export const Header: React.FC<HeaderProps> = ({ title, subtitle, actionButton })
           )}
         </div>
       </header>
+
+      {/* Active Maintenance Warning Strip */}
+      {maintenanceConfig?.enabled && (
+        <div className="bg-gradient-to-r from-rose-950/90 via-amber-950/80 to-rose-950/90 border-b border-rose-500/40 px-8 py-2 flex items-center justify-between text-xs">
+          <div className="flex items-center gap-2 text-rose-200 font-semibold">
+            <Wrench className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <span>
+              <strong>MAINTENANCE BREAK ACTIVE:</strong> Players are paused on the Maintenance screen while you deploy updates.
+            </span>
+          </div>
+          {hasRole(['SUPER_ADMIN', 'ADMIN']) && (
+            <button
+              type="button"
+              disabled={isSavingMaint}
+              onClick={() => handleToggleMaintenance(false)}
+              className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] shrink-0 cursor-pointer disabled:opacity-50"
+            >
+              {isSavingMaint ? 'Resuming...' : 'End Break & Go Live'}
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Maintenance Break Control Modal */}
+      <Modal
+        isOpen={isMaintModalOpen}
+        onClose={() => setIsMaintModalOpen(false)}
+        title="Maintenance Break Control"
+        subtitle="Pause player access safely during major updates while keeping the Admin Panel online."
+        maxWidth="md"
+      >
+        <div className="space-y-4 text-xs">
+          <div
+            className={`p-3 rounded-xl border flex items-center justify-between ${
+              maintenanceConfig?.enabled
+                ? 'bg-rose-950/60 border-rose-500/50 text-rose-200'
+                : 'bg-emerald-950/40 border-emerald-500/30 text-emerald-200'
+            }`}
+          >
+            <div>
+              <p className="font-black uppercase tracking-wider text-[11px]">
+                Current Status: {maintenanceConfig?.enabled ? 'MAINTENANCE ACTIVE' : 'LIVE (PUBLIC)'}
+              </p>
+              {maintenanceConfig?.updatedBy && (
+                <p className="text-[10px] opacity-80 mt-0.5">
+                  Last updated by {maintenanceConfig.updatedBy}
+                </p>
+              )}
+            </div>
+            <Power className={`w-5 h-5 ${maintenanceConfig?.enabled ? 'text-rose-400' : 'text-emerald-400'}`} />
+          </div>
+
+          {maintError && (
+            <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-300 flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{maintError}</span>
+            </div>
+          )}
+
+          {maintSuccess && (
+            <div className="p-3 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 flex items-center gap-2">
+              <Check className="w-4 h-4 shrink-0" />
+              <span>{maintSuccess}</span>
+            </div>
+          )}
+
+          <div>
+            <label className="block font-bold text-slate-300 uppercase mb-1">
+              Message Shown To Players
+            </label>
+            <textarea
+              rows={3}
+              value={maintMessage}
+              onChange={(e) => setMaintMessage(e.target.value)}
+              placeholder="SuperTom is currently undergoing a major update..."
+              className="w-full px-3 py-2 rounded-xl bg-[#090415] border border-purple-900/60 text-white focus:outline-hidden focus:border-purple-500"
+            />
+          </div>
+
+          <div>
+            <label className="block font-bold text-slate-300 uppercase mb-1">
+              Estimated Duration (Optional ETA)
+            </label>
+            <select
+              value={maintDurationMins}
+              onChange={(e) => setMaintDurationMins(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl bg-[#090415] border border-purple-900/60 text-white focus:outline-hidden focus:border-purple-500"
+            >
+              <option value="0">No ETA displayed</option>
+              <option value="15">~15 Minutes</option>
+              <option value="30">~30 Minutes</option>
+              <option value="60">~1 Hour</option>
+              <option value="120">~2 Hours</option>
+            </select>
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-purple-900/30">
+            <button
+              type="button"
+              onClick={() => setIsMaintModalOpen(false)}
+              className="px-4 py-2 rounded-xl text-slate-400 font-semibold hover:text-white cursor-pointer"
+            >
+              Close
+            </button>
+            {maintenanceConfig?.enabled ? (
+              <>
+                <button
+                  type="button"
+                  disabled={isSavingMaint || maintMessage.trim().length < 5}
+                  onClick={() => handleToggleMaintenance(true)}
+                  className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold transition-all disabled:opacity-50 cursor-pointer"
+                >
+                  {isSavingMaint ? 'Saving...' : 'Update Message'}
+                </button>
+                <button
+                  type="button"
+                  disabled={isSavingMaint}
+                  onClick={() => handleToggleMaintenance(false)}
+                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition-all disabled:opacity-50 cursor-pointer shadow-md shadow-emerald-900/40"
+                >
+                  {isSavingMaint ? 'Resuming...' : 'End Maintenance Break'}
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                disabled={isSavingMaint || maintMessage.trim().length < 5}
+                onClick={() => handleToggleMaintenance(true)}
+                className="px-5 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-amber-600 hover:brightness-110 text-white font-bold transition-all disabled:opacity-50 cursor-pointer shadow-md shadow-rose-900/40 flex items-center gap-1.5"
+              >
+                <Wrench className="w-3.5 h-3.5" />
+                <span>{isSavingMaint ? 'Enabling...' : 'Start Maintenance Break'}</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </Modal>
 
       {/* Change Password Modal */}
       <Modal
