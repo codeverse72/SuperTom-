@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   User, 
   Crown, 
@@ -36,8 +36,13 @@ export const Profile: React.FC = () => {
     soundEnabled, 
     toggleSound, 
     showToast,
-    refreshMissions 
+    refreshMissions,
+    refreshReferralStats,
   } = useGame();
+
+  useEffect(() => {
+    void refreshReferralStats();
+  }, [refreshReferralStats]);
   const { language, setLanguage, t, currentLanguageOption, supportedLanguages } = useI18n();
 
   const { shareLink, hapticSelection } = useTelegram();
@@ -181,7 +186,10 @@ export const Profile: React.FC = () => {
 
         {/* 2. Referral Program */}
         <button
-          onClick={() => setActiveModal('referral')}
+          onClick={() => {
+            setActiveModal('referral');
+            void refreshReferralStats();
+          }}
           className="w-full p-3.5 rounded-2xl flex items-center justify-between hover:bg-[#1E293B]/60 transition-all text-left"
         >
           <div className="flex items-center gap-3">

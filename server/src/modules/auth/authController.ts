@@ -247,9 +247,9 @@ export class AuthController {
         balance: result.user.poopsBalance,
       });
 
-      // 2. Ensure core missions exist, then fetch inventory and active missions in parallel
+      // 2. Ensure core missions exist, then fetch inventory, active missions, and referral stats in parallel
       await ensureCoreMissionsSeeded();
-      const [inventories, activeBiscuits, missions] = await Promise.all([
+      const [inventories, activeBiscuits, missions, refEarningsAgg, claimedMissionsCount] = await Promise.all([
         prisma.userInventory.findMany({ where: { userId: result.user.id } }),
         getCachedBiscuitProducts(),
         prisma.mission.findMany({
@@ -257,6 +257,13 @@ export class AuthController {
           include: {
             userMissions: { where: { userId: result.user.id } },
           },
+        }),
+        prisma.referral.aggregate({
+          where: { referrerId: result.user.id },
+          _sum: { rewardPoops: true, totalCommissionPoops: true },
+        }),
+        prisma.userMission.count({
+          where: { userId: result.user.id, status: 'CLAIMED' },
         }),
       ]);
 
@@ -303,6 +310,13 @@ export class AuthController {
       }));
 
       const withdrawalEntitlement = await WithdrawalEntitlementService.getUserEntitlement(result.user.id);
+      const friendsInvited = Math.max(
+        userStats?._count.referees ?? 0,
+        withdrawalEntitlement.currentReferrals ?? 0
+      );
+      const referralEarnings =
+        Number(refEarningsAgg._sum.rewardPoops ?? 0n) +
+        Number(refEarningsAgg._sum.totalCommissionPoops ?? 0n);
 
       sendSuccess(res, {
         token: result.accessToken,
@@ -317,6 +331,10 @@ export class AuthController {
           level: result.user.level,
           levelTitle: result.user.levelTitle,
           referralCode: result.user.referralCode,
+          friendsInvited,
+          referralEarnings,
+          totalMissionsDone: claimedMissionsCount,
+          totalBiscuitsFed: userStats?._count.feedingEvents ?? 0,
           createdAt: result.user.createdAt.toISOString(),
           isNewUser: result.isNewUser,
         },

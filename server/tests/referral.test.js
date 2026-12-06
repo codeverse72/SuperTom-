@@ -170,5 +170,35 @@ describe('Referral System: Reward Only When Referent Opens Bot', () => {
       assert.equal(missing, null);
     });
   });
+
+  describe('6. Account Referral Count Hydration & Payout Zero-Override Fix', () => {
+    test('Effective account referral count resolves live count rather than getting stuck at cached 0', () => {
+      const computeFriendsCount = ({ userFriendsInvited, entitlementCurrentReferrals, entitlementProgressFriends }) =>
+        Math.max(
+          userFriendsInvited ?? 0,
+          entitlementCurrentReferrals ?? 0,
+          entitlementProgressFriends ?? 0
+        );
+
+      // Previously: 0 ?? 6 evaluated to 0; Math.max ensures live backend count always wins
+      assert.equal(
+        computeFriendsCount({
+          userFriendsInvited: 0,
+          entitlementCurrentReferrals: 6,
+          entitlementProgressFriends: 6,
+        }),
+        6
+      );
+
+      assert.equal(
+        computeFriendsCount({
+          userFriendsInvited: 3,
+          entitlementCurrentReferrals: undefined,
+          entitlementProgressFriends: undefined,
+        }),
+        3
+      );
+    });
+  });
 });
 

@@ -23,6 +23,10 @@ export interface UserSessionDto {
   level: number;
   levelTitle: string;
   referralCode: string;
+  friendsInvited?: number;
+  referralEarnings?: number;
+  totalMissionsDone?: number;
+  totalBiscuitsFed?: number;
   createdAt: string;
   isNewUser?: boolean;
   initialState?: {

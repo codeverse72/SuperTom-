@@ -36,6 +36,7 @@ import { storeService } from '../services/storeService';
 import { spinService } from '../services/spinService';
 import { missionService } from '../services/missionService';
 import { paymentService } from '../services/paymentService';
+import { referralService } from '../services/referralService';
 import { SpinClaimResultDto } from '../services/types';
 
 interface SpinState {
@@ -121,6 +122,7 @@ interface GameContextType {
   refreshWithdrawals: () => Promise<void>;
   submitDeposit: (amountUsdt: number, network: string, txHash: string, notes?: string) => Promise<{ success: boolean; error?: string }>;
   refreshDeposits: () => Promise<void>;
+  refreshReferralStats: () => Promise<void>;
   toggleSound: () => void;
   petCat: () => void;
   showToast: (title: string, message: string, type?: 'success' | 'info' | 'reward' | 'error') => void;
@@ -334,13 +336,29 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
             level: authRes.data.level,
             levelTitle: authRes.data.levelTitle,
             referralCode: authRes.data.referralCode,
-            friendsInvited: 0,
-            referralEarnings: 0,
-            totalMissionsDone: 0,
-            totalBiscuitsFed: 0,
+            friendsInvited: authRes.data.friendsInvited ?? 0,
+            referralEarnings: authRes.data.referralEarnings ?? 0,
+            totalMissionsDone: authRes.data.totalMissionsDone ?? 0,
+            totalBiscuitsFed: authRes.data.totalBiscuitsFed ?? 0,
             createdAt: authRes.data.createdAt,
           };
           setUser(userData);
+
+          // Ensure referral stats stay synced even on cached/legacy responses
+          void referralService.getStats().then((refRes) => {
+            if (refRes.success && refRes.data) {
+              setUser((prev) =>
+                prev
+                  ? {
+                      ...prev,
+                      referralCode: refRes.data!.referralCode || prev.referralCode,
+                      friendsInvited: Math.max(prev.friendsInvited ?? 0, refRes.data!.friendsInvited),
+                      referralEarnings: Math.max(prev.referralEarnings ?? 0, refRes.data!.commissionEarnedPoops),
+                    }
+                  : prev
+              );
+            }
+          }).catch(() => {});
 
           const init = authRes.data.initialState;
           if (init) {
@@ -850,6 +868,49 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
+  const refreshReferralStats = useCallback(async (): Promise<void> => {
+    try {
+      const [refRes, meRes] = await Promise.allSettled([
+        referralService.getStats(),
+        userService.getCurrentUser(),
+      ]);
+
+      const refData = refRes.status === 'fulfilled' && refRes.value.success ? refRes.value.data : undefined;
+      const meData = meRes.status === 'fulfilled' && meRes.value.success ? meRes.value.data : undefined;
+
+      if (refData || meData) {
+        setUser((prev) =>
+          prev
+            ? {
+                ...prev,
+                referralCode: refData?.referralCode || meData?.referralCode || prev.referralCode,
+                friendsInvited: refData?.friendsInvited ?? meData?.friendsInvited ?? prev.friendsInvited,
+                referralEarnings: refData?.commissionEarnedPoops ?? meData?.referralEarnings ?? prev.referralEarnings,
+                totalMissionsDone: meData?.totalMissionsDone ?? prev.totalMissionsDone,
+                totalBiscuitsFed: meData?.totalBiscuitsFed ?? prev.totalBiscuitsFed,
+              }
+            : prev
+        );
+      }
+    } catch {
+      // non-blocking
+    }
+  }, [setUser]);
+
+  // Refresh live referral counts when returning to Telegram Mini App from sharing link
+  const lastForegroundSyncRef = useRef<number>(0);
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible' && Date.now() - lastForegroundSyncRef.current > 8_000) {
+        lastForegroundSyncRef.current = Date.now();
+        void refreshReferralStats();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
+  }, [isAuthenticated, refreshReferralStats]);
+
   const submitDeposit = async (
     amountUsdt: number,
     network: string,
@@ -1001,6 +1062,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         refreshWithdrawals,
         submitDeposit,
         refreshDeposits,
+        refreshReferralStats,
         toggleSound,
         petCat,
         showToast,

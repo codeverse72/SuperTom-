@@ -20,24 +20,34 @@ export class UserController {
       // Auto-settle any completed hours into main balance (Option A)
       await MiningService.settleUserHourlyEarnings(userId);
 
-      const user = await prisma.user.findUnique({
-        where: { id: userId },
-        include: {
-          receivedReferral: true,
-          _count: {
-            select: {
-              referees: true,
-              feedingEvents: true,
-              userMissions: { where: { status: 'CLAIMED' } },
+      const [user, refAgg] = await Promise.all([
+        prisma.user.findUnique({
+          where: { id: userId },
+          include: {
+            receivedReferral: true,
+            _count: {
+              select: {
+                referees: true,
+                feedingEvents: true,
+                userMissions: { where: { status: 'CLAIMED' } },
+              },
             },
           },
-        },
-      });
+        }),
+        prisma.referral.aggregate({
+          where: { referrerId: userId },
+          _sum: { rewardPoops: true, totalCommissionPoops: true },
+        }),
+      ]);
 
       if (!user) {
         sendError(res, 'User not found', 404, 'USER_NOT_FOUND');
         return;
       }
+
+      const referralEarnings =
+        Number(refAgg._sum.rewardPoops ?? 0n) +
+        Number(refAgg._sum.totalCommissionPoops ?? 0n);
 
       sendSuccess(res, {
         userId: user.id,
@@ -50,6 +60,7 @@ export class UserController {
         levelTitle: user.levelTitle,
         referralCode: user.referralCode,
         friendsInvited: user._count.referees,
+        referralEarnings,
         totalBiscuitsFed: user._count.feedingEvents,
         totalMissionsDone: user._count.userMissions,
         languageCode: user.languageCode || 'en',

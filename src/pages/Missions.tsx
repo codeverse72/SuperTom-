@@ -69,7 +69,7 @@ interface MissionsProps {
 }
 
 export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
-  const { missions, verifyMission, claimMission, refreshMissions, user, showToast } = useGame();
+  const { missions, verifyMission, claimMission, refreshMissions, refreshReferralStats, user, showToast } = useGame();
   const [activeCategory, setActiveCategory] = useState<MissionCategory | 'all'>('all');
   const [verifyingId, setVerifyingId] = useState<string | null>(null);
   const [claimingId, setClaimingId] = useState<string | null>(null);
@@ -109,7 +109,9 @@ export const Missions: React.FC<MissionsProps> = ({ onNavigateToDeposit }) => {
   useEffect(() => {
     getAdsgramController();
     void loadPromotionStatus();
-  }, []);
+    void refreshMissions();
+    void refreshReferralStats();
+  }, [refreshMissions, refreshReferralStats]);
 
   const loadPromoPaymentIntent = async (networkId: string) => {
     const netOpt = PROMOTION_NETWORK_OPTIONS.find((n) => n.id === networkId) || PROMOTION_NETWORK_OPTIONS[0];

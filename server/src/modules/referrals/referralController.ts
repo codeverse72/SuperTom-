@@ -37,10 +37,11 @@ export class ReferralController {
         (sum, r) => sum + Number(r.rewardPoops) + Number(r.totalCommissionPoops),
         0
       );
+      const friendsInvited = Math.max(user._count.referees, user.sentReferrals.length);
 
       sendSuccess(res, {
         referralCode: user.referralCode,
-        friendsInvited: user._count.referees,
+        friendsInvited,
         commissionEarnedPoops: totalBonusEarned,
         commissionRatePercent: env.REFERRAL_COMMISSION_PERCENT,
       });

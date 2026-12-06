@@ -340,7 +340,11 @@ export const Payout: React.FC<PayoutProps> = ({ onNavigateToMissions }) => {
   // 5-Referral Requirement for Withdrawal Requests
   const REQUIRED_WITHDRAWAL_REFERRALS = 5;
   const friendsCount = useMemo(() => {
-    return user?.friendsInvited ?? entitlement?.currentReferrals ?? entitlement?.referralProgress?.friendsInvited ?? 0;
+    return Math.max(
+      user?.friendsInvited ?? 0,
+      entitlement?.currentReferrals ?? 0,
+      entitlement?.referralProgress?.friendsInvited ?? 0
+    );
   }, [user?.friendsInvited, entitlement?.currentReferrals, entitlement?.referralProgress?.friendsInvited]);
 
   const hasPass = useMemo(() => {
@@ -3169,16 +3173,15 @@ Payment Reference / Memo: ${memo}`;
                   <div className="flex items-center justify-between text-[10px]">
                     <span className="text-slate-300 font-semibold">10 Friends Quest:</span>
                     <span className="font-mono font-bold text-cyan-300">
-                      {Math.min(10, user?.friendsInvited ?? entitlement?.referralProgress?.friendsInvited ?? 0)} / 10 Joined
+                      {Math.min(10, friendsCount)} / 10 Joined
                     </span>
                   </div>
 
                   {/* 10 Step Progress Pills */}
                   <div className="grid grid-cols-10 gap-1">
                     {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((stepNum) => {
-                      const count = user?.friendsInvited ?? entitlement?.referralProgress?.friendsInvited ?? 0;
-                      const isDone = count >= stepNum;
-                      const isCurrent = count + 1 === stepNum;
+                      const isDone = friendsCount >= stepNum;
+                      const isCurrent = friendsCount + 1 === stepNum;
                       return (
                         <div
                           key={stepNum}
@@ -3198,11 +3201,11 @@ Payment Reference / Memo: ${memo}`;
 
                   <div className="pt-0.5 border-t border-cyan-950 flex items-center justify-between text-[9px] text-slate-400">
                     <span>Unlock 3 Free Withdrawals + earn 450 TomCoins per friend</span>
-                    {(user?.friendsInvited ?? entitlement?.referralProgress?.friendsInvited ?? 0) >= 10 ? (
+                    {friendsCount >= 10 ? (
                       <span className="text-emerald-400 font-bold">✓ 10/10 Joined!</span>
                     ) : (
                       <span className="text-cyan-300 font-mono">
-                        {10 - Math.min(10, user?.friendsInvited ?? entitlement?.referralProgress?.friendsInvited ?? 0)} more
+                        {10 - Math.min(10, friendsCount)} more
                       </span>
                     )}
                   </div>
@@ -3213,7 +3216,7 @@ Payment Reference / Memo: ${memo}`;
                   <div className="w-full py-2 px-3 rounded-xl bg-emerald-950/40 border border-emerald-500/40 text-center text-[10px] font-black text-emerald-300 uppercase tracking-wider">
                     ✓ Unlocked via 10 Friends (3 Withdrawals Credited)
                   </div>
-                ) : (user?.friendsInvited ?? entitlement?.referralProgress?.friendsInvited ?? 0) >= 10 ? (
+                ) : friendsCount >= 10 ? (
                   <button
                     type="button"
                     onClick={handleClaimReferralUnlock}
@@ -3233,7 +3236,7 @@ Payment Reference / Memo: ${memo}`;
                     >
                       <Users className="w-3.5 h-3.5 text-cyan-200" />
                       <span>
-                        SHARE BOT WITH FRIENDS ({Math.min(10, user?.friendsInvited ?? entitlement?.referralProgress?.friendsInvited ?? 0)}/10) &gt;
+                        SHARE BOT WITH FRIENDS ({Math.min(10, friendsCount)}/10) &gt;
                       </span>
                     </button>
                   </div>
