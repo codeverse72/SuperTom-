@@ -854,6 +854,7 @@ class AdminApiClient {
         badge: string;
         defaultAudience: Segment;
         ctaText: string;
+        openerEmoji?: string;
         includeSecondaryButtons: boolean;
         message: string;
       }>;
@@ -868,6 +869,8 @@ class AdminApiClient {
         includeMiniAppButton: boolean;
         ctaText: string;
         includeSecondaryButtons: boolean;
+        useAnimatedEmojis?: boolean;
+        animatedOpenerEmoji?: string | null;
         lastRunAt: string | null;
         nextRunAt: string | null;
         lastJobId: string | null;
@@ -880,6 +883,20 @@ class AdminApiClient {
           finishedAt?: string;
         } | null;
       };
+      animatedEmojiConfig?: {
+        autoApplyMap: boolean;
+        defaultOpenerEmoji: string | null;
+        ctaIconCustomEmojiId: string | null;
+        importedPacks: string[];
+        entries: Array<{
+          emoji: string;
+          emojiId: string;
+          packName: string;
+          isAnimated?: boolean;
+          isVideo?: boolean;
+        }>;
+      };
+      animatedOpenerPresets?: string[];
       history: Array<{
         id: string;
         jobId?: string;
@@ -908,6 +925,8 @@ class AdminApiClient {
     includeMiniAppButton?: boolean;
     ctaText?: string;
     includeSecondaryButtons?: boolean;
+    useAnimatedEmojis?: boolean;
+    animatedOpenerEmoji?: string | null;
   }) {
     return this.request<{ config: any; message: string }>('/broadcast/auto-wakeup', {
       method: 'PUT',
@@ -927,8 +946,10 @@ class AdminApiClient {
     includeMiniAppButton: boolean;
     ctaText?: string;
     includeSecondaryButtons: boolean;
+    useAnimatedEmojis?: boolean;
+    animatedOpenerEmoji?: string | null;
   }) {
-    return this.request<{ message: string; chatId: string }>('/broadcast/test', {
+    return this.request<{ message: string; chatId: string; usedAnimatedFallback?: boolean }>('/broadcast/test', {
       method: 'POST',
       body: JSON.stringify(payload),
     });
@@ -941,11 +962,48 @@ class AdminApiClient {
     includeMiniAppButton: boolean;
     ctaText?: string;
     includeSecondaryButtons: boolean;
+    useAnimatedEmojis?: boolean;
+    animatedOpenerEmoji?: string | null;
   }) {
     return this.request<{ job: any }>('/broadcast/send', {
       method: 'POST',
       body: JSON.stringify(payload),
     });
+  }
+
+  public async updateAnimatedEmojiSettings(payload: {
+    autoApplyMap?: boolean;
+    defaultOpenerEmoji?: string | null;
+    ctaIconCustomEmojiId?: string | null;
+  }) {
+    return this.request<{ config: any; message: string }>('/broadcast/animated-emojis', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public async importAnimatedEmojiPack(packInput: string) {
+    return this.request<{ config: any; packName: string; importedCount: number; message: string }>(
+      '/broadcast/animated-emojis/import-pack',
+      {
+        method: 'POST',
+        body: JSON.stringify({ packInput }),
+      }
+    );
+  }
+
+  public async addCustomAnimatedEmoji(payload: { emoji: string; emojiId: string; packName?: string }) {
+    return this.request<{ config: any; message: string }>('/broadcast/animated-emojis/custom', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public async removeCustomAnimatedEmoji(emojiId: string) {
+    return this.request<{ config: any; message: string }>(
+      `/broadcast/animated-emojis/${encodeURIComponent(emojiId)}`,
+      { method: 'DELETE' }
+    );
   }
 
   public async getBroadcastJobStatus(jobId: string) {

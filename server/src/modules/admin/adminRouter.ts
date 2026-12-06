@@ -315,5 +315,25 @@ adminRouter.post(
   requireAdminRole(['SUPER_ADMIN', 'ADMIN']),
   AdminBroadcastController.triggerAutoWakeupNow
 );
+adminRouter.put(
+  '/broadcast/animated-emojis',
+  requireAdminRole(['SUPER_ADMIN', 'ADMIN']),
+  AdminBroadcastController.updateAnimatedEmojiSettings
+);
+adminRouter.post(
+  '/broadcast/animated-emojis/import-pack',
+  requireAdminRole(['SUPER_ADMIN', 'ADMIN']),
+  AdminBroadcastController.importEmojiPack
+);
+adminRouter.post(
+  '/broadcast/animated-emojis/custom',
+  requireAdminRole(['SUPER_ADMIN', 'ADMIN']),
+  AdminBroadcastController.addCustomEmojiEntry
+);
+adminRouter.delete(
+  '/broadcast/animated-emojis/:emojiId',
+  requireAdminRole(['SUPER_ADMIN', 'ADMIN']),
+  AdminBroadcastController.removeCustomEmojiEntry
+);
 
 

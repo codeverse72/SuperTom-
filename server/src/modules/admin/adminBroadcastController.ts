@@ -5,9 +5,13 @@ import { env } from '../../config/env.js';
 import { sendSuccess, sendError } from '../../utils/apiResponse.js';
 import { AuthenticatedAdminRequest, recordAuditLog } from '../../middleware/adminAuth.js';
 import {
+  ANIMATED_OPENER_EMOJIS,
   AdminBroadcastService,
   BroadcastAudienceSegment,
+  applyAnimatedEmojiMap,
+  buildEmojiIdMap,
   renderBroadcastMessage,
+  stripTgEmojiTags,
 } from './adminBroadcastService.js';
 
 const AUDIENCE_SEGMENTS = [
@@ -27,6 +31,8 @@ const updateAutoWakeupSchema = z.object({
   includeMiniAppButton: z.boolean().optional(),
   ctaText: z.string().trim().max(64).optional(),
   includeSecondaryButtons: z.boolean().optional(),
+  useAnimatedEmojis: z.boolean().optional(),
+  animatedOpenerEmoji: z.string().trim().max(16).nullable().optional(),
 });
 
 const sendBroadcastSchema = z.object({
@@ -36,6 +42,8 @@ const sendBroadcastSchema = z.object({
   includeMiniAppButton: z.boolean().default(true),
   ctaText: z.string().trim().max(64).optional(),
   includeSecondaryButtons: z.boolean().default(false),
+  useAnimatedEmojis: z.boolean().default(true),
+  animatedOpenerEmoji: z.string().trim().max(16).nullable().optional(),
 });
 
 const testBroadcastSchema = z.object({
@@ -44,6 +52,24 @@ const testBroadcastSchema = z.object({
   includeMiniAppButton: z.boolean().default(true),
   ctaText: z.string().trim().max(64).optional(),
   includeSecondaryButtons: z.boolean().default(false),
+  useAnimatedEmojis: z.boolean().default(true),
+  animatedOpenerEmoji: z.string().trim().max(16).nullable().optional(),
+});
+
+const updateAnimatedEmojiSettingsSchema = z.object({
+  autoApplyMap: z.boolean().optional(),
+  defaultOpenerEmoji: z.string().trim().max(16).nullable().optional(),
+  ctaIconCustomEmojiId: z.string().trim().regex(/^\d{6,25}$/).nullable().optional(),
+});
+
+const importEmojiPackSchema = z.object({
+  packInput: z.string().trim().min(2, 'Enter a t.me/addemoji/... pack link or pack short name').max(200),
+});
+
+const addCustomEmojiSchema = z.object({
+  emoji: z.string().trim().min(1, 'Enter the matching fallback emoji').max(16),
+  emojiId: z.string().trim().regex(/^\d{6,25}$/, 'Enter a valid numeric Telegram custom_emoji_id'),
+  packName: z.string().trim().max(64).optional(),
 });
 
 function isBotTokenConfigured(): boolean {
@@ -56,7 +82,7 @@ export class AdminBroadcastController {
    */
   public static async getOverview(_req: AuthenticatedAdminRequest, res: Response): Promise<void> {
     try {
-      const [audienceCounts, historyRows, autoWakeupConfig] = await Promise.all([
+      const [audienceCounts, historyRows, autoWakeupConfig, animatedEmojiConfig] = await Promise.all([
         AdminBroadcastService.getAudienceCounts(),
         prisma.adminAuditLog.findMany({
           where: { targetEntity: 'TELEGRAM_BROADCAST' },
@@ -69,6 +95,7 @@ export class AdminBroadcastController {
           },
         }),
         AdminBroadcastService.getOrInitAutoWakeupConfig(),
+        AdminBroadcastService.getOrInitAnimatedEmojiConfig(),
       ]);
 
       const history = historyRows.map((row) => {
@@ -99,6 +126,8 @@ export class AdminBroadcastController {
         recentJobs: AdminBroadcastService.listRecentJobs(),
         history,
         autoWakeupConfig,
+        animatedEmojiConfig,
+        animatedOpenerPresets: [...ANIMATED_OPENER_EMOJIS],
       });
     } catch {
       sendError(res, 'Failed to load broadcast overview', 500, 'SERVER_ERROR');
@@ -126,7 +155,15 @@ export class AdminBroadcastController {
       return;
     }
 
-    const { targetIdentifier, message, includeMiniAppButton, ctaText, includeSecondaryButtons } = parse.data;
+    const {
+      targetIdentifier,
+      message,
+      includeMiniAppButton,
+      ctaText,
+      includeSecondaryButtons,
+      useAnimatedEmojis,
+      animatedOpenerEmoji,
+    } = parse.data;
 
     try {
       let targetUser: {
@@ -161,7 +198,11 @@ export class AdminBroadcastController {
         return;
       }
 
-      const rendered = renderBroadcastMessage(
+      const animatedConfig = useAnimatedEmojis
+        ? await AdminBroadcastService.getOrInitAnimatedEmojiConfig()
+        : null;
+
+      let rendered = renderBroadcastMessage(
         message,
         targetUser ?? {
           firstName: 'Admin',
@@ -171,16 +212,30 @@ export class AdminBroadcastController {
         }
       );
 
+      if (!useAnimatedEmojis) {
+        rendered = stripTgEmojiTags(rendered);
+      } else if (animatedConfig?.autoApplyMap) {
+        rendered = applyAnimatedEmojiMap(rendered, buildEmojiIdMap(animatedConfig));
+      }
+
+      const resolvedOpener = useAnimatedEmojis
+        ? animatedOpenerEmoji !== undefined
+          ? animatedOpenerEmoji?.trim() || null
+          : animatedConfig?.defaultOpenerEmoji || null
+        : null;
+
       const replyMarkup = await AdminBroadcastService.buildReplyMarkup({
         includeMiniAppButton,
         ctaText,
         includeSecondaryButtons,
+        ctaIconCustomEmojiId: useAnimatedEmojis ? animatedConfig?.ctaIconCustomEmojiId : null,
       });
 
       const tgResult = await AdminBroadcastService.sendTelegramMessage({
         chatId,
         htmlText: rendered,
         replyMarkup,
+        animatedOpenerEmoji: resolvedOpener,
       });
 
       if (!tgResult.ok) {
@@ -196,14 +251,21 @@ export class AdminBroadcastController {
         newValue: {
           targetIdentifier,
           chatId,
+          useAnimatedEmojis,
+          animatedOpenerEmoji: resolvedOpener,
           messagePreview: message.slice(0, 140),
         },
         req,
       });
 
+      const fallbackNote = tgResult.usedAnimatedFallback
+        ? ' (Note: inline <tg-emoji> tags fell back to standard Unicode emojis because the bot lacks custom emoji authorization or an emoji ID was invalid.)'
+        : '';
+
       sendSuccess(res, {
-        message: `Test broadcast delivered to Telegram chat ${chatId}`,
+        message: `Test broadcast delivered to Telegram chat ${chatId}${tgResult.openerSent ? ' with animated opener emoji' : ''}${fallbackNote}`,
         chatId,
+        usedAnimatedFallback: Boolean(tgResult.usedAnimatedFallback),
       });
     } catch {
       sendError(res, 'Failed to send test broadcast', 500, 'SERVER_ERROR');
@@ -368,6 +430,85 @@ export class AdminBroadcastController {
       sendSuccess(res, { job: result.job, config }, 202);
     } catch {
       sendError(res, 'Failed to trigger wake-up broadcast', 500, 'SERVER_ERROR');
+    }
+  }
+
+  /**
+   * PUT /api/v1/admin/broadcast/animated-emojis
+   */
+  public static async updateAnimatedEmojiSettings(req: AuthenticatedAdminRequest, res: Response): Promise<void> {
+    const parse = updateAnimatedEmojiSettingsSchema.safeParse(req.body);
+    if (!parse.success) {
+      sendError(res, 'Invalid animated emoji settings', 422, 'VALIDATION_ERROR', parse.error.format());
+      return;
+    }
+
+    try {
+      const config = await AdminBroadcastService.updateAnimatedEmojiSettings(parse.data);
+      sendSuccess(res, { config, message: 'Animated emoji settings updated.' });
+    } catch {
+      sendError(res, 'Failed to update animated emoji settings', 500, 'SERVER_ERROR');
+    }
+  }
+
+  /**
+   * POST /api/v1/admin/broadcast/animated-emojis/import-pack
+   */
+  public static async importEmojiPack(req: AuthenticatedAdminRequest, res: Response): Promise<void> {
+    const parse = importEmojiPackSchema.safeParse(req.body);
+    if (!parse.success) {
+      sendError(res, 'Invalid pack link or short name', 422, 'VALIDATION_ERROR', parse.error.format());
+      return;
+    }
+
+    try {
+      const result = await AdminBroadcastService.importCustomEmojiPack(parse.data.packInput);
+      sendSuccess(res, {
+        ...result,
+        message: `Imported ${result.importedCount} animated emojis from "${result.packName}".`,
+      });
+    } catch (err: unknown) {
+      sendError(
+        res,
+        err instanceof Error ? err.message : 'Failed to import Telegram custom emoji pack',
+        400,
+        'EMOJI_PACK_IMPORT_FAILED'
+      );
+    }
+  }
+
+  /**
+   * POST /api/v1/admin/broadcast/animated-emojis/custom
+   */
+  public static async addCustomEmojiEntry(req: AuthenticatedAdminRequest, res: Response): Promise<void> {
+    const parse = addCustomEmojiSchema.safeParse(req.body);
+    if (!parse.success) {
+      sendError(res, 'Provide a valid fallback emoji and numeric custom_emoji_id', 422, 'VALIDATION_ERROR', parse.error.format());
+      return;
+    }
+
+    try {
+      const config = await AdminBroadcastService.upsertCustomEmojiEntry(parse.data);
+      sendSuccess(res, { config, message: `Saved animated emoji ${parse.data.emoji} (${parse.data.emojiId}).` });
+    } catch (err: unknown) {
+      sendError(
+        res,
+        err instanceof Error ? err.message : 'Failed to save custom emoji mapping',
+        400,
+        'CUSTOM_EMOJI_SAVE_FAILED'
+      );
+    }
+  }
+
+  /**
+   * DELETE /api/v1/admin/broadcast/animated-emojis/:emojiId
+   */
+  public static async removeCustomEmojiEntry(req: AuthenticatedAdminRequest, res: Response): Promise<void> {
+    try {
+      const config = await AdminBroadcastService.removeCustomEmojiEntry(req.params.emojiId);
+      sendSuccess(res, { config, message: 'Removed custom emoji mapping.' });
+    } catch {
+      sendError(res, 'Failed to remove custom emoji mapping', 500, 'SERVER_ERROR');
     }
   }
 }

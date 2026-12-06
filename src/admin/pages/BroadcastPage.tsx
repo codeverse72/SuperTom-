@@ -17,6 +17,9 @@ import {
   Timer,
   Play,
   Save,
+  Plus,
+  Trash2,
+  Wand2,
 } from 'lucide-react';
 import { adminApi } from '../services/adminApiClient';
 import { Badge } from '../components/Badge';
@@ -37,6 +40,8 @@ interface AutoWakeupConfig {
   includeMiniAppButton: boolean;
   ctaText: string;
   includeSecondaryButtons: boolean;
+  useAnimatedEmojis?: boolean;
+  animatedOpenerEmoji?: string | null;
   lastRunAt: string | null;
   nextRunAt: string | null;
   lastJobId: string | null;
@@ -57,9 +62,28 @@ interface BroadcastTemplate {
   badge: string;
   defaultAudience: AudienceSegment;
   ctaText: string;
+  openerEmoji?: string;
   includeSecondaryButtons: boolean;
   message: string;
 }
+
+interface AnimatedEmojiEntry {
+  emoji: string;
+  emojiId: string;
+  packName: string;
+  isAnimated?: boolean;
+  isVideo?: boolean;
+}
+
+interface AnimatedEmojiConfig {
+  autoApplyMap: boolean;
+  defaultOpenerEmoji: string | null;
+  ctaIconCustomEmojiId: string | null;
+  importedPacks: string[];
+  entries: AnimatedEmojiEntry[];
+}
+
+const DEFAULT_OPENER_PRESETS = ['🚀', '🎉', '🔥', '💎', '👑', '🎁', '🏆', '⚡', '👍', '🥳'];
 
 interface BroadcastJob {
   id: string;
@@ -133,6 +157,92 @@ function formatSamplePreview(raw: string): string {
     .replace(/&quot;/g, '"');
 }
 
+function renderTelegramPreviewNodes(
+  raw: string,
+  mappedEmojis: Set<string>,
+  useAnimatedEmojis: boolean
+): React.ReactNode {
+  const sample = raw
+    .replace(/\{firstName\}/g, 'Alex')
+    .replace(/\{username\}/g, '@alex_miner')
+    .replace(/\{balance\}/g, '2,450')
+    .replace(/\{referralCode\}/g, 'TOMVIP7')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"');
+
+  const tokenRegex = /(<tg-emoji\b[^>]*>[\s\S]*?<\/tg-emoji>|<b>[\s\S]*?<\/b>|<i>[\s\S]*?<\/i>|<code>[\s\S]*?<\/code>|<[^>]+>)/gi;
+  const parts = sample.split(tokenRegex);
+
+  const highlightMappedEmojis = (text: string, keyPrefix: string): React.ReactNode => {
+    if (!useAnimatedEmojis || mappedEmojis.size === 0) return text;
+    const keys = Array.from(mappedEmojis).sort((a, b) => b.length - a.length);
+    const esc = keys.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    const re = new RegExp(`(${esc.join('|')})`, 'gu');
+    return text.split(re).map((chunk, idx) =>
+      mappedEmojis.has(chunk) ? (
+        <span
+          key={`${keyPrefix}-em-${idx}`}
+          title="Auto-upgraded to Telegram <tg-emoji> animated emoji"
+          className="inline-block animate-pulse px-0.5 rounded bg-amber-400/15 ring-1 ring-amber-400/40"
+        >
+          {chunk}
+        </span>
+      ) : (
+        chunk
+      )
+    );
+  };
+
+  return parts.map((part, idx) => {
+    if (!part) return null;
+    const tgMatch = part.match(/^<tg-emoji\b[^>]*emoji-id="([^"]*)"[^>]*>([\s\S]*?)<\/tg-emoji>$/i);
+    if (tgMatch) {
+      const inner = tgMatch[2];
+      return useAnimatedEmojis ? (
+        <span
+          key={`tg-${idx}`}
+          title={`Telegram Animated Emoji ID: ${tgMatch[1]}`}
+          className="inline-block animate-pulse px-0.5 rounded bg-purple-500/25 ring-1 ring-purple-400/50"
+        >
+          {inner}
+        </span>
+      ) : (
+        inner
+      );
+    }
+    const bMatch = part.match(/^<b>([\s\S]*?)<\/b>$/i);
+    if (bMatch) {
+      return (
+        <strong key={`b-${idx}`} className="font-bold text-white">
+          {highlightMappedEmojis(bMatch[1], `b-${idx}`)}
+        </strong>
+      );
+    }
+    const iMatch = part.match(/^<i>([\s\S]*?)<\/i>$/i);
+    if (iMatch) {
+      return (
+        <em key={`i-${idx}`} className="italic text-slate-200">
+          {highlightMappedEmojis(iMatch[1], `i-${idx}`)}
+        </em>
+      );
+    }
+    const cMatch = part.match(/^<code>([\s\S]*?)<\/code>$/i);
+    if (cMatch) {
+      return (
+        <code key={`c-${idx}`} className="px-1 py-0.5 rounded bg-slate-800/90 text-sky-300 font-mono text-[12px]">
+          {cMatch[1]}
+        </code>
+      );
+    }
+    if (part.startsWith('<') && part.endsWith('>')) {
+      return null;
+    }
+    return <React.Fragment key={`t-${idx}`}>{highlightMappedEmojis(part, `t-${idx}`)}</React.Fragment>;
+  });
+}
+
 export const BroadcastPage: React.FC = () => {
   const [botConfigured, setBotConfigured] = useState(true);
   const [templates, setTemplates] = useState<BroadcastTemplate[]>([]);
@@ -158,6 +268,18 @@ export const BroadcastPage: React.FC = () => {
   const [includeMiniAppButton, setIncludeMiniAppButton] = useState(true);
   const [ctaText, setCtaText] = useState('🚀 Wake Up & Mine');
   const [includeSecondaryButtons, setIncludeSecondaryButtons] = useState(false);
+  const [useAnimatedEmojis, setUseAnimatedEmojis] = useState(true);
+  const [animatedOpenerEmoji, setAnimatedOpenerEmoji] = useState<string | null>('🚀');
+
+  // Animated Emoji Pack state
+  const [animatedConfig, setAnimatedConfig] = useState<AnimatedEmojiConfig | null>(null);
+  const [openerPresets, setOpenerPresets] = useState<string[]>(DEFAULT_OPENER_PRESETS);
+  const [packInput, setPackInput] = useState('');
+  const [isImportingPack, setIsImportingPack] = useState(false);
+  const [customEmojiChar, setCustomEmojiChar] = useState('');
+  const [customEmojiIdInput, setCustomEmojiIdInput] = useState('');
+  const [isSavingCustomEmoji, setIsSavingCustomEmoji] = useState(false);
+  const [showAnimatedStudio, setShowAnimatedStudio] = useState(false);
 
   // Test & Send states
   const [testTarget, setTestTarget] = useState('');
@@ -182,6 +304,12 @@ export const BroadcastPage: React.FC = () => {
         if (res.data.autoWakeupConfig) {
           setAutoWakeup(res.data.autoWakeupConfig);
         }
+        if (res.data.animatedEmojiConfig) {
+          setAnimatedConfig(res.data.animatedEmojiConfig);
+        }
+        if (res.data.animatedOpenerPresets?.length) {
+          setOpenerPresets(res.data.animatedOpenerPresets);
+        }
         if (res.data.activeJob) {
           setActiveJob(res.data.activeJob);
         }
@@ -192,6 +320,9 @@ export const BroadcastPage: React.FC = () => {
           setMessage(first.message);
           setCtaText(first.ctaText);
           setIncludeSecondaryButtons(first.includeSecondaryButtons);
+          setAnimatedOpenerEmoji(
+            first.openerEmoji ?? res.data.animatedEmojiConfig?.defaultOpenerEmoji ?? '🚀'
+          );
           initializedRef.current = true;
         }
       } else {
@@ -246,6 +377,8 @@ export const BroadcastPage: React.FC = () => {
         includeMiniAppButton: autoWakeup.includeMiniAppButton,
         ctaText: autoWakeup.ctaText,
         includeSecondaryButtons: autoWakeup.includeSecondaryButtons,
+        useAnimatedEmojis: autoWakeup.useAnimatedEmojis ?? true,
+        animatedOpenerEmoji: autoWakeup.animatedOpenerEmoji ?? null,
       });
       if (res.success && res.data?.config) {
         setAutoWakeup(res.data.config);
@@ -302,8 +435,82 @@ export const BroadcastPage: React.FC = () => {
     setCtaText(tpl.ctaText);
     setIncludeMiniAppButton(true);
     setIncludeSecondaryButtons(tpl.includeSecondaryButtons);
+    if (useAnimatedEmojis) {
+      setAnimatedOpenerEmoji(tpl.openerEmoji ?? animatedConfig?.defaultOpenerEmoji ?? '🚀');
+    }
     setFeedback(null);
     setConfirmOpen(false);
+  };
+
+  const handleImportPack = async () => {
+    if (!packInput.trim()) {
+      setFeedback({ type: 'error', text: 'Enter a Telegram custom emoji pack link (e.g. t.me/addemoji/PackName) or short name.' });
+      return;
+    }
+    setIsImportingPack(true);
+    setFeedback(null);
+    try {
+      const res = await adminApi.importAnimatedEmojiPack(packInput.trim());
+      if (res.success && res.data) {
+        setAnimatedConfig(res.data.config);
+        setPackInput('');
+        setFeedback({ type: 'success', text: res.data.message });
+      } else {
+        setFeedback({ type: 'error', text: res.error || 'Failed to import emoji pack' });
+      }
+    } finally {
+      setIsImportingPack(false);
+    }
+  };
+
+  const handleAddCustomEmoji = async () => {
+    if (!customEmojiChar.trim() || !customEmojiIdInput.trim()) {
+      setFeedback({ type: 'error', text: 'Enter both a fallback emoji (e.g. 🚀) and numeric custom_emoji_id.' });
+      return;
+    }
+    setIsSavingCustomEmoji(true);
+    setFeedback(null);
+    try {
+      const res = await adminApi.addCustomAnimatedEmoji({
+        emoji: customEmojiChar.trim(),
+        emojiId: customEmojiIdInput.trim(),
+      });
+      if (res.success && res.data) {
+        setAnimatedConfig(res.data.config);
+        setCustomEmojiChar('');
+        setCustomEmojiIdInput('');
+        setFeedback({ type: 'success', text: res.data.message });
+      } else {
+        setFeedback({ type: 'error', text: res.error || 'Failed to save custom emoji' });
+      }
+    } finally {
+      setIsSavingCustomEmoji(false);
+    }
+  };
+
+  const handleToggleAutoApplyMap = async (checked: boolean) => {
+    const res = await adminApi.updateAnimatedEmojiSettings({ autoApplyMap: checked });
+    if (res.success && res.data) {
+      setAnimatedConfig(res.data.config);
+    }
+  };
+
+  const handleSetCtaIcon = async (emojiId: string | null) => {
+    const res = await adminApi.updateAnimatedEmojiSettings({ ctaIconCustomEmojiId: emojiId });
+    if (res.success && res.data) {
+      setAnimatedConfig(res.data.config);
+      setFeedback({
+        type: 'success',
+        text: emojiId ? `Set CTA button animated icon (${emojiId}).` : 'Cleared CTA button animated icon.',
+      });
+    }
+  };
+
+  const handleRemoveCustomEmoji = async (emojiId: string) => {
+    const res = await adminApi.removeCustomAnimatedEmoji(emojiId);
+    if (res.success && res.data) {
+      setAnimatedConfig(res.data.config);
+    }
   };
 
   const insertSnippet = (snippet: string) => {
@@ -341,6 +548,8 @@ export const BroadcastPage: React.FC = () => {
         includeMiniAppButton,
         ctaText,
         includeSecondaryButtons,
+        useAnimatedEmojis,
+        animatedOpenerEmoji: useAnimatedEmojis ? animatedOpenerEmoji : null,
       });
       if (res.success && res.data) {
         setFeedback({ type: 'success', text: res.data.message });
@@ -363,6 +572,8 @@ export const BroadcastPage: React.FC = () => {
         includeMiniAppButton,
         ctaText,
         includeSecondaryButtons,
+        useAnimatedEmojis,
+        animatedOpenerEmoji: useAnimatedEmojis ? animatedOpenerEmoji : null,
       });
       if (res.success && res.data?.job) {
         setActiveJob(res.data.job);
@@ -675,6 +886,48 @@ export const BroadcastPage: React.FC = () => {
                 />
                 <span className="text-xs font-semibold text-slate-200">Attach Payout Channel & Support</span>
               </label>
+
+              <div className="p-2.5 rounded-xl bg-[#080312]/70 border border-amber-500/30 space-y-2">
+                <label className="flex items-center justify-between gap-2 cursor-pointer">
+                  <span className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+                    <Wand2 className="w-3.5 h-3.5" />
+                    <span>Animated Emojis</span>
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={autoWakeup.useAnimatedEmojis !== false}
+                    onChange={(e) =>
+                      setAutoWakeup((prev) =>
+                        prev ? { ...prev, useAnimatedEmojis: e.target.checked } : prev
+                      )
+                    }
+                    className="accent-amber-400 w-3.5 h-3.5"
+                  />
+                </label>
+                {autoWakeup.useAnimatedEmojis !== false && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] text-slate-400">Hero Opener:</span>
+                    <select
+                      value={autoWakeup.animatedOpenerEmoji ?? ''}
+                      onChange={(e) =>
+                        setAutoWakeup((prev) =>
+                          prev
+                            ? { ...prev, animatedOpenerEmoji: e.target.value || null }
+                            : prev
+                        )
+                      }
+                      className="rounded-lg bg-[#140B29] border border-purple-700/60 px-2 py-1 text-xs font-bold text-white focus:border-amber-400 focus:outline-none"
+                    >
+                      <option value="">Inline only (no opener)</option>
+                      {openerPresets.map((em) => (
+                        <option key={em} value={em}>
+                          {em} Animated Opener
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -817,6 +1070,193 @@ export const BroadcastPage: React.FC = () => {
             className="w-full rounded-2xl bg-[#080312] border border-purple-800/60 focus:border-amber-400/70 focus:outline-none p-3.5 text-sm text-white font-mono leading-relaxed"
           />
 
+          {/* Animated Emojis Controls & Custom <tg-emoji> Studio */}
+          <div className="rounded-2xl bg-[#140B29] border border-amber-500/30 p-3.5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={useAnimatedEmojis}
+                  onChange={(e) => setUseAnimatedEmojis(e.target.checked)}
+                  className="accent-amber-400 w-4 h-4"
+                />
+                <span className="text-xs font-extrabold text-amber-300 flex items-center gap-1.5">
+                  <Wand2 className="w-3.5 h-3.5" />
+                  <span>Use Animated Emojis in Broadcast</span>
+                </span>
+              </label>
+
+              <button
+                type="button"
+                onClick={() => setShowAnimatedStudio((v) => !v)}
+                className="px-2.5 py-1 rounded-lg bg-purple-950 hover:bg-purple-900 border border-purple-700/50 text-[11px] font-bold text-purple-200 cursor-pointer"
+              >
+                {showAnimatedStudio ? 'Hide Custom Emoji Packs' : 'Manage <tg-emoji> Packs & IDs'}
+              </button>
+            </div>
+
+            {useAnimatedEmojis && (
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] text-slate-400 font-semibold mr-1">Animated Opener:</span>
+                  <button
+                    type="button"
+                    onClick={() => setAnimatedOpenerEmoji(null)}
+                    className={`px-2 py-0.5 rounded-lg text-[11px] font-bold border cursor-pointer ${
+                      !animatedOpenerEmoji
+                        ? 'bg-amber-500/20 border-amber-400 text-amber-300'
+                        : 'bg-[#080312] border-purple-800/60 text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    None
+                  </button>
+                  {openerPresets.map((em) => (
+                    <button
+                      key={em}
+                      type="button"
+                      onClick={() => setAnimatedOpenerEmoji(em)}
+                      className={`px-2 py-0.5 rounded-lg text-sm border cursor-pointer transition-transform ${
+                        animatedOpenerEmoji === em
+                          ? 'bg-amber-500/25 border-amber-400 scale-110 shadow-sm shadow-amber-500/30'
+                          : 'bg-[#080312] border-purple-800/60 hover:border-purple-500'
+                      }`}
+                      title={`Send native animated ${em} emoji before broadcast`}
+                    >
+                      {em}
+                    </button>
+                  ))}
+                </div>
+
+                {animatedConfig?.entries && animatedConfig.entries.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] text-purple-300 font-semibold mr-1">Insert &lt;tg-emoji&gt;:</span>
+                    {animatedConfig.entries.slice(0, 18).map((entry) => (
+                      <button
+                        key={entry.emojiId}
+                        type="button"
+                        onClick={() =>
+                          insertSnippet(`<tg-emoji emoji-id="${entry.emojiId}">${entry.emoji}</tg-emoji>`)
+                        }
+                        title={`Insert ${entry.emoji} (${entry.packName} · ${entry.emojiId})`}
+                        className="px-2 py-0.5 rounded-lg bg-[#080312] hover:bg-purple-900/70 border border-purple-700/50 text-xs flex items-center gap-1 cursor-pointer"
+                      >
+                        <span>{entry.emoji}</span>
+                        <span className="text-[9px] text-purple-300/80 font-mono">✨</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {showAnimatedStudio && animatedConfig && (
+                  <div className="pt-2.5 border-t border-purple-900/50 space-y-2.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="flex items-center gap-2 cursor-pointer text-slate-300">
+                        <input
+                          type="checkbox"
+                          checked={animatedConfig.autoApplyMap}
+                          onChange={(e) => handleToggleAutoApplyMap(e.target.checked)}
+                          className="accent-amber-400 w-3.5 h-3.5"
+                        />
+                        <span>Auto-convert matching plain emojis in templates using mapped IDs</span>
+                      </label>
+                      {animatedConfig.ctaIconCustomEmojiId && (
+                        <button
+                          type="button"
+                          onClick={() => handleSetCtaIcon(null)}
+                          className="text-[11px] text-rose-300 hover:underline cursor-pointer"
+                        >
+                          Clear CTA Icon
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={packInput}
+                        onChange={(e) => setPackInput(e.target.value)}
+                        placeholder="Paste t.me/addemoji/PackName or pack short name"
+                        className="flex-1 rounded-xl bg-[#080312] border border-purple-800/60 px-3 py-1.5 text-xs text-white focus:border-amber-400/70 focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleImportPack}
+                        disabled={isImportingPack}
+                        className="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 font-bold flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>{isImportingPack ? 'Importing...' : 'Import Pack'}</span>
+                      </button>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2 items-center">
+                      <input
+                        type="text"
+                        value={customEmojiChar}
+                        onChange={(e) => setCustomEmojiChar(e.target.value)}
+                        placeholder="Emoji (🚀)"
+                        className="w-24 rounded-xl bg-[#080312] border border-purple-800/60 px-2.5 py-1.5 text-xs text-white focus:border-amber-400/70 focus:outline-none"
+                      />
+                      <input
+                        type="text"
+                        value={customEmojiIdInput}
+                        onChange={(e) => setCustomEmojiIdInput(e.target.value)}
+                        placeholder="custom_emoji_id (e.g. from @EmojiIdBot)"
+                        className="flex-1 min-w-[180px] rounded-xl bg-[#080312] border border-purple-800/60 px-2.5 py-1.5 text-xs font-mono text-white focus:border-amber-400/70 focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAddCustomEmoji}
+                        disabled={isSavingCustomEmoji}
+                        className="px-3 py-1.5 rounded-xl bg-purple-800/60 hover:bg-purple-700/70 border border-purple-500/40 text-white font-bold cursor-pointer disabled:opacity-50"
+                      >
+                        {isSavingCustomEmoji ? 'Saving...' : 'Add ID'}
+                      </button>
+                    </div>
+
+                    {animatedConfig.entries.length > 0 && (
+                      <div className="max-h-32 overflow-y-auto flex flex-wrap gap-1.5 pt-1">
+                        {animatedConfig.entries.map((entry) => (
+                          <div
+                            key={`manage-${entry.emojiId}`}
+                            className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-[#080312] border border-purple-900/60 text-[11px]"
+                          >
+                            <span>{entry.emoji}</span>
+                            <span className="font-mono text-slate-400">{entry.emojiId.slice(0, 8)}…</span>
+                            <button
+                              type="button"
+                              onClick={() => handleSetCtaIcon(entry.emojiId)}
+                              title="Use as CTA button animated icon"
+                              className={`text-[10px] font-bold cursor-pointer ${
+                                animatedConfig.ctaIconCustomEmojiId === entry.emojiId
+                                  ? 'text-emerald-400'
+                                  : 'text-amber-300 hover:underline'
+                              }`}
+                            >
+                              {animatedConfig.ctaIconCustomEmojiId === entry.emojiId ? 'CTA ✓' : 'Set CTA'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveCustomEmoji(entry.emojiId)}
+                              title="Remove mapping"
+                              className="text-slate-500 hover:text-rose-400 cursor-pointer"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <p className="text-[11px] text-slate-400 leading-relaxed">
+                      Tip: Native animated opener emojis always animate for every Telegram user. Inline <code>&lt;tg-emoji&gt;</code> &amp; button icons animate on Telegram when the bot owner has Telegram Premium (or Fragment username) and automatically fall back to standard emojis otherwise.
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
           {/* Button Options */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
             <label className="flex items-center gap-2.5 p-3 rounded-xl bg-[#140B29] border border-purple-900/40 cursor-pointer">
@@ -889,9 +1329,30 @@ export const BroadcastPage: React.FC = () => {
             </h3>
 
             <div className="rounded-2xl bg-[#18222d] border border-slate-700/60 p-4 space-y-2.5 text-[13px] text-slate-100 shadow-inner">
+              {useAnimatedEmojis && animatedOpenerEmoji && (
+                <div className="flex items-center gap-2 pb-1">
+                  <span className="text-3xl inline-block animate-bounce select-none" title="Native Telegram Animated Emoji Opener">
+                    {animatedOpenerEmoji}
+                  </span>
+                  <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">
+                    Animated Opener
+                  </span>
+                </div>
+              )}
+
               <div className="text-[11px] font-bold text-sky-400">SuperTom Earns · Bot</div>
               <div className="whitespace-pre-wrap leading-relaxed break-words">
-                {message.trim() ? formatSamplePreview(message) : 'Your preview will appear here...'}
+                {message.trim()
+                  ? renderTelegramPreviewNodes(
+                      message,
+                      new Set(
+                        animatedConfig?.autoApplyMap
+                          ? animatedConfig.entries.map((e) => e.emoji)
+                          : []
+                      ),
+                      useAnimatedEmojis
+                    )
+                  : 'Your preview will appear here...'}
               </div>
 
               {(includeMiniAppButton || includeSecondaryButtons) && (
