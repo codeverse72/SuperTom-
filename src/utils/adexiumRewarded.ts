@@ -40,13 +40,14 @@ export interface AdexiumWidgetInstance {
   on: (event: string, cb: (...args: any[]) => void) => void;
   off: (event: string, cb: (...args: any[]) => void) => void;
   requestAd?: (adFormat?: string, motivated?: boolean) => Promise<unknown[]>;
-  requestRewardedAd?: (adFormat?: string) => void;
-  displayAd: (ad: unknown, adFormat?: string) => void;
+  requestRewardedAd?: (adFormat?: string) => Promise<unknown[]> | void;
+  displayAd: (ads: unknown[], adFormat?: string) => void;
   autoMode?: () => void;
+  user?: { initData?: string; [key: string]: unknown };
 }
 
 export interface AdexiumWidgetConstructor {
-  new (config: { wid: string; adFormat: string }): AdexiumWidgetInstance;
+  new (config: { wid: string; adFormat: string; debug?: boolean }): AdexiumWidgetInstance;
 }
 
 declare global {
@@ -61,6 +62,7 @@ declare global {
     AdexiumWidget?: AdexiumWidgetConstructor;
     adexiumWidget?: AdexiumWidgetInstance;
     __adexiumWidget?: AdexiumWidgetInstance;
+    __adexiumWidgetCreatedAt?: number;
   }
 }
 
@@ -75,13 +77,17 @@ export interface AdSessionResult {
 
 export const DEFAULT_ADSGRAM_BLOCK_ID = '59392';
 export const DEFAULT_ADEXIUM_WID = 'dd81f1ec-401b-498c-a2f3-0a4bb0032b59';
-const AD_LOAD_TIMEOUT_MS = 4_500; // Fast 4.5s timeout before failing over
+const AD_LOAD_TIMEOUT_MS = 7_000; // Matches mobile network conditions before failing over
 const AD_PLAYBACK_TIMEOUT_MS = 90_000; // 90s max playback safety
+const ADEXIUM_MAX_WIDGET_AGE_MS = 8 * 60 * 1000; // Recreate before Adexium's 10-min afV2 sessionStartTime limit
+const MIN_REWARDED_VIEW_MS = 4_000; // Matches backend MIN_VIEW_DURATION_MS
 const MAX_TELEGRAM_AUTH_AGE_SECONDS = 86_400; // 24 hours (matches JWT session window)
 
 let currentActiveSession: Promise<AdSessionResult> | null = null;
 let cachedAdsgramController: AdsgramAdController | null = null;
 let cachedAdsgramKey: string | null = null;
+let adexiumWidgetCreatedAt = 0;
+let adexiumNeedsReset = false;
 
 function getAdsgramBlockId(): string {
   const envVal = (import.meta as { env?: Record<string, string | undefined> }).env
@@ -148,19 +154,26 @@ export function checkTelegramAuthFreshness(): { isFresh: boolean; reason?: strin
 }
 
 /**
- * Retrieves or safely instantiates the Adexium singleton widget.
+ * Retrieves or safely instantiates (and refreshes if stale/stuck) the Adexium singleton widget.
  */
-export function getAdexiumWidget(): AdexiumWidgetInstance | null {
+export function getAdexiumWidget(forceReset = false): AdexiumWidgetInstance | null {
   if (typeof window === 'undefined') {
     return null;
   }
 
-  if (window.__adexiumWidget) {
-    return window.__adexiumWidget;
-  }
+  const createdAt = adexiumWidgetCreatedAt || window.__adexiumWidgetCreatedAt || 0;
+  const isStale = createdAt > 0 && Date.now() - createdAt > ADEXIUM_MAX_WIDGET_AGE_MS;
+  const shouldRecreate = forceReset || adexiumNeedsReset || isStale;
 
-  if (window.adexiumWidget) {
-    return window.adexiumWidget;
+  if (!shouldRecreate) {
+    const existing = window.__adexiumWidget || window.adexiumWidget || null;
+    if (existing) {
+      const freshInitData = getRawTelegramInitData();
+      if (freshInitData && existing.user) {
+        existing.user.initData = freshInitData;
+      }
+      return existing;
+    }
   }
 
   if (window.AdexiumWidget) {
@@ -168,8 +181,17 @@ export function getAdexiumWidget(): AdexiumWidgetInstance | null {
       const widget = new window.AdexiumWidget({
         wid: getAdexiumWid(),
         adFormat: 'interstitial',
+        debug: isAdsDebugRequested(),
       });
+      const freshInitData = getRawTelegramInitData();
+      if (freshInitData && widget.user) {
+        widget.user.initData = freshInitData;
+      }
       window.__adexiumWidget = widget;
+      window.adexiumWidget = widget;
+      adexiumWidgetCreatedAt = Date.now();
+      window.__adexiumWidgetCreatedAt = adexiumWidgetCreatedAt;
+      adexiumNeedsReset = false;
       return widget;
     } catch (err) {
       console.warn('[Adexium] SDK initialization deferred:', err);
@@ -301,6 +323,7 @@ async function runAdexiumSession(
     let settled = false;
     let displayTriggered = false;
     let adDisplayed = false;
+    let playbackCompleted = false;
     let displayStartTime = 0;
     let loadTimeoutId: number | undefined;
     let playbackTimeoutId: number | undefined;
@@ -311,7 +334,7 @@ async function runAdexiumSession(
       widget!.off('adReceived', handleAdReceived);
       widget!.off('adDisplayed', handleAdDisplayed);
       widget!.off('adPlaybackCompleted', handleAdCompleted);
-      widget!.off('adRedirected', handleAdCompleted);
+      widget!.off('adRedirected', handleAdRedirected);
       widget!.off('adClosed', handleAdClosed);
       widget!.off('noAdFound', handleNoAdFound);
       widget!.off('requestAdError', handleRequestError);
@@ -330,15 +353,18 @@ async function runAdexiumSession(
 
     const triggerDisplayOnce = (ad: unknown, format?: string) => {
       if (displayTriggered || settled) return;
-      const adPayload = Array.isArray(ad) ? ad[0] : ad;
-      if (!adPayload) {
+      // AdexiumWidget.displayAd(ads, format) strictly requires a non-empty Array (accesses ads[0])
+      const adList = Array.isArray(ad) ? ad : ad ? [ad] : [];
+      if (adList.length === 0) {
         handleNoAdFound();
         return;
       }
       displayTriggered = true;
       try {
-        widget!.displayAd(adPayload, format || 'interstitial');
+        const firstAd = adList[0] as { adFormat?: string } | undefined;
+        widget!.displayAd(adList, format || firstAd?.adFormat || 'interstitial');
       } catch (err) {
+        adexiumNeedsReset = true;
         console.warn('[Adexium] displayAd error:', err);
         finish({
           completed: false,
@@ -351,6 +377,8 @@ async function runAdexiumSession(
     };
 
     loadTimeoutId = window.setTimeout(() => {
+      // Timed out before displayAd cleared showStates — reset singleton on next run to prevent 0x191
+      adexiumNeedsReset = true;
       finish({
         completed: false,
         state: 'FAILED',
@@ -372,6 +400,7 @@ async function runAdexiumSession(
         loadTimeoutId = undefined;
       }
       playbackTimeoutId = window.setTimeout(() => {
+        adexiumNeedsReset = true;
         finish({
           completed: false,
           state: 'FAILED',
@@ -385,10 +414,10 @@ async function runAdexiumSession(
     };
 
     const handleAdCompleted = () => {
-      // Settle in handleAdClosed
+      playbackCompleted = true;
     };
 
-    const handleAdClosed = async () => {
+    const finalizeDisplayedAd = async (reasonLabel: 'closed' | 'redirected') => {
       if (!adDisplayed) {
         finish({
           completed: false,
@@ -401,9 +430,34 @@ async function runAdexiumSession(
       }
 
       const viewDurationMs = Date.now() - displayStartTime;
+      if (!playbackCompleted && viewDurationMs < MIN_REWARDED_VIEW_MS) {
+        const msg =
+          reasonLabel === 'redirected'
+            ? 'Please view the advertisement for at least 4 seconds before clicking away.'
+            : 'Ad closed early. Watch until the timer finishes to earn progress.';
+        onStateChange?.('FAILED', msg);
+        finish({
+          completed: false,
+          state: 'FAILED',
+          provider: 'adexium',
+          message: msg,
+          canFallback: false,
+        });
+        return;
+      }
+
       onStateChange?.('VERIFYING_REWARD', 'Verifying advertisement completion...');
       const verified = await verifyAndCompleteAdSession('adexium', sessionPromise, viewDurationMs, onStateChange);
       finish(verified);
+    };
+
+    const handleAdRedirected = () => {
+      // Clicking an Adexium banner CTA emits adRedirected & closes banner WITHOUT emitting adClosed
+      void finalizeDisplayedAd('redirected');
+    };
+
+    const handleAdClosed = () => {
+      void finalizeDisplayedAd('closed');
     };
 
     const handleNoAdFound = () => {
@@ -417,6 +471,7 @@ async function runAdexiumSession(
     };
 
     const handleRequestError = () => {
+      adexiumNeedsReset = true;
       finish({
         completed: false,
         state: 'FAILED',
@@ -429,17 +484,23 @@ async function runAdexiumSession(
     widget!.on('adReceived', handleAdReceived);
     widget!.on('adDisplayed', handleAdDisplayed);
     widget!.on('adPlaybackCompleted', handleAdCompleted);
-    widget!.on('adRedirected', handleAdCompleted);
+    widget!.on('adRedirected', handleAdRedirected);
     widget!.on('adClosed', handleAdClosed);
     widget!.on('noAdFound', handleNoAdFound);
     widget!.on('requestAdError', handleRequestError);
 
     try {
-      if (typeof widget!.requestAd === 'function') {
-        widget!
-          .requestAd('interstitial', false)
+      const requestPromise =
+        typeof widget!.requestRewardedAd === 'function'
+          ? widget!.requestRewardedAd('interstitial')
+          : typeof widget!.requestAd === 'function'
+          ? widget!.requestAd('interstitial', true)
+          : undefined;
+
+      if (requestPromise && typeof (requestPromise as Promise<unknown[]>).then === 'function') {
+        (requestPromise as Promise<unknown[]>)
           .then((ads) => {
-            if (ads && (!Array.isArray(ads) || ads.length > 0)) {
+            if (Array.isArray(ads) && ads.length > 0) {
               triggerDisplayOnce(ads, 'interstitial');
             } else {
               handleNoAdFound();
@@ -449,9 +510,7 @@ async function runAdexiumSession(
             console.warn('[Adexium] requestAd rejected:', err);
             handleRequestError();
           });
-      } else if (typeof widget!.requestRewardedAd === 'function') {
-        widget!.requestRewardedAd('interstitial');
-      } else {
+      } else if (typeof widget!.requestRewardedAd !== 'function' && typeof widget!.requestAd !== 'function') {
         handleRequestError();
       }
     } catch (err) {

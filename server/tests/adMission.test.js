@@ -1,5 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 
 const WATCH_ADS_MISSION_ID = 'm7_watch_30_ads';
 const WATCH_ADS_DAILY_TARGET = 12;
@@ -164,6 +165,27 @@ describe('Daily Watch 12 Ads Quest (m7_watch_30_ads)', () => {
       now: new Date(today.getTime() + 20_000),
     });
     assert.equal(sameDayClaimed.errorCode, 'MISSION_ALREADY_CLAIMED');
+  });
+
+  test('Adexium SDK client wrapper passes array to displayAd, handles adRedirected, and guards stale sessions', () => {
+    const adexiumSrc = fs.readFileSync(
+      new URL('../../src/utils/adexiumRewarded.ts', import.meta.url),
+      'utf8'
+    );
+    const indexHtmlSrc = fs.readFileSync(
+      new URL('../../index.html', import.meta.url),
+      'utf8'
+    );
+
+    assert.ok(
+      !adexiumSrc.includes('const adPayload = Array.isArray(ad) ? ad[0] : ad'),
+      'Must NOT unwrap ad[0] before calling AdexiumWidget.displayAd(ads)'
+    );
+    assert.ok(adexiumSrc.includes('widget!.displayAd(adList,'), 'displayAd must receive non-empty array');
+    assert.ok(adexiumSrc.includes('requestRewardedAd'), 'Must invoke requestRewardedAd for motivated ads');
+    assert.ok(adexiumSrc.includes('handleAdRedirected'), 'Must settle session when adRedirected fires');
+    assert.ok(adexiumSrc.includes('ADEXIUM_MAX_WIDGET_AGE_MS'), 'Must refresh widget before 10m afV2 session timeout');
+    assert.ok(indexHtmlSrc.includes('try {') && indexHtmlSrc.includes('new AdexiumWidget'), 'index.html init must be try/catch guarded');
   });
 });
 
