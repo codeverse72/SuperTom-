@@ -9,6 +9,7 @@ import {
   AlertCircle,
   Wallet,
   Sparkles,
+  ChevronRight,
 } from 'lucide-react';
 import { CratePurchaseIntentDto, CrateTierDto, PaymentMethodDto } from '../services/types';
 import { paymentService } from '../services/paymentService';
@@ -150,14 +151,100 @@ export const CratePurchaseModal: React.FC<CratePurchaseModalProps> = ({
     }
   };
 
-  const openExternalWallet = (url?: string) => {
-    if (!url) return;
+  const openSafeUrl = (launcherUrl?: string, deepLinkFallback?: string) => {
+    if (!launcherUrl) return;
     const webApp = window.Telegram?.WebApp;
-    if (webApp?.openLink && url.startsWith('https://')) {
-      webApp.openLink(url, { try_instant_view: false });
+
+    if (launcherUrl.startsWith('https://t.me/') || launcherUrl.startsWith('tg:')) {
+      if (webApp?.openTelegramLink) {
+        webApp.openTelegramLink(launcherUrl);
+        return;
+      }
+    }
+
+    if (webApp?.openLink && launcherUrl.startsWith('https://')) {
+      try {
+        webApp.openLink(launcherUrl, { try_instant_view: false });
+        return;
+      } catch {
+        // Fallback below
+      }
+    }
+
+    if (deepLinkFallback) {
+      try {
+        window.location.href = deepLinkFallback;
+        return;
+      } catch {}
+    }
+
+    try {
+      const opened = window.open(launcherUrl, '_blank', 'noopener,noreferrer');
+      if (!opened) {
+        window.location.assign(launcherUrl);
+      }
+    } catch {
+      window.location.assign(launcherUrl);
+    }
+  };
+
+  const isTonPurchase = Boolean(
+    intent &&
+      (intent.network.toUpperCase().includes('TON') || intent.currency.toUpperCase() === 'TON')
+  );
+
+  const keeperUniversalUrl = intent
+    ? intent.walletLinks?.keeperUniversalUrl ||
+      intent.walletLinks?.tonkeeperUniversalUrl ||
+      `https://app.tonkeeper.com/transfer/${intent.receivingAddress}?amount=${intent.rawUnits}&text=${encodeURIComponent(intent.paymentReference)}`
+    : '';
+
+  const keeperDeepLink = intent
+    ? intent.walletLinks?.keeperDeepLink ||
+      intent.walletLinks?.tonDeepLink ||
+      `ton://transfer/${intent.receivingAddress}?amount=${intent.rawUnits}&text=${encodeURIComponent(intent.paymentReference)}`
+    : '';
+
+  const trustWalletUrl = intent
+    ? intent.walletLinks?.trustWalletUrl ||
+      (isTonPurchase
+        ? `https://link.trustwallet.com/send?address=${intent.receivingAddress}&asset=c607`
+        : `https://link.trustwallet.com/send?address=${intent.receivingAddress}`)
+    : '';
+
+  const copyablePaymentLink = intent
+    ? (isTonPurchase ? keeperUniversalUrl : trustWalletUrl) ||
+      intent.walletLinks?.tronUri ||
+      intent.walletLinks?.solanaPayUri ||
+      intent.walletLinks?.eip681Uri ||
+      intent.receivingAddress
+    : '';
+
+  const handlePayWithKeeper = () => {
+    if (!intent) return;
+    if (!isTonPurchase) {
+      setErrorMsg(`Keeper (Tonkeeper) supports TON only. Please use Pay with Trust Wallet for ${intent.network}.`);
       return;
     }
-    window.open(url, '_blank', 'noopener,noreferrer');
+    setErrorMsg(null);
+    setStatusMessage('Opened Keeper (Tonkeeper). Paste your transaction hash or click Verify after sending.');
+    openSafeUrl(keeperUniversalUrl, keeperDeepLink);
+  };
+
+  const handlePayWithTrustWallet = () => {
+    if (!intent) return;
+    setErrorMsg(null);
+    setStatusMessage('Opened Trust Wallet. Paste your transaction hash and click Verify after transfer.');
+    openSafeUrl(trustWalletUrl);
+  };
+
+  const handleCopyAllDetails = () => {
+    if (!intent) return;
+    let text = `--- SuperTom Crate Payment Details ---\nCrate: ${intent.crateName} ($${intent.priceUsdt.toFixed(2)} USDT)\nNetwork: ${intent.network}\nAddress: ${intent.receivingAddress}\nExact Amount: ${intent.expectedCryptoAmount} ${intent.currency}\nPayment Ref / Memo: ${intent.paymentReference}`;
+    if (intent.tokenContract) {
+      text += `\nToken Contract: ${intent.tokenContract}`;
+    }
+    handleCopy('all_details', text);
   };
 
   return (
@@ -322,27 +409,134 @@ export const CratePurchaseModal: React.FC<CratePurchaseModalProps> = ({
               </div>
             </div>
 
-            {/* Wallet Launchers */}
-            <div className="flex flex-wrap gap-2">
-              {intent.network.toUpperCase() === 'TON' && (
+            {/* Two-Wallet Protocol: Pay with Keeper / Trust Wallet + Copy Link (Matching Deposit Section) */}
+            <div className="rounded-2xl bg-[#111827] border border-[#1F2937] p-3 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+                  <span>Choose Wallet (Two-Wallet Protocol)</span>
+                </span>
+                <span className="text-[10px] text-cyan-300 font-mono font-bold bg-cyan-950/80 px-2 py-0.5 rounded-full border border-cyan-800/40">
+                  {intent.network}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {isTonPurchase ? (
+                  <button
+                    type="button"
+                    onClick={handlePayWithKeeper}
+                    className="w-full p-2.5 rounded-xl bg-gradient-to-r from-[#0098EA] via-[#00B4D8] to-[#0077B5] hover:brightness-110 active:scale-[0.98] text-white font-black text-xs uppercase tracking-wider flex items-center justify-between shadow-[0_0_18px_rgba(0,180,216,0.3)] transition-all cursor-pointer border border-cyan-300/40"
+                  >
+                    <div className="flex items-center gap-2 text-left">
+                      <span className="text-sm">🟢</span>
+                      <div>
+                        <div className="leading-tight font-black">Pay with Keeper</div>
+                        <div className="text-[9px] font-normal text-cyan-100 opacity-90">
+                          Auto-fills {intent.expectedCryptoAmount} {intent.currency} &amp; memo
+                        </div>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-white shrink-0" />
+                  </button>
+                ) : (
+                  <div className="w-full p-2.5 rounded-xl bg-slate-900/40 border border-slate-800 text-slate-500 text-xs flex items-center justify-between opacity-65">
+                    <div className="flex items-center gap-2 text-left">
+                      <span className="text-sm grayscale opacity-60">⚪</span>
+                      <div>
+                        <div className="leading-tight font-bold text-slate-400">Keeper (TON Only)</div>
+                        <div className="text-[9px] font-normal text-slate-500">
+                          Not supported on {intent.network}
+                        </div>
+                      </div>
+                    </div>
+                    <span className="text-[9px] font-mono font-bold uppercase bg-slate-800 px-1.5 py-0.5 rounded text-slate-400">
+                      Disabled
+                    </span>
+                  </div>
+                )}
+
                 <button
                   type="button"
-                  onClick={handlePayWithTonConnect}
-                  className="flex-1 py-2 px-3 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200 text-xs font-bold cursor-pointer"
+                  onClick={handlePayWithTrustWallet}
+                  className="w-full p-2.5 rounded-xl bg-gradient-to-r from-[#0500FF] via-[#0052FF] to-[#00A3FF] hover:brightness-110 active:scale-[0.98] text-white font-black text-xs uppercase tracking-wider flex items-center justify-between shadow-[0_0_18px_rgba(0,82,255,0.35)] transition-all cursor-pointer border border-blue-400/40"
                 >
-                  {isTonConnected ? 'Pay with TON Connect' : 'Connect TON Wallet'}
+                  <div className="flex items-center gap-2 text-left">
+                    <ShieldCheck className="w-4 h-4 text-emerald-300 shrink-0" />
+                    <div>
+                      <div className="leading-tight font-black">Pay with Trust Wallet</div>
+                      <div className="text-[9px] font-normal text-blue-100 opacity-90">
+                        Direct send for {intent.currency} on {intent.network}
+                      </div>
+                    </div>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-white shrink-0" />
                 </button>
-              )}
-              {intent.walletLinks?.trustWalletUrl && (
+              </div>
+
+              {/* Copy Link + Copy Details Row */}
+              <div className="p-2 rounded-xl bg-[#040813] border border-cyan-500/25 flex items-center justify-between gap-2">
+                <span className="flex-1 min-w-0 font-mono text-[10px] text-cyan-200 truncate select-all">
+                  {copyablePaymentLink}
+                </span>
                 <button
                   type="button"
-                  onClick={() => openExternalWallet(intent.walletLinks?.trustWalletUrl)}
-                  className="flex-1 py-2 px-3 rounded-xl bg-purple-900/50 hover:bg-purple-800/60 border border-purple-500/40 text-purple-200 text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+                  onClick={() => handleCopy('pay_link', copyablePaymentLink)}
+                  className="px-2.5 py-1 rounded-lg bg-[#1E293B] hover:bg-[#273549] text-[#F9FAFB] border border-[#334155] text-[10px] font-bold flex items-center gap-1 shrink-0 active:scale-95 transition-all cursor-pointer"
                 >
-                  <span>Trust Wallet</span>
-                  <ExternalLink className="w-3 h-3" />
+                  {copiedKey === 'pay_link' ? (
+                    <>
+                      <Check className="w-3 h-3 text-emerald-400" />
+                      <span className="text-emerald-400">Copied!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3 h-3 text-cyan-300" />
+                      <span>Copy Link</span>
+                    </>
+                  )}
                 </button>
-              )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                {isTonPurchase && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => openSafeUrl('https://t.me/wallet')}
+                      className="flex-1 py-1.5 px-2.5 rounded-xl bg-[#0c162c] hover:bg-[#132247] border border-cyan-500/30 text-white font-bold text-[11px] flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                      <span>💎</span>
+                      <span>Telegram Wallet</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handlePayWithTonConnect}
+                      className="flex-1 py-1.5 px-2.5 rounded-xl bg-[#141b33] hover:bg-[#1c2647] border border-blue-500/40 text-white font-bold text-[11px] flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                      <span>🔗</span>
+                      <span>{isTonConnected ? 'Pay via TON Connect' : 'TON Connect'}</span>
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={handleCopyAllDetails}
+                  className="py-1.5 px-2.5 rounded-xl bg-[#090412] hover:bg-purple-950/60 border border-purple-700/40 text-slate-200 font-bold text-[11px] flex items-center justify-center gap-1 cursor-pointer shrink-0"
+                >
+                  {copiedKey === 'all_details' ? (
+                    <>
+                      <Check className="w-3 h-3 text-emerald-400" />
+                      <span className="text-emerald-400">Details Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3 h-3 text-amber-300" />
+                      <span>Copy Details</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
 
             {/* Transaction Hash Verification */}

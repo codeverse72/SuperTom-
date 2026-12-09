@@ -1143,6 +1143,7 @@ Your balance will be credited automatically once confirmed!`;
     let vRes: VerificationResult = { verified: false, error: 'Unsupported network' };
 
     if (isTon) {
+      vRes = { verified: false, error: 'Transaction not found on TON blockchain yet. Please wait a few seconds and click Verify again.' };
       let treasury = deposit.depositAddress;
       if (!treasury) {
         const tonConfig = await prisma.tonPaymentConfig.findUnique({ where: { id: 'singleton' } }).catch(() => null);
