@@ -1082,6 +1082,7 @@ class AdminApiClient {
     enabled: boolean;
     message?: string;
     estimatedResumeAt?: string | null;
+    allowedUsernames?: string[] | string;
   }) {
     return this.request<MaintenanceConfig>('/maintenance', {
       method: 'PUT',

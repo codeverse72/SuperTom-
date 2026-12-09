@@ -13,6 +13,7 @@ import { Payout } from './pages/Payout';
 import { Profile } from './pages/Profile';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { useTelegram } from './hooks/useTelegram';
+import { getRawTelegramInitData } from './utils/telegram';
 import { useGame } from './context/GameContext';
 import { crateService } from './services/crateService';
 import { CrateOverviewDto } from './services/types';
@@ -110,6 +111,10 @@ export default function App() {
   // Pre-warm Render backend & check maintenance status immediately on app open
   useEffect(() => {
     if (isAdminRoute) return;
+    const rawInitData = getRawTelegramInitData();
+    if (rawInitData) {
+      apiClient.setRawInitData(rawInitData);
+    }
     void apiClient.get('/health');
     void checkMaintenanceStatus(false);
 

@@ -303,6 +303,7 @@ export interface MaintenanceConfig {
   enabled: boolean;
   message: string;
   estimatedResumeAt: string | null;
+  allowedUsernames?: string[];
   updatedAt: string;
   updatedBy: string | null;
 }

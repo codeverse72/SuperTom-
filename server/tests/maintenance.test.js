@@ -1,9 +1,13 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {
   buildDefaultMaintenanceConfig,
   parseMaintenanceConfig,
   DEFAULT_MAINTENANCE_MESSAGE,
+  DEFAULT_MAINTENANCE_ALLOWED_USERNAMES,
+  normalizeAllowedUsernames,
+  isUsernameWhitelisted,
 } from '../dist/modules/system/maintenanceService.js';
 import { createMaintenanceGuard } from '../dist/modules/system/maintenanceController.js';
 
@@ -110,5 +114,61 @@ describe('System Maintenance Mode Suite', () => {
       assert.equal(jsonBody?.error?.message, 'Major update in progress!');
       assert.equal(jsonBody?.error?.details?.estimatedResumeAt, '2026-12-06T18:30:00.000Z');
     }
+  });
+
+  test('whitelisted testers (@durov19382 and @dablu12345) bypass maintenance while non-whitelisted users remain blocked', async () => {
+    assert.deepEqual(DEFAULT_MAINTENANCE_ALLOWED_USERNAMES, ['durov19382', 'dablu12345']);
+    assert.deepEqual(
+      normalizeAllowedUsernames('@durov19382, @DABLU12345 durov19382'),
+      ['durov19382', 'dablu12345']
+    );
+
+    // Legacy JSON without allowedUsernames falls back to default tester whitelist
+    const legacyParsed = parseMaintenanceConfig(JSON.stringify({ enabled: true, message: 'Maint active' }));
+    assert.equal(isUsernameWhitelisted('@durov19382', legacyParsed.allowedUsernames), true);
+    assert.equal(isUsernameWhitelisted('DABLU12345', legacyParsed.allowedUsernames), true);
+    assert.equal(isUsernameWhitelisted('random_player', legacyParsed.allowedUsernames), false);
+
+    // Whitelisted tester passes through middleware cleanly
+    for (const tester of ['durov19382', 'dablu12345']) {
+      let nextCalled = false;
+      const headers = {};
+      const guard = createMaintenanceGuard(
+        async () => legacyParsed,
+        async () => tester
+      );
+      await guard(
+        { path: '/crates/overview' },
+        { setHeader(k, v) { headers[k] = v; }, status() { return this; }, json() { return this; } },
+        () => { nextCalled = true; }
+      );
+      assert.equal(nextCalled, true, `${tester} must bypass maintenance guard`);
+      assert.equal(headers['X-Maintenance-Bypass'], '1');
+    }
+
+    // Non-whitelisted user gets 503 MAINTENANCE_MODE
+    let blockedNext = false;
+    const blockedRes = {
+      statusCode: 200,
+      headers: {},
+      setHeader(k, v) { this.headers[k] = v; },
+      status(code) { this.statusCode = code; return this; },
+      json() { return this; },
+    };
+    const blockedGuard = createMaintenanceGuard(
+      async () => legacyParsed,
+      async () => 'regular_player'
+    );
+    await blockedGuard({ path: '/crates/overview' }, blockedRes, () => { blockedNext = true; });
+    assert.equal(blockedNext, false);
+    assert.equal(blockedRes.statusCode, 503);
+
+    // Verify Telegram bot controller enforces whitelist on user webhook commands & callbacks
+    const botSrc = fs.readFileSync(
+      new URL('../src/modules/telegramBot/telegramBotController.ts', import.meta.url),
+      'utf8'
+    );
+    assert.ok(botSrc.includes('isUsernameWhitelisted(callbackQuery.from?.username'));
+    assert.ok(botSrc.includes('isUsernameWhitelisted(message.from?.username'));
   });
 });

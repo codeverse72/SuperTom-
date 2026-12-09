@@ -29,6 +29,7 @@ export const Header: React.FC<HeaderProps> = ({ title, subtitle, actionButton })
     'SuperTom is currently undergoing a major update to bring you new features and improvements. Please check back shortly!'
   );
   const [maintDurationMins, setMaintDurationMins] = useState<string>('30');
+  const [maintAllowedUsers, setMaintAllowedUsers] = useState<string>('@durov19382, @dablu12345');
   const [maintError, setMaintError] = useState<string | null>(null);
   const [maintSuccess, setMaintSuccess] = useState<string | null>(null);
   const [isSavingMaint, setIsSavingMaint] = useState(false);
@@ -38,6 +39,11 @@ export const Header: React.FC<HeaderProps> = ({ title, subtitle, actionButton })
     if (res.success && res.data) {
       setMaintenanceConfig(res.data);
       if (res.data.message) setMaintMessage(res.data.message);
+      if (Array.isArray(res.data.allowedUsernames)) {
+        setMaintAllowedUsers(
+          res.data.allowedUsernames.map((u) => `@${u.replace(/^@+/, '')}`).join(', ')
+        );
+      }
     }
   }, []);
 
@@ -60,6 +66,7 @@ export const Header: React.FC<HeaderProps> = ({ title, subtitle, actionButton })
       enabled: targetEnabled,
       message: maintMessage.trim() || undefined,
       estimatedResumeAt,
+      allowedUsernames: maintAllowedUsers,
     });
     setIsSavingMaint(false);
 
@@ -180,7 +187,12 @@ export const Header: React.FC<HeaderProps> = ({ title, subtitle, actionButton })
           <div className="flex items-center gap-2 text-rose-200 font-semibold">
             <Wrench className="w-3.5 h-3.5 text-amber-400 shrink-0" />
             <span>
-              <strong>MAINTENANCE BREAK ACTIVE:</strong> Players are paused on the Maintenance screen while you deploy updates.
+              <strong>MAINTENANCE BREAK ACTIVE:</strong> Public players are paused on the Maintenance screen.
+              {maintenanceConfig.allowedUsernames && maintenanceConfig.allowedUsernames.length > 0 && (
+                <span className="ml-2 text-amber-300 font-mono">
+                  (Testers allowed: {maintenanceConfig.allowedUsernames.map((u) => `@${u}`).join(', ')})
+                </span>
+              )}
             </span>
           </div>
           {hasRole(['SUPER_ADMIN', 'ADMIN']) && (
@@ -267,6 +279,22 @@ export const Header: React.FC<HeaderProps> = ({ title, subtitle, actionButton })
               <option value="60">~1 Hour</option>
               <option value="120">~2 Hours</option>
             </select>
+          </div>
+
+          <div>
+            <label className="block font-bold text-slate-300 uppercase mb-1">
+              Allowed Tester @Usernames (Bypass Maintenance)
+            </label>
+            <input
+              type="text"
+              value={maintAllowedUsers}
+              onChange={(e) => setMaintAllowedUsers(e.target.value)}
+              placeholder="@durov19382, @dablu12345"
+              className="w-full px-3 py-2 rounded-xl bg-[#090415] border border-purple-900/60 text-amber-200 font-mono focus:outline-hidden focus:border-purple-500"
+            />
+            <p className="text-[10px] text-slate-400 mt-1">
+              Comma-separated Telegram @usernames allowed to open the bot &amp; Mini App during maintenance.
+            </p>
           </div>
 
           <div className="flex items-center justify-end gap-2 pt-3 border-t border-purple-900/30">

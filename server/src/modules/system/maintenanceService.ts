@@ -3,13 +3,51 @@ import { prisma } from '../../config/database.js';
 export const MAINTENANCE_SETTING_KEY = 'maintenance_mode_config';
 export const DEFAULT_MAINTENANCE_MESSAGE =
   'SuperTom is currently undergoing a major update to bring you new features and improvements. Please check back shortly!';
+export const DEFAULT_MAINTENANCE_ALLOWED_USERNAMES = ['durov19382', 'dablu12345'];
 
 export interface MaintenanceConfig {
   enabled: boolean;
   message: string;
   estimatedResumeAt: string | null;
+  allowedUsernames: string[];
   updatedAt: string;
   updatedBy: string | null;
+}
+
+export function normalizeTelegramUsername(raw?: string | null): string {
+  if (typeof raw !== 'string') return '';
+  return raw.trim().replace(/^@+/, '').toLowerCase();
+}
+
+export function normalizeAllowedUsernames(
+  input?: string[] | string | null
+): string[] {
+  const items = Array.isArray(input)
+    ? input
+    : typeof input === 'string'
+    ? input.split(/[\s,;]+/)
+    : [];
+
+  const unique = new Set<string>();
+  for (const item of items) {
+    const clean = normalizeTelegramUsername(item);
+    if (clean && /^[a-z0-9_]{3,64}$/.test(clean)) {
+      unique.add(clean);
+    }
+  }
+  return Array.from(unique);
+}
+
+export function isUsernameWhitelisted(
+  username?: string | null,
+  allowedUsernames?: string[] | null
+): boolean {
+  const cleanUser = normalizeTelegramUsername(username);
+  if (!cleanUser || !Array.isArray(allowedUsernames) || allowedUsernames.length === 0) {
+    return false;
+  }
+  const normalizedList = normalizeAllowedUsernames(allowedUsernames);
+  return normalizedList.includes(cleanUser);
 }
 
 const CACHE_TTL_MS = 5_000;
@@ -21,6 +59,7 @@ export function buildDefaultMaintenanceConfig(now: Date = new Date()): Maintenan
     enabled: false,
     message: DEFAULT_MAINTENANCE_MESSAGE,
     estimatedResumeAt: null,
+    allowedUsernames: [...DEFAULT_MAINTENANCE_ALLOWED_USERNAMES],
     updatedAt: now.toISOString(),
     updatedBy: null,
   };
@@ -41,6 +80,10 @@ export function parseMaintenanceConfig(rawValue?: string | null): MaintenanceCon
         typeof parsed.estimatedResumeAt === 'string' && parsed.estimatedResumeAt.trim().length > 0
           ? parsed.estimatedResumeAt.trim()
           : null,
+      allowedUsernames:
+        parsed.allowedUsernames !== undefined
+          ? normalizeAllowedUsernames(parsed.allowedUsernames)
+          : [...DEFAULT_MAINTENANCE_ALLOWED_USERNAMES],
       updatedAt:
         typeof parsed.updatedAt === 'string' && parsed.updatedAt.trim().length > 0
           ? parsed.updatedAt
@@ -81,6 +124,7 @@ export class MaintenanceService {
     enabled: boolean;
     message?: string;
     estimatedResumeAt?: string | null;
+    allowedUsernames?: string[] | string;
     updatedBy?: string | null;
   }): Promise<MaintenanceConfig> {
     const current = await MaintenanceService.getConfig(true);
@@ -96,6 +140,10 @@ export class MaintenanceService {
           : Boolean(params.enabled)
           ? current.estimatedResumeAt
           : null,
+      allowedUsernames:
+        params.allowedUsernames !== undefined
+          ? normalizeAllowedUsernames(params.allowedUsernames)
+          : current.allowedUsernames ?? [...DEFAULT_MAINTENANCE_ALLOWED_USERNAMES],
       updatedAt: new Date().toISOString(),
       updatedBy: params.updatedBy ?? current.updatedBy ?? null,
     };
