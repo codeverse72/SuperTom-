@@ -23,6 +23,7 @@ export const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     'nav.store': 'Store',
     'nav.payout': 'Payout',
     'nav.profile': 'Profile',
+    'nav.crates': 'Crates',
 
     // Header
     'header.level': 'Lvl',
@@ -83,6 +84,7 @@ export const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     'nav.store': 'فروشگاه',
     'nav.payout': 'برداشت',
     'nav.profile': 'پروفایل',
+    'nav.crates': 'صندوق‌ها',
 
     // Header
     'header.level': 'سطح',
@@ -143,6 +145,7 @@ export const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     'nav.store': 'Магазин',
     'nav.payout': 'Выплаты',
     'nav.profile': 'Профиль',
+    'nav.crates': 'Кейсы',
 
     // Header
     'header.level': 'Ур.',
@@ -203,6 +206,7 @@ export const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     'nav.store': 'Boutique',
     'nav.payout': 'Retraits',
     'nav.profile': 'Profil',
+    'nav.crates': 'Coffres',
 
     // Header
     'header.level': 'Niv.',

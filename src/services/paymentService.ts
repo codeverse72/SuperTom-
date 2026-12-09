@@ -12,6 +12,7 @@ import {
   DepositDto, 
   DepositRequestDto,
   TreasuryWalletsResponseDto,
+  PaymentMethodDto,
   CreateDepositIntentRequestDto,
   CreateDepositIntentResponseDto,
   DepositStatusResponseDto
@@ -28,6 +29,10 @@ export const paymentService = {
 
   getTreasuryWallets: async (): Promise<ApiResponse<TreasuryWalletsResponseDto>> => {
     return apiClient.get<TreasuryWalletsResponseDto>('/payouts/treasury-wallets');
+  },
+
+  getPaymentMethods: async (): Promise<ApiResponse<{ methods: PaymentMethodDto[] }>> => {
+    return apiClient.get<{ methods: PaymentMethodDto[] }>('/payouts/payment-methods');
   },
 
   getDeposits: async (): Promise<ApiResponse<DepositDto[]>> => {

@@ -17,6 +17,7 @@ import { adminRouter } from './modules/admin/adminRouter.js';
 import { campaignRouter } from './modules/campaign/campaignRouter.js';
 import { telegramBotRouter } from './modules/telegramBot/telegramBotRouter.js';
 import { adRouter } from './modules/ads/adRouter.js';
+import { crateRouter } from './modules/crates/crateRouter.js';
 import { MaintenanceController, maintenanceGuardMiddleware } from './modules/system/maintenanceController.js';
 import { swaggerDocument } from './docs/swagger.js';
 import { sendSuccess } from './utils/apiResponse.js';
@@ -102,6 +103,7 @@ export function createApp(): Express {
   apiV1.use('/campaign', campaignRouter);
   apiV1.use('/bot', telegramBotRouter);
   apiV1.use('/ads', adRouter);
+  apiV1.use('/crates', crateRouter);
 
   app.use('/api/v1', apiV1);
 

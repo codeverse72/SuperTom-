@@ -110,6 +110,7 @@ enum LedgerType {
   ADMIN_ADJUSTMENT
   INSTANT_CASHBACK
   DAILY_CAMPAIGN_REWARD
+  CRATE_REWARD
 }
 
 // 1. Core Player Account
@@ -151,6 +152,12 @@ model User {
   wallets         UserWallet[]
   campaignParticipations UserCampaignParticipation[]
   adSessions      AdSession[]
+  crateInventories UserCrateInventory[]
+  crateOpenings   CrateOpening[]
+  crateRewardTransactions CrateRewardTransaction[]
+  cratePurchaseTransactions CratePurchaseTransaction[]
+  muskCoinBalance MuskCoinBalance?
+  muskCoinWithdrawals MuskCoinWithdrawal[]
 
   @@index([telegramId])
   @@index([referralCode])
@@ -714,6 +721,210 @@ model AdSession {
   @@index([userId, status])
   @@index([createdAt])
   @@index([expiresAt])
+}
+
+// 28. Crates & Treasure Rewards System (Isolated Module)
+model CrateType {
+  id                String                    @id
+  slug              String                    @unique
+  name              String
+  tierOrder         Int                       @unique
+  category          String                    // FREE_DAILY | AD_MISSION | REFERRAL | PAID_PREMIUM
+  description       String
+  themeVariant      String                    // wooden | silver_blue | royal_purple | titan_gold | diamond_royal | legendary_obsidian
+  priceUsdt         Decimal                   @default(0) @db.Decimal(18, 4)
+  isActive          Boolean                   @default(true)
+  dailyResetHours   Int                       @default(24)
+  requiredAdsCount  Int                       @default(0)
+  requiredReferrals Int                       @default(0)
+  muskCoinRefUsd    Decimal                   @default(10.0) @db.Decimal(18, 4)
+  maxDailyOpenings  Int                       @default(0)
+  createdAt         DateTime                  @default(now())
+  updatedAt         DateTime                  @updatedAt
+
+  rewardPools       CrateRewardPool[]
+  probabilityConfig CrateProbabilityConfig?
+  inventories       UserCrateInventory[]
+  openings          CrateOpening[]
+  purchases         CratePurchaseTransaction[]
+
+  @@index([tierOrder])
+  @@index([category])
+  @@index([isActive])
+  @@map("crate_types")
+}
+
+model CrateRewardPool {
+  id             String    @id @default(uuid())
+  crateTypeId    String
+  rewardKey      String
+  rewardType     String    // TOM_COINS | MUSK_COIN
+  label          String
+  amountPoops    BigInt    @default(0)
+  amountMusk     Decimal   @default(0) @db.Decimal(18, 4)
+  probabilityPct Decimal   @db.Decimal(7, 4)
+  isRare         Boolean   @default(false)
+  sortOrder      Int       @default(0)
+  isActive       Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  crateType      CrateType @relation(fields: [crateTypeId], references: [id], onDelete: Cascade)
+
+  @@unique([crateTypeId, rewardKey])
+  @@index([crateTypeId])
+  @@map("crate_reward_pools")
+}
+
+model CrateProbabilityConfig {
+  id                  String    @id @default(uuid())
+  crateTypeId         String    @unique
+  muskCoinProbability Decimal   @db.Decimal(7, 4)
+  totalProbabilityPct Decimal   @default(100.0) @db.Decimal(7, 4)
+  distributionJson    String    @db.Text
+  updatedByAdminId    String?
+  updatedAt           DateTime  @updatedAt
+  createdAt           DateTime  @default(now())
+
+  crateType           CrateType @relation(fields: [crateTypeId], references: [id], onDelete: Cascade)
+
+  @@map("crate_probability_config")
+}
+
+model UserCrateInventory {
+  id               String    @id @default(uuid())
+  userId           String
+  crateTypeId      String
+  availableQty     Int       @default(0)
+  totalUnlocked    Int       @default(0)
+  totalOpened      Int       @default(0)
+  lastDailyClaimAt DateTime?
+  lastUnlockedAt   DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  crateType        CrateType @relation(fields: [crateTypeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, crateTypeId])
+  @@index([userId])
+  @@index([crateTypeId])
+  @@map("user_crate_inventory")
+}
+
+model CrateOpening {
+  id              String    @id @default(uuid())
+  userId          String
+  crateTypeId     String
+  rewardPoolId    String?
+  rewardType      String    // TOM_COINS | MUSK_COIN
+  rewardLabel     String
+  amountPoops     BigInt    @default(0)
+  amountMusk      Decimal   @default(0) @db.Decimal(18, 4)
+  probabilityUsed Decimal   @db.Decimal(7, 4)
+  transactionRef  String    @unique
+  idempotencyKey  String    @unique
+  claimWindowKey  String?   @unique
+  purchaseId      String?   @unique
+  status          String    @default("COMPLETED")
+  createdAt       DateTime  @default(now())
+
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  crateType       CrateType @relation(fields: [crateTypeId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([crateTypeId])
+  @@map("crate_openings")
+}
+
+model CrateRewardTransaction {
+  id                String   @id @default(uuid())
+  openingId         String   @unique
+  userId            String
+  crateTypeId       String
+  currency          String   // TOM | MUSK
+  amountPoops       BigInt   @default(0)
+  amountMusk        Decimal  @default(0) @db.Decimal(18, 4)
+  muskBalanceBefore Decimal  @default(0) @db.Decimal(18, 4)
+  muskBalanceAfter  Decimal  @default(0) @db.Decimal(18, 4)
+  tomBalanceBefore  BigInt   @default(0)
+  tomBalanceAfter   BigInt   @default(0)
+  ledgerEntryId     String?
+  transactionRef    String   @unique
+  createdAt         DateTime @default(now())
+
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([crateTypeId])
+  @@map("crate_reward_transactions")
+}
+
+model CratePurchaseTransaction {
+  id               String    @id @default(uuid())
+  userId           String
+  crateTypeId      String
+  depositId        String    @unique
+  priceUsdt        Decimal   @db.Decimal(18, 4)
+  currency         String
+  network          String
+  receivingAddress String
+  txHash           String?   @unique
+  status           String    @default("PENDING_PAYMENT") // PENDING_PAYMENT | HASH_SUBMITTED | AWAITING_CONFIRMATIONS | VERIFIED_READY | OPENED | REJECTED
+  verifiedAt       DateTime?
+  openedAt         DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  crateType        CrateType @relation(fields: [crateTypeId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([crateTypeId])
+  @@index([createdAt])
+  @@map("crate_purchase_transactions")
+}
+
+model MuskCoinBalance {
+  id                String   @id @default(uuid())
+  userId            String   @unique
+  balance           Decimal  @default(0) @db.Decimal(18, 4)
+  lockedBalance     Decimal  @default(0) @db.Decimal(18, 4)
+  lifetimeEarned    Decimal  @default(0) @db.Decimal(18, 4)
+  lifetimeWithdrawn Decimal  @default(0) @db.Decimal(18, 4)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("musk_coin_balances")
+}
+
+model MuskCoinWithdrawal {
+  id              String           @id @default(uuid())
+  userId          String
+  amountMusk      Decimal          @db.Decimal(18, 4)
+  referenceUsd    Decimal          @db.Decimal(18, 4)
+  feeUsdt         Decimal          @default(0) @db.Decimal(18, 4)
+  network         String
+  walletAddress   String
+  status          WithdrawalStatus @default(PENDING)
+  txHash          String?
+  rejectionReason String?
+  reviewedBy      String?
+  reviewedAt      DateTime?
+  adminNotes      String?
+  transactionRef  String           @unique
+  idempotencyKey  String           @unique
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([status])
+  @@map("musk_coin_withdrawals")
 }
 
 

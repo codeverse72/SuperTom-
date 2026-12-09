@@ -120,6 +120,7 @@ interface GameContextType {
   refreshMissions: () => Promise<void>;
   requestWithdrawal: (address: string, amount: number, network?: string) => Promise<{ success: boolean; error?: string; code?: string }>;
   refreshWithdrawals: () => Promise<void>;
+  refreshBalance: () => Promise<void>;
   submitDeposit: (amountUsdt: number, network: string, txHash: string, notes?: string) => Promise<{ success: boolean; error?: string }>;
   refreshDeposits: () => Promise<void>;
   refreshReferralStats: () => Promise<void>;
@@ -350,15 +351,15 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
               setUser((prev) =>
                 prev
                   ? {
-                      ...prev,
-                      referralCode: refRes.data!.referralCode || prev.referralCode,
-                      friendsInvited: Math.max(prev.friendsInvited ?? 0, refRes.data!.friendsInvited),
-                      referralEarnings: Math.max(prev.referralEarnings ?? 0, refRes.data!.commissionEarnedPoops),
-                    }
+                    ...prev,
+                    referralCode: refRes.data!.referralCode || prev.referralCode,
+                    friendsInvited: Math.max(prev.friendsInvited ?? 0, refRes.data!.friendsInvited),
+                    referralEarnings: Math.max(prev.referralEarnings ?? 0, refRes.data!.commissionEarnedPoops),
+                  }
                   : prev
               );
             }
-          }).catch(() => {});
+          }).catch(() => { });
 
           const init = authRes.data.initialState;
           if (init) {
@@ -882,13 +883,13 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser((prev) =>
           prev
             ? {
-                ...prev,
-                referralCode: refData?.referralCode || meData?.referralCode || prev.referralCode,
-                friendsInvited: refData?.friendsInvited ?? meData?.friendsInvited ?? prev.friendsInvited,
-                referralEarnings: refData?.commissionEarnedPoops ?? meData?.referralEarnings ?? prev.referralEarnings,
-                totalMissionsDone: meData?.totalMissionsDone ?? prev.totalMissionsDone,
-                totalBiscuitsFed: meData?.totalBiscuitsFed ?? prev.totalBiscuitsFed,
-              }
+              ...prev,
+              referralCode: refData?.referralCode || meData?.referralCode || prev.referralCode,
+              friendsInvited: refData?.friendsInvited ?? meData?.friendsInvited ?? prev.friendsInvited,
+              referralEarnings: refData?.commissionEarnedPoops ?? meData?.referralEarnings ?? prev.referralEarnings,
+              totalMissionsDone: meData?.totalMissionsDone ?? prev.totalMissionsDone,
+              totalBiscuitsFed: meData?.totalBiscuitsFed ?? prev.totalBiscuitsFed,
+            }
             : prev
         );
       }
@@ -1009,6 +1010,15 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const refreshBalance = useCallback(async () => {
+    try {
+      const res = await userService.getBalance();
+      if (res.success && res.data && typeof res.data.balancePoops === 'number') {
+        setBalance(res.data.balancePoops);
+      }
+    } catch {}
+  }, [setBalance]);
+
   const resetDemoData = () => {
     try {
       localStorage.clear();
@@ -1060,6 +1070,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         refreshMissions,
         requestWithdrawal,
         refreshWithdrawals,
+        refreshBalance,
         submitDeposit,
         refreshDeposits,
         refreshReferralStats,

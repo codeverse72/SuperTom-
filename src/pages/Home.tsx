@@ -7,13 +7,28 @@ import { ProductionCard } from '../components/ProductionCard';
 import { FeedingModal } from '../components/FeedingModal';
 import { SpinWheelModal } from '../components/SpinWheelModal';
 import feedTomButtonImg from '../assets/dashboard/feed_tom_button_3d.png';
+import { CrateChestArt, MuskCoinEmblem } from '../components/CrateChestArt';
+
+export interface HomeCrateQuickInfo {
+  dailyAvailable: boolean;
+  readyCount: number;
+  muskProbPct: number;
+  muskAvailable: number;
+}
 
 interface HomeProps {
   onNavigateToStore: () => void;
   onNavigateToDeposit?: () => void;
+  onNavigateToCrates?: (autoOpenCrateId?: string) => void;
+  crateQuickInfo?: HomeCrateQuickInfo | null;
 }
 
-export const Home: React.FC<HomeProps> = ({ onNavigateToStore, onNavigateToDeposit }) => {
+export const Home: React.FC<HomeProps> = ({
+  onNavigateToStore,
+  onNavigateToDeposit,
+  onNavigateToCrates,
+  crateQuickInfo,
+}) => {
   const [isFeedingModalOpen, setIsFeedingModalOpen] = useState(false);
 
   return (
@@ -45,6 +60,45 @@ export const Home: React.FC<HomeProps> = ({ onNavigateToStore, onNavigateToDepos
 
       {/* 4. FREE SPIN WHEEL & MILESTONE TIMER SYSTEM (M1, M2, M3, Cycle 1) */}
       <SpinTimer />
+
+      {/* 4.5. Quick Crates & Musk Coin Treasure Card */}
+      <div className="rounded-2xl bg-gradient-to-r from-[#1A0D33] via-[#120824] to-[#1A1006] border border-[#F5B014]/45 p-3 shadow-[0_6px_22px_rgba(245,176,20,0.12)] flex items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <CrateChestArt
+            variant="wooden"
+            isOpen={crateQuickInfo ? crateQuickInfo.dailyAvailable || crateQuickInfo.readyCount > 0 : true}
+            size="sm"
+          />
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs font-black text-white truncate">Daily Starter Crate</span>
+              <span className="px-1.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-[9px] font-black text-[#FDE047] shrink-0">
+                {crateQuickInfo?.muskProbPct ?? 2}% MUSK
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 mt-0.5 text-[10px] text-slate-300">
+              <MuskCoinEmblem size="sm" />
+              <span className="truncate font-semibold">
+                {crateQuickInfo?.dailyAvailable
+                  ? 'Free crate ready! Win Musk ($10 Ref)'
+                  : crateQuickInfo && crateQuickInfo.readyCount > 0
+                  ? `${crateQuickInfo.readyCount} unlocked chest(s) waiting`
+                  : 'Win Musk Coins · 0% Withdrawal Fee'}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() =>
+            onNavigateToCrates?.(crateQuickInfo?.dailyAvailable ? 'daily_starter' : undefined)
+          }
+          className="px-3 py-2 rounded-xl bg-gradient-to-r from-[#F5B014] to-[#F59E0B] text-slate-950 font-black text-[11px] uppercase tracking-wide shadow-md shadow-amber-500/20 shrink-0 cursor-pointer active:scale-95 transition-transform"
+        >
+          OPEN CRATE
+        </button>
+      </div>
 
       {/* 5. TomCoin Production Rate (+10/hr) & Next Level */}
       <ProductionCard onOpenFeeding={() => setIsFeedingModalOpen(true)} />

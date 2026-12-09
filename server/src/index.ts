@@ -8,6 +8,7 @@ import { TelegramBotController } from './modules/telegramBot/telegramBotControll
 import { MiningService } from './modules/mining/miningService.js';
 import { AutoDepositMonitor } from './modules/payouts/autoDepositMonitor.js';
 import { AdminBroadcastService } from './modules/admin/adminBroadcastService.js';
+import { CrateService } from './modules/crates/crateService.js';
 
 async function bootstrap() {
   const app = createApp();
@@ -29,6 +30,10 @@ async function bootstrap() {
 
     await AdminBroadcastService.getOrInitAutoWakeupConfig().catch((err) =>
       logger.warn('[AutoWakeupBroadcast] Failed to initialize config on boot:', err)
+    );
+
+    await CrateService.ensureSchemaAndSeeded().catch((err) =>
+      logger.warn('[CrateService] Failed to initialize crate tables/seeds on boot:', err)
     );
 
     // Start Autonomous Blockchain Deposit Detection & Verification System

@@ -232,6 +232,22 @@ export interface DepositDto {
   confirmedAt?: number;
 }
 
+export interface PaymentMethodDto {
+  id: string;
+  name: string;
+  network: string;
+  symbol: string;
+  networkType: string;
+  decimals: number;
+  receivingAddress: string;
+  tokenContract?: string | null;
+  minDepositUsd: number;
+  maxDepositUsd: number;
+  currentPriceUsd: number;
+  supportedWallets: string[];
+  isAvailable: boolean;
+}
+
 export interface CreateDepositIntentRequestDto {
   amountUsdt: number;
   currency: string;
@@ -415,4 +431,176 @@ export interface WithdrawalEntitlementDto {
   hasRequiredReferrals?: boolean;
   adWatchProgress?: AdWatchWithdrawalProgressDto;
   referralProgress?: ReferralWithdrawalProgressDto;
+}
+
+// === Crates & Treasure Rewards System ===
+
+export type CrateCategoryDto = 'FREE_DAILY' | 'AD_MISSION' | 'REFERRAL' | 'PAID_PREMIUM';
+export type CrateThemeVariantDto =
+  | 'wooden'
+  | 'silver_blue'
+  | 'royal_purple'
+  | 'titan_gold'
+  | 'diamond_royal'
+  | 'legendary_obsidian';
+export type CrateAvailabilityStatusDto =
+  | 'AVAILABLE'
+  | 'CLAIMED'
+  | 'COMPLETE_MISSION'
+  | 'INVITE_FRIENDS'
+  | 'PURCHASE'
+  | 'READY_TO_OPEN'
+  | 'DISABLED';
+
+export interface CrateRewardPoolDto {
+  id: string;
+  rewardKey: string;
+  rewardType: 'TOM_COINS' | 'MUSK_COIN';
+  label: string;
+  amountPoops: number;
+  amountMusk: number;
+  probabilityPct: number;
+  isRare: boolean;
+}
+
+export interface CrateTierDto {
+  id: string;
+  slug: string;
+  name: string;
+  tierOrder: number;
+  category: CrateCategoryDto;
+  description: string;
+  themeVariant: CrateThemeVariantDto;
+  priceUsdt: number;
+  isActive: boolean;
+  dailyResetHours: number;
+  requiredAdsCount: number;
+  requiredReferrals: number;
+  muskCoinRefUsd: number;
+  muskCoinProbabilityPct: number;
+  status: CrateAvailabilityStatusDto;
+  actionLabel: string;
+  readyQty: number;
+  totalOpened: number;
+  nextUnlockAt: string | null;
+  remainingMs: number;
+  progressCurrent: number;
+  progressTarget: number;
+  rewards: CrateRewardPoolDto[];
+}
+
+export interface MuskBalanceDto {
+  available: number;
+  locked: number;
+  lifetimeEarned: number;
+  lifetimeWithdrawn: number;
+  referenceUsdPerMusk: number;
+  availableReferenceUsd: number;
+  minWithdrawalMusk: number;
+  feeUsdt: number;
+  canRequestWithdrawal: boolean;
+  isGuaranteedRedemption: boolean;
+}
+
+export interface CrateOverviewDto {
+  serverTimestamp: string;
+  freeWithdrawalBanner: string;
+  popupEligible: boolean;
+  muskBalance: MuskBalanceDto;
+  stats: {
+    totalOpened: number;
+    totalTomCoinsWon: number;
+    totalMuskCoinsWon: number;
+    readyToOpenCount: number;
+    adsCompletedToday: number;
+    adsRequired: number;
+    qualifyingReferrals: number;
+  };
+  crates: CrateTierDto[];
+  recentOpenings: Array<{
+    id: string;
+    crateTypeId: string;
+    crateName: string;
+    themeVariant: string;
+    rewardType: 'TOM_COINS' | 'MUSK_COIN';
+    rewardLabel: string;
+    amountPoops: number;
+    amountMusk: number;
+    probabilityUsed: number;
+    transactionRef: string;
+    createdAt: string;
+  }>;
+  recentPurchases: Array<{
+    id: string;
+    crateTypeId: string;
+    crateName: string;
+    depositId: string;
+    priceUsdt: number;
+    currency: string;
+    network: string;
+    txHash: string | null;
+    status: string;
+    verifiedAt: string | null;
+    openedAt: string | null;
+    createdAt: string;
+  }>;
+  muskWithdrawals: Array<{
+    id: string;
+    amountMusk: number;
+    referenceUsd: number;
+    feeUsdt: number;
+    network: string;
+    walletAddress: string;
+    status: string;
+    txHash: string | null;
+    rejectionReason: string | null;
+    transactionRef: string;
+    createdAt: string;
+  }>;
+}
+
+export interface CrateOpenResultDto {
+  openingId: string;
+  crateTypeId: string;
+  crateName: string;
+  themeVariant: string;
+  rewardType: 'TOM_COINS' | 'MUSK_COIN';
+  rewardLabel: string;
+  amountPoops: number;
+  amountMusk: number;
+  muskCoinRefUsd: number;
+  probabilityUsed: number;
+  transactionRef: string;
+  updatedTomBalance: number;
+  updatedMuskBalance: number;
+  createdAt: string;
+}
+
+export interface CratePurchaseIntentDto {
+  purchaseId: string;
+  depositId: string;
+  crateTypeId: string;
+  crateName: string;
+  priceUsdt: number;
+  currency: string;
+  network: string;
+  receivingAddress: string;
+  paymentReference: string;
+  expectedCryptoAmount: number;
+  rawUnits: string;
+  decimals: number;
+  tokenContract?: string | null;
+  requiredConfirmations: number;
+  walletLinks: CreateDepositIntentResponseDto['walletLinks'];
+}
+
+export interface CratePurchaseVerifyResultDto {
+  verified: boolean;
+  status: string;
+  purchaseId: string;
+  crateTypeId: string;
+  confirmations?: number;
+  requiredConfirmations?: number;
+  explorerUrl?: string;
+  message: string;
 }

@@ -14,6 +14,7 @@ import { PayoutAutomationPage } from './pages/PayoutAutomationPage';
 import { TonConfigPage } from './pages/TonConfigPage';
 import { CampaignPage } from './pages/CampaignPage';
 import { BroadcastPage } from './pages/BroadcastPage';
+import { CratesPage } from './pages/CratesPage';
 import { TransactionsPage } from './pages/TransactionsPage';
 import { ReferralsPage } from './pages/ReferralsPage';
 import { AuditLogsPage } from './pages/AuditLogsPage';
@@ -85,6 +86,10 @@ export const App: React.FC = () => {
       title: 'User Broadcast & Wake-Up Center',
       subtitle: 'Send targeted Telegram bot announcements and pre-built wake-up templates to re-engage players.',
     },
+    crates: {
+      title: 'Crates & Musk Coin Management',
+      subtitle: 'Configure 6 crate tiers, 100%-normalized probabilities, prize reserves, purchases, and Musk Coin withdrawals.',
+    },
     transactions: {
       title: 'Double-Entry Audit Ledger',
       subtitle: 'Immutable record of every balance debit, credit, and administrative adjustment.',
@@ -123,6 +128,7 @@ export const App: React.FC = () => {
           {activeTab === 'tonConfig' && <TonConfigPage />}
           {activeTab === 'campaign' && <CampaignPage />}
           {activeTab === 'broadcast' && <BroadcastPage />}
+          {activeTab === 'crates' && <CratesPage />}
           {activeTab === 'transactions' && <TransactionsPage />}
           {activeTab === 'referrals' && <ReferralsPage />}
           {activeTab === 'audit' && <AuditLogsPage />}

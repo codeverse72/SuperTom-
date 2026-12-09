@@ -584,11 +584,13 @@ Your balance will be credited automatically once confirmed!`;
       const amountUsdtNum = Number(deposit.amountUsdt);
       const amountPoops = deposit.amountPoops;
       const explorerUrl = this.getExplorerUrl(deposit.network, cleanTx);
-      const isPromotionFee = Boolean(deposit.notes?.includes('[PROMOTION_LISTING]')) || amountPoops <= 0n;
+      const isCratePurchase = Boolean(deposit.notes?.includes('[CRATE_PURCHASE]'));
+      const isPromotionFee = Boolean(deposit.notes?.includes('[PROMOTION_LISTING]')) || (!isCratePurchase && amountPoops <= 0n);
+      const skipBalanceAndCampaignCredits = isPromotionFee || isCratePurchase || amountPoops <= 0n;
 
-      // 1. Double-entry ledger balance transaction (skipped for $1.00 promotion listing fees)
+      // 1. Double-entry ledger balance transaction (skipped for $1.00 promotion fees & paid crate checkouts)
       let newBalance: number | undefined;
-      if (!isPromotionFee && amountPoops > 0n) {
+      if (!skipBalanceAndCampaignCredits && amountPoops > 0n) {
         const { balanceAfter } = await LedgerService.executeBalanceTransaction(tx, {
           userId: deposit.userId,
           type: 'DEPOSIT_CREDIT',
@@ -615,8 +617,8 @@ Your balance will be credited automatically once confirmed!`;
         },
       });
 
-      // 2.5 Process Campaign & Withdrawal Entitlements for balance deposits (not promotion ad fees)
-      if (!isPromotionFee) {
+      // 2.5 Process Campaign & Withdrawal Entitlements for balance deposits (not promotion fees / crate purchases)
+      if (!skipBalanceAndCampaignCredits) {
         try {
           await CampaignService.processDepositForCampaign(tx, {
             id: deposit.id,
@@ -638,7 +640,7 @@ Your balance will be credited automatically once confirmed!`;
       }
 
       // 3. Dispatch Telegram Notification
-      if (deposit.user?.telegramId && !isPromotionFee) {
+      if (deposit.user?.telegramId && !skipBalanceAndCampaignCredits) {
         DepositVerificationService.sendTelegramDepositNotification(
           deposit.user.telegramId,
           amountUsdtNum,
@@ -650,7 +652,9 @@ Your balance will be credited automatically once confirmed!`;
 
       return {
         success: true,
-        message: isPromotionFee
+        message: isCratePurchase
+          ? 'Crate payment verified on blockchain! Unlocking your crate now.'
+          : isPromotionFee
           ? 'Promotion fee ($1.00) verified on blockchain! You can now publish your bot or channel.'
           : 'Deposit confirmed and balance credited successfully!',
         newBalance,

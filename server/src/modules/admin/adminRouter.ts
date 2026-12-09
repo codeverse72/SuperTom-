@@ -15,6 +15,7 @@ import { AdminCampaignController } from './adminCampaignController.js';
 import { AdminBroadcastController } from './adminBroadcastController.js';
 import { PayoutAutomationController } from '../payoutAutomation/payoutAutomationController.js';
 import { MaintenanceController } from '../system/maintenanceController.js';
+import { CrateController } from '../crates/crateController.js';
 
 export const adminRouter = Router();
 
@@ -334,6 +335,24 @@ adminRouter.delete(
   '/broadcast/animated-emojis/:emojiId',
   requireAdminRole(['SUPER_ADMIN', 'ADMIN']),
   AdminBroadcastController.removeCustomEmojiEntry
+);
+
+// Crates & Musk Coin Management
+adminRouter.get('/crates/overview', CrateController.getAdminOverview);
+adminRouter.put(
+  '/crates/:crateTypeId',
+  requireAdminRole(['SUPER_ADMIN', 'ADMIN']),
+  CrateController.updateAdminCrateConfig
+);
+adminRouter.put(
+  '/crates-economics',
+  requireAdminRole(['SUPER_ADMIN']),
+  CrateController.updateAdminEconomics
+);
+adminRouter.post(
+  '/crates/musk-withdrawals/:id/review',
+  requireAdminRole(['SUPER_ADMIN', 'ADMIN']),
+  CrateController.reviewAdminMuskWithdrawal
 );
 
 

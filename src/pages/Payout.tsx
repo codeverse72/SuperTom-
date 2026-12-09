@@ -281,9 +281,10 @@ const StatusBadge: React.FC<{status: string}> = ({ status }) => {
 
 interface PayoutProps {
   onNavigateToMissions?: () => void;
+  onNavigateToCrates?: () => void;
 }
 
-export const Payout: React.FC<PayoutProps> = ({ onNavigateToMissions }) => {
+export const Payout: React.FC<PayoutProps> = ({ onNavigateToMissions, onNavigateToCrates }) => {
   const { 
     balance, 
     withdrawals, 
@@ -2674,6 +2675,25 @@ Payment Reference / Memo: ${memo}`;
 
       {/* 6. CURRENCIES LIST (Matching Screenshot 2 for Deposit, Screenshot 4 for Payout) */}
       <div className="space-y-2">
+        {activeTab === 'payout' && onNavigateToCrates && (
+          <div className="rounded-2xl bg-gradient-to-r from-[#1D1206] via-[#170D2C] to-[#120A1E] border border-[#F5B014]/45 p-3 flex items-center justify-between gap-2.5 shadow-lg">
+            <div className="min-w-0">
+              <p className="text-[11px] font-black text-[#FDE047] truncate">
+                FREE MUSK COIN WITHDRAWALS — NO WITHDRAWAL FEES!
+              </p>
+              <p className="text-[10px] text-slate-300 mt-0.5">
+                Min 1.00 MUSK ($10.00 Ref) · 0.00 USDT Fee · Admin Reviewed
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onNavigateToCrates}
+              className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#F5B014] to-[#F59E0B] text-slate-950 text-[11px] font-black shrink-0 cursor-pointer"
+            >
+              Musk Vault
+            </button>
+          </div>
+        )}
         {SUPPORTED_CURRENCIES.map((cur) => {
           const isExpanded = activeTab === 'payout' && activeWithdrawCurrencyId === cur.id;
 

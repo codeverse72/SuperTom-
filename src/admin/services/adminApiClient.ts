@@ -1016,6 +1016,63 @@ class AdminApiClient {
     });
   }
 
+  // === Crates & Musk Coin Management ===
+  public async getCratesOverview() {
+    return this.request<any>('/crates/overview');
+  }
+
+  public async updateCrateConfig(
+    crateTypeId: string,
+    payload: {
+      isActive?: boolean;
+      priceUsdt?: number;
+      dailyResetHours?: number;
+      requiredAdsCount?: number;
+      requiredReferrals?: number;
+      rewardPools?: Array<{
+        id?: string;
+        rewardKey: string;
+        label: string;
+        amountPoops: number;
+        amountMusk: number;
+        probabilityPct: number;
+        isActive?: boolean;
+      }>;
+    }
+  ) {
+    return this.request<{ crate: any; message: string }>(`/crates/${encodeURIComponent(crateTypeId)}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public async updateCrateEconomics(payload: {
+    reserveUsdt?: number;
+    isGuaranteedRedemption?: boolean;
+  }) {
+    return this.request<{ settings: any; message: string }>('/crates-economics', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public async reviewMuskWithdrawal(
+    id: string,
+    payload: {
+      action: 'APPROVE' | 'PROCESSING' | 'COMPLETE' | 'REJECT';
+      txHash?: string;
+      rejectionReason?: string;
+    }
+  ) {
+    return this.request<{ id: string; status: string; txHash?: string; message: string }>(
+      `/crates/musk-withdrawals/${encodeURIComponent(id)}/review`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    );
+  }
+
   // === Maintenance Break Control ===
   public async getMaintenanceStatus() {
     return this.request<MaintenanceConfig>('/maintenance');

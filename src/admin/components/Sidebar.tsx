@@ -16,6 +16,7 @@ import {
   Radio,
   Coins,
   Megaphone,
+  Package,
 } from 'lucide-react';
 import { useAdminAuth } from '../context/AdminAuthContext';
 import { Badge } from './Badge';
@@ -32,6 +33,7 @@ export type AdminTab =
   | 'tonConfig'
   | 'campaign'
   | 'broadcast'
+  | 'crates'
   | 'transactions'
   | 'referrals'
   | 'audit';
@@ -56,6 +58,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab }) => {
     { id: 'tonConfig' as AdminTab, label: 'TON Configuration', icon: Coins },
     { id: 'campaign' as AdminTab, label: '20K Celebration', icon: Flame },
     { id: 'broadcast' as AdminTab, label: 'User Broadcast', icon: Megaphone },
+    { id: 'crates' as AdminTab, label: 'Crates & Musk Coin', icon: Package },
     { id: 'transactions' as AdminTab, label: 'Ledger Audit', icon: FileText },
     { id: 'referrals' as AdminTab, label: 'Referral Tree', icon: Network },
     { id: 'audit' as AdminTab, label: 'Admin Audit Trail', icon: ShieldAlert },

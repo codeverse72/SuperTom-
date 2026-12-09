@@ -5,18 +5,25 @@ import { Header } from './components/Header';
 import { BottomNavigation, NavTab } from './components/BottomNavigation';
 import { Toast } from './components/Toast';
 import { MaintenanceScreen } from './components/MaintenanceScreen';
-import { Home } from './pages/Home';
+import { CrateAutoPopup } from './components/CrateAutoPopup';
+import { Home, HomeCrateQuickInfo } from './pages/Home';
 import { Missions } from './pages/Missions';
 import { Store } from './pages/Store';
 import { Payout } from './pages/Payout';
 import { Profile } from './pages/Profile';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { useTelegram } from './hooks/useTelegram';
+import { useGame } from './context/GameContext';
+import { crateService } from './services/crateService';
+import { CrateOverviewDto } from './services/types';
 import { sound } from './utils/sound';
 import { adManager } from './services/adManager';
 import { apiClient } from './services/apiClient';
 
-// Lazy-load AdminApp so Telegram Mini App users do not download any admin bundle assets
+// Lazy-load Crates & AdminApp so initial Mini App boot stays lightweight
+const Crates = React.lazy(() =>
+  import('./pages/Crates').then((m) => ({ default: m.Crates }))
+);
 const AdminApp = React.lazy(() =>
   import('./admin/AdminApp').then((m) => ({ default: m.AdminApp }))
 );
@@ -47,12 +54,15 @@ export default function App() {
       try {
         const params = new URLSearchParams(window.location.search);
         const tabParam = params.get('tab');
-        if (tabParam === 'missions' || tabParam === 'store' || tabParam === 'payout' || tabParam === 'profile') {
+        if (tabParam === 'missions' || tabParam === 'store' || tabParam === 'payout' || tabParam === 'profile' || tabParam === 'crates') {
           return tabParam as NavTab;
         }
         const startParam = params.get('tgWebAppStartParam') || params.get('startapp');
         if (startParam === 'ads' || startParam === 'watch_ad' || startParam === 'missions') {
           return 'missions';
+        }
+        if (startParam === 'crates') {
+          return 'crates';
         }
       } catch {
         // Fallback to home
@@ -194,52 +204,183 @@ export default function App() {
   return (
     <I18nProvider>
       <GameProvider>
-        <div className="min-h-screen bg-[#0B0E17] text-[#F9FAFB] flex justify-center items-center sm:py-4 selection:bg-[#10B981] selection:text-[#F9FAFB]">
-        {/* Mobile-first Telegram Mini App container */}
-        <div
-          className="w-full max-w-[440px] min-h-screen sm:min-h-[920px] flex flex-col relative bg-[#0B0E17] shadow-[0_0_50px_rgba(0,0,0,0.65)] sm:rounded-[36px] border border-[#1F2937] overflow-hidden"
-          style={{ minHeight: 'var(--tg-viewport-height, 100vh)' }}
-        >
-          {/* Subtle Emerald & Gold ambient glow */}
-          <div className="absolute top-0 left-0 right-0 h-56 bg-[radial-gradient(ellipse_at_top,rgba(245,176,20,0.06),transparent_70%)] pointer-events-none" />
-          <div className="absolute bottom-20 left-0 right-0 h-56 bg-[radial-gradient(ellipse_at_bottom,rgba(16,185,129,0.05),transparent_70%)] pointer-events-none" />
-
-          {/* Notification Toast */}
-          <Toast />
-
-          {/* Sticky Top Header */}
-          <Header activeTab={activeTab} />
-
-          {/* Active Tab Screen Content */}
-          <main className="flex-1 px-3 pt-2 pb-28 overflow-y-auto">
-            <ErrorBoundary>
-              {activeTab === 'home' && (
-                <Home 
-                  onNavigateToStore={() => handleTabChange('store')} 
-                  onNavigateToDeposit={() => handleTabChange('payout')}
-                />
-              )}
-              {activeTab === 'missions' && (
-                <Missions onNavigateToDeposit={() => handleTabChange('payout')} />
-              )}
-              {activeTab === 'store' && (
-                <Store onNavigateToDeposit={() => handleTabChange('payout')} />
-              )}
-              {activeTab === 'payout' && (
-                <Payout onNavigateToMissions={() => handleTabChange('missions')} />
-              )}
-              {activeTab === 'profile' && <Profile />}
-            </ErrorBoundary>
-          </main>
-
-          {/* Fixed Bottom Navigation Bar (The ONLY primary navigation) */}
-          <BottomNavigation
-            activeTab={activeTab}
-            onTabChange={handleTabChange}
-          />
-        </div>
-      </div>
+        <MiniAppShell activeTab={activeTab} onTabChange={handleTabChange} />
       </GameProvider>
     </I18nProvider>
   );
 }
+
+interface MiniAppShellProps {
+  activeTab: NavTab;
+  onTabChange: (tab: NavTab) => void;
+}
+
+const CRATE_POPUP_DISMISSED_KEY = 'supertom_crate_popup_dismissed';
+
+const MiniAppShell: React.FC<MiniAppShellProps> = ({ activeTab, onTabChange }) => {
+  const { isAuthenticated, isWheelOpen } = useGame();
+  const [crateOverview, setCrateOverview] = useState<CrateOverviewDto | null>(null);
+  const [showCratePopup, setShowCratePopup] = useState(false);
+  const [autoOpenCrateId, setAutoOpenCrateId] = useState<string | null>(null);
+
+  const activeTabRef = React.useRef(activeTab);
+  const wheelOpenRef = React.useRef(isWheelOpen);
+  activeTabRef.current = activeTab;
+  wheelOpenRef.current = isWheelOpen;
+
+  const refreshCrateSummary = useCallback(async () => {
+    if (!isAuthenticated) return;
+    try {
+      const res = await crateService.getOverview();
+      if (res.success && res.data) {
+        setCrateOverview(res.data);
+      }
+    } catch {
+      // Non-blocking overview fetch
+    }
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    void refreshCrateSummary();
+  }, [isAuthenticated, refreshCrateSummary, activeTab]);
+
+  // Automatic Crate Popup (~3.5s after Mini App finishes initializing, non-intrusive)
+  useEffect(() => {
+    if (!isAuthenticated || !crateOverview?.popupEligible) return;
+    try {
+      if (sessionStorage.getItem(CRATE_POPUP_DISMISSED_KEY) === '1') return;
+    } catch {}
+
+    const timer = window.setTimeout(() => {
+      try {
+        if (sessionStorage.getItem(CRATE_POPUP_DISMISSED_KEY) === '1') return;
+      } catch {}
+
+      const currentTab = activeTabRef.current;
+      // Do not interrupt payment, store, or crates screens or open modals (e.g. spin wheel, feeding, payment)
+      if (currentTab === 'payout' || currentTab === 'store' || currentTab === 'crates') return;
+      if (wheelOpenRef.current) return;
+      if (document.querySelector('[data-blocking-modal="true"]') || document.querySelector('.fixed.inset-0.z-50')) {
+        return;
+      }
+
+      setShowCratePopup(true);
+    }, 3500);
+
+    return () => window.clearTimeout(timer);
+  }, [isAuthenticated, crateOverview?.popupEligible]);
+
+  const dismissPopup = () => {
+    setShowCratePopup(false);
+    try {
+      sessionStorage.setItem(CRATE_POPUP_DISMISSED_KEY, '1');
+    } catch {}
+  };
+
+  const navigateToCrates = (targetCrateId?: string) => {
+    if (targetCrateId) {
+      setAutoOpenCrateId(targetCrateId);
+    }
+    dismissPopup();
+    onTabChange('crates');
+  };
+
+  const crateQuickInfo: HomeCrateQuickInfo | null = React.useMemo(() => {
+    if (!crateOverview) return null;
+    const daily = crateOverview.crates.find((c) => c.id === 'daily_starter');
+    return {
+      dailyAvailable: daily?.status === 'AVAILABLE',
+      readyCount: crateOverview.stats.readyToOpenCount,
+      muskProbPct: daily?.muskCoinProbabilityPct ?? 2,
+      muskAvailable: crateOverview.muskBalance.available,
+    };
+  }, [crateOverview]);
+
+  return (
+    <div className="min-h-screen bg-[#0B0E17] text-[#F9FAFB] flex justify-center items-center sm:py-4 selection:bg-[#10B981] selection:text-[#F9FAFB]">
+      {/* Mobile-first Telegram Mini App container */}
+      <div
+        className="w-full max-w-[440px] min-h-screen sm:min-h-[920px] flex flex-col relative bg-[#0B0E17] shadow-[0_0_50px_rgba(0,0,0,0.65)] sm:rounded-[36px] border border-[#1F2937] overflow-hidden"
+        style={{ minHeight: 'var(--tg-viewport-height, 100vh)' }}
+      >
+        {/* Subtle Emerald & Gold ambient glow */}
+        <div className="absolute top-0 left-0 right-0 h-56 bg-[radial-gradient(ellipse_at_top,rgba(245,176,20,0.06),transparent_70%)] pointer-events-none" />
+        <div className="absolute bottom-20 left-0 right-0 h-56 bg-[radial-gradient(ellipse_at_bottom,rgba(16,185,129,0.05),transparent_70%)] pointer-events-none" />
+
+        {/* Notification Toast */}
+        <Toast />
+
+        {/* Sticky Top Header */}
+        <Header activeTab={activeTab} />
+
+        {/* Active Tab Screen Content */}
+        <main className="flex-1 px-3 pt-2 pb-28 overflow-y-auto">
+          <ErrorBoundary>
+            {activeTab === 'home' && (
+              <Home
+                onNavigateToStore={() => onTabChange('store')}
+                onNavigateToDeposit={() => onTabChange('payout')}
+                onNavigateToCrates={navigateToCrates}
+                crateQuickInfo={crateQuickInfo}
+              />
+            )}
+            {activeTab === 'missions' && (
+              <Missions onNavigateToDeposit={() => onTabChange('payout')} />
+            )}
+            {activeTab === 'store' && (
+              <Store onNavigateToDeposit={() => onTabChange('payout')} />
+            )}
+            {activeTab === 'payout' && (
+              <Payout
+                onNavigateToMissions={() => onTabChange('missions')}
+                onNavigateToCrates={() => onTabChange('crates')}
+              />
+            )}
+            {activeTab === 'profile' && <Profile />}
+            {activeTab === 'crates' && (
+              <React.Suspense
+                fallback={
+                  <div className="py-12 text-center text-xs font-bold text-amber-300 animate-pulse">
+                    Loading Treasure Crates...
+                  </div>
+                }
+              >
+                <Crates
+                  onNavigateToMissions={() => onTabChange('missions')}
+                  onNavigateToPayout={() => onTabChange('payout')}
+                  autoOpenCrateId={autoOpenCrateId}
+                  onClearAutoOpen={() => setAutoOpenCrateId(null)}
+                />
+              </React.Suspense>
+            )}
+          </ErrorBoundary>
+        </main>
+
+        {/* Intelligent 3.5s Non-Intrusive Crate Popup */}
+        <CrateAutoPopup
+          isOpen={showCratePopup}
+          overview={crateOverview}
+          onDismiss={dismissPopup}
+          onOpenFreeCrate={() => {
+            const daily = crateOverview?.crates.find((c) => c.id === 'daily_starter');
+            const firstReady = crateOverview?.crates.find(
+              (c) => c.status === 'AVAILABLE' || c.status === 'READY_TO_OPEN'
+            );
+            navigateToCrates(
+              daily?.status === 'AVAILABLE' ? 'daily_starter' : firstReady?.id
+            );
+          }}
+          onExploreCrates={() => navigateToCrates()}
+        />
+
+        {/* Fixed Bottom Navigation Bar (6-item responsive navigation) */}
+        <BottomNavigation
+          activeTab={activeTab}
+          onTabChange={onTabChange}
+          crateReadyCount={crateOverview?.stats.readyToOpenCount ?? 0}
+        />
+      </div>
+    </div>
+  );
+};
