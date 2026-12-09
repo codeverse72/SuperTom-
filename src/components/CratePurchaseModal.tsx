@@ -340,26 +340,25 @@ export const CratePurchaseModal: React.FC<CratePurchaseModalProps> = ({
           </div>
         </div>
 
-        {/* Exact Transparent Probability Disclosure BEFORE Purchase */}
+        {/* Possible Crate Rewards */}
         <div className="rounded-2xl bg-[#0D061A] border border-purple-800/50 p-3 space-y-1.5">
           <div className="flex items-center justify-between text-[11px] font-bold text-purple-200">
             <span className="flex items-center gap-1">
               <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-              Server-Enforced Drop Rates
+              Possible Rewards
             </span>
           </div>
           <div className="grid grid-cols-2 gap-1.5 text-[11px]">
             {crate.rewards.map((rw) => (
               <div
                 key={rw.rewardKey}
-                className={`flex items-center justify-between px-2 py-1 rounded-lg border ${
+                className={`flex items-center justify-center px-2 py-1 rounded-lg border ${
                   rw.rewardType === 'MUSK_COIN'
                     ? 'bg-amber-500/15 border-amber-400/50 text-[#FDE047]'
                     : 'bg-white/5 border-white/10 text-slate-200'
                 }`}
               >
                 <span className="truncate font-semibold">{rw.label}</span>
-                <span className="font-mono font-black ml-1 shrink-0">{rw.probabilityPct}%</span>
               </div>
             ))}
           </div>

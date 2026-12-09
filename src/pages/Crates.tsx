@@ -590,19 +590,18 @@ export const Crates: React.FC<CratesProps> = ({
                       </div>
                     )}
 
-                  {/* Full Transparent Reward Probability Matrix (Totals 100%) */}
+                  {/* Crate Rewards Grid */}
                   <div className="grid grid-cols-2 gap-1.5 text-[11px]">
                     {crate.rewards.map((rw) => (
                       <div
                         key={rw.rewardKey}
-                        className={`flex items-center justify-between px-2.5 py-1.5 rounded-xl border ${
+                        className={`flex items-center justify-center px-2.5 py-1.5 rounded-xl border ${
                           rw.rewardType === 'MUSK_COIN'
                             ? 'bg-gradient-to-r from-amber-500/20 to-yellow-500/10 border-[#F5B014]/50 text-[#FDE047]'
                             : 'bg-black/35 border-white/10 text-slate-200'
                         }`}
                       >
                         <span className="truncate font-bold">{rw.label}</span>
-                        <span className="font-mono font-black ml-1 shrink-0">{rw.probabilityPct}%</span>
                       </div>
                     ))}
                   </div>
