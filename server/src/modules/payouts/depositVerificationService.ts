@@ -617,6 +617,52 @@ Your balance will be credited automatically once confirmed!`;
         },
       });
 
+      // 2.25 Automatically unlock linked Premium Crate purchase inside the same atomic transaction
+      const linkedCratePurchases = await tx.cratePurchaseTransaction.findMany({
+        where: {
+          depositId: deposit.id,
+          status: { notIn: ['VERIFIED_READY', 'OPENED'] },
+        },
+        select: { id: true, crateTypeId: true },
+      });
+
+      for (const cp of linkedCratePurchases) {
+        const updatedCp = await tx.cratePurchaseTransaction.updateMany({
+          where: {
+            id: cp.id,
+            status: { notIn: ['VERIFIED_READY', 'OPENED'] },
+          },
+          data: {
+            status: 'VERIFIED_READY',
+            txHash: cleanTx,
+            verifiedAt: new Date(),
+          },
+        });
+
+        if (updatedCp.count === 1) {
+          await tx.userCrateInventory.upsert({
+            where: {
+              userId_crateTypeId: {
+                userId: deposit.userId,
+                crateTypeId: cp.crateTypeId,
+              },
+            },
+            create: {
+              userId: deposit.userId,
+              crateTypeId: cp.crateTypeId,
+              availableQty: 1,
+              totalUnlocked: 1,
+              lastUnlockedAt: new Date(),
+            },
+            update: {
+              availableQty: { increment: 1 },
+              totalUnlocked: { increment: 1 },
+              lastUnlockedAt: new Date(),
+            },
+          });
+        }
+      }
+
       // 2.5 Process Campaign & Withdrawal Entitlements for balance deposits (not promotion fees / crate purchases)
       if (!skipBalanceAndCampaignCredits) {
         try {
@@ -1091,8 +1137,8 @@ Your balance will be credited automatically once confirmed!`;
     const isEth = netUpper.includes('ETH') || netUpper.includes('ERC20');
     const isSolana = netUpper.includes('SOL') || currUpper === 'SOL';
 
-    // TON can also scan by treasury address if cleanTx is empty
-    if (!cleanTx && !isTon) {
+    // TON and TRC20 can scan treasury incoming transfers even before a txHash is pasted
+    if (!cleanTx && !isTon && !isTron) {
       return {
         success: false,
         isCompleted: false,
@@ -1258,13 +1304,64 @@ Your balance will be credited automatically once confirmed!`;
       const isUsdt = currUpper.includes('USDT');
       const tokenContract = isUsdt ? 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t' : null;
       const recipient = deposit.depositAddress || env.TREASURY_TRON_ADDRESS || 'TJLEgXHdGG3fxwn1UiHvpDoqz29FmJshCv';
-      vRes = await this.verifyTronTransaction(
-        cleanTx,
-        recipient,
-        tokenContract,
-        expectedAmount,
-        19
-      );
+      if (cleanTx) {
+        vRes = await this.verifyTronTransaction(
+          cleanTx,
+          recipient,
+          tokenContract,
+          expectedAmount,
+          19
+        );
+      } else if (tokenContract) {
+        // Auto-detect incoming TRC20 transfer matching expected amount after deposit creation
+        vRes = { verified: false, error: 'Waiting for incoming TRC20 transfer confirmation on blockchain...' };
+        try {
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 6000);
+          const url = `https://api.trongrid.io/v1/accounts/${encodeURIComponent(recipient)}/transactions/trc20?limit=25&only_to=true`;
+          const res = await fetch(url, { signal: controller.signal });
+          clearTimeout(timeout);
+          if (res.ok) {
+            const trcData = (await res.json()) as { data?: any[] };
+            const minTs = deposit.createdAt.getTime() - 60_000;
+            for (const t of trcData.data || []) {
+              const txH = t.transaction_id;
+              if (!txH) continue;
+              if (t.block_timestamp && Number(t.block_timestamp) < minTs) continue;
+              if (t.token_info?.address && t.token_info.address !== tokenContract) continue;
+
+              const decimals = Number(t.token_info?.decimals || 6);
+              const rawAmount = BigInt(t.value || '0');
+              const amountCrypto = Number(rawAmount) / 10 ** decimals;
+              if (amountCrypto < expectedAmount * 0.98 || amountCrypto > expectedAmount * 1.05) continue;
+
+              const alreadyUsed = await prisma.deposit.findFirst({
+                where: {
+                  txHash: txH,
+                  id: { not: deposit.id },
+                  status: { in: ['CREDITED', 'COMPLETED', 'CONFIRMED', 'SUCCESS', 'VERIFIED'] },
+                },
+                select: { id: true },
+              });
+              if (alreadyUsed) continue;
+
+              cleanTx = txH;
+              vRes = {
+                verified: true,
+                receivedAmount: amountCrypto,
+                confirmations: 19,
+                requiredConfirmations: 19,
+                isAwaitingConfirmations: false,
+              };
+              break;
+            }
+          }
+        } catch (tronScanErr) {
+          logger.warn('[verifyAndProcessDeposit] TRON auto-scan error:', tronScanErr);
+        }
+      } else {
+        vRes = { verified: false, error: 'Transaction hash is required for native TRX verification.' };
+      }
     } else if (isSolana) {
       const recipient = deposit.depositAddress || env.TREASURY_SOL_ADDRESS || 'ER74j5s2PgVPx9dsT7wqyMSM7RgY4LKrFt9c1NFp92Qk';
       vRes = await this.verifySolanaTransaction(cleanTx, recipient, expectedAmount);

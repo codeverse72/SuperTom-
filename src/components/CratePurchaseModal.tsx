@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   X,
   ShieldCheck,
@@ -40,6 +40,11 @@ export const CratePurchaseModal: React.FC<CratePurchaseModalProps> = ({
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [isAutoPolling, setIsAutoPolling] = useState(false);
+
+  const pollTimerRef = useRef<number | null>(null);
+  const pollCountRef = useRef<number>(0);
+  const pollInFlightRef = useRef<boolean>(false);
 
   const {
     isConnected: isTonConnected,
@@ -47,8 +52,18 @@ export const CratePurchaseModal: React.FC<CratePurchaseModalProps> = ({
     sendTonTransaction,
   } = useTonConnect(Boolean(crate));
 
+  const stopAutoPolling = useCallback(() => {
+    if (pollTimerRef.current !== null) {
+      window.clearInterval(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
+    pollCountRef.current = 0;
+    setIsAutoPolling(false);
+  }, []);
+
   useEffect(() => {
     if (!crate) {
+      stopAutoPolling();
       setIntent(null);
       setTxHashInput('');
       setErrorMsg(null);
@@ -70,7 +85,81 @@ export const CratePurchaseModal: React.FC<CratePurchaseModalProps> = ({
         }
       })
       .finally(() => setIsLoadingMethods(false));
-  }, [crate?.id]);
+  }, [crate?.id, stopAutoPolling]);
+
+  const checkVerification = useCallback(
+    async (opts?: { overrideTxHash?: string; silent?: boolean }) => {
+      if (!intent || !crate) return false;
+      const silent = Boolean(opts?.silent);
+      if (silent && pollInFlightRef.current) return false;
+
+      pollInFlightRef.current = true;
+      if (!silent) {
+        setIsVerifying(true);
+        setErrorMsg(null);
+        setStatusMessage(null);
+      }
+
+      try {
+        const candidateTx = opts?.overrideTxHash?.trim() || txHashInput.trim() || undefined;
+        const res = await crateService.verifyPurchasePayment(intent.purchaseId, candidateTx);
+
+        if (!res.success || !res.data) {
+          if (!silent) {
+            setErrorMsg(res.error?.message || 'On-chain verification failed. No crate was unlocked.');
+          } else if (res.error?.code === 'VERIFICATION_REJECTED') {
+            stopAutoPolling();
+            setErrorMsg(res.error?.message || 'Blockchain verification rejected this transaction.');
+          }
+          return false;
+        }
+
+        if (res.data.verified) {
+          stopAutoPolling();
+          sound.playReward();
+          onVerifiedUnlock(crate.id, res.data.message);
+          return true;
+        }
+
+        if (!silent || res.data.status === 'AWAITING_CONFIRMATIONS') {
+          setStatusMessage(
+            res.data.message || `Payment status: ${res.data.status}. Auto-checking confirmations...`
+          );
+        }
+        return false;
+      } finally {
+        pollInFlightRef.current = false;
+        if (!silent) {
+          setIsVerifying(false);
+        }
+      }
+    },
+    [crate, intent, onVerifiedUnlock, stopAutoPolling, txHashInput]
+  );
+
+  // Automatic background on-chain verification polling while checkout invoice is active
+  useEffect(() => {
+    if (!intent?.purchaseId) {
+      stopAutoPolling();
+      return;
+    }
+
+    stopAutoPolling();
+    setIsAutoPolling(true);
+    pollCountRef.current = 0;
+
+    pollTimerRef.current = window.setInterval(() => {
+      pollCountRef.current += 1;
+      void checkVerification({ silent: true });
+      if (pollCountRef.current >= 60) {
+        stopAutoPolling();
+      }
+    }, 5000);
+
+    return () => {
+      stopAutoPolling();
+    };
+  }, [intent?.purchaseId, checkVerification, stopAutoPolling]);
 
   if (!crate) return null;
 
@@ -104,31 +193,7 @@ export const CratePurchaseModal: React.FC<CratePurchaseModalProps> = ({
   };
 
   const handleVerifyPayment = async (overrideTxHash?: string) => {
-    if (!intent) return;
-    setIsVerifying(true);
-    setErrorMsg(null);
-    setStatusMessage(null);
-    try {
-      const res = await crateService.verifyPurchasePayment(
-        intent.purchaseId,
-        overrideTxHash?.trim() || txHashInput.trim() || undefined
-      );
-
-      if (!res.success || !res.data) {
-        setErrorMsg(res.error?.message || 'On-chain verification failed. No crate was unlocked.');
-        return;
-      }
-
-      if (res.data.verified) {
-        sound.playReward();
-        onVerifiedUnlock(crate.id, res.data.message);
-        return;
-      }
-
-      setStatusMessage(res.data.message || `Payment status: ${res.data.status}. Checking confirmations...`);
-    } finally {
-      setIsVerifying(false);
-    }
+    await checkVerification({ overrideTxHash, silent: false });
   };
 
   const handlePayWithTonConnect = async () => {
@@ -539,10 +604,20 @@ export const CratePurchaseModal: React.FC<CratePurchaseModalProps> = ({
               </div>
             </div>
 
-            {/* Transaction Hash Verification */}
-            <div className="space-y-1.5 pt-1 border-t border-purple-900/50">
+            {/* Automatic & Manual On-Chain Verification */}
+            <div className="space-y-2 pt-1 border-t border-purple-900/50">
+              {isAutoPolling && (
+                <div className="px-3 py-2 rounded-xl bg-emerald-950/35 border border-emerald-500/35 text-emerald-200 text-[11px] flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5 font-semibold">
+                    <RefreshCw className="w-3.5 h-3.5 text-emerald-400 animate-spin shrink-0" />
+                    <span>Auto-verifying {intent.network} payment on blockchain...</span>
+                  </span>
+                  <span className="text-[10px] font-mono text-emerald-300 shrink-0">Live 5s</span>
+                </div>
+              )}
+
               <label className="block text-[11px] font-bold text-slate-300">
-                Paste Transaction Hash (txHash) After Transfer
+                Optional: Paste Transaction Hash (txHash) to Speed Up Verification
               </label>
               <div className="flex gap-2">
                 <input
@@ -559,11 +634,11 @@ export const CratePurchaseModal: React.FC<CratePurchaseModalProps> = ({
                   className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isVerifying ? 'animate-spin' : ''}`} />
-                  <span>{isVerifying ? 'Checking...' : 'Verify'}</span>
+                  <span>{isVerifying ? 'Checking...' : 'Check Now'}</span>
                 </button>
               </div>
               <p className="text-[10px] text-slate-400">
-                Crate unlocks strictly after blockchain verification & confirmations ({intent.requiredConfirmations} req).
+                Crate unlocks automatically once blockchain verification &amp; confirmations complete ({intent.requiredConfirmations} req).
               </p>
             </div>
           </div>

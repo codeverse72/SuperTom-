@@ -25,7 +25,15 @@ import {
 
 export const PayoutsPage: React.FC = () => {
   const { hasRole } = useAdminAuth();
-  const [activeSubTab, setActiveSubTab] = useState<'withdrawals' | 'deposits'>('withdrawals');
+  const [activeSubTab, setActiveSubTab] = useState<'withdrawals' | 'musk_withdrawals' | 'deposits'>('withdrawals');
+
+  // Musk Coin Withdrawals state
+  const [muskWithdrawals, setMuskWithdrawals] = useState<any[]>([]);
+  const [muskCompleteItem, setMuskCompleteItem] = useState<any>(null);
+  const [muskCompleteTxHash, setMuskCompleteTxHash] = useState('');
+  const [muskDeclineItem, setMuskDeclineItem] = useState<any>(null);
+  const [muskDeclineReason, setMuskDeclineReason] = useState('');
+  const [isReviewingMusk, setIsReviewingMusk] = useState(false);
 
   // Withdrawals state
   const [withdrawals, setWithdrawals] = useState<WithdrawalItem[]>([]);
@@ -131,13 +139,25 @@ export const PayoutsPage: React.FC = () => {
     setIsLoading(false);
   }, [depositPage, depositStatus, depositSearch]);
 
+  const fetchMuskWithdrawals = useCallback(async () => {
+    setIsLoading(true);
+    const res = await adminApi.getCratesOverview();
+    if (res.success && res.data) {
+      setMuskWithdrawals(res.data.muskWithdrawals || []);
+    }
+    setIsLoading(false);
+  }, []);
+
   useEffect(() => {
     if (activeSubTab === 'withdrawals') {
       fetchWithdrawals();
+      void fetchMuskWithdrawals();
+    } else if (activeSubTab === 'musk_withdrawals') {
+      fetchMuskWithdrawals();
     } else {
       fetchDeposits();
     }
-  }, [activeSubTab, fetchWithdrawals, fetchDeposits]);
+  }, [activeSubTab, fetchWithdrawals, fetchMuskWithdrawals, fetchDeposits]);
 
   const handleApprove = async (id: string) => {
     if (!confirm('Approve this withdrawal for manual payout?')) return;
@@ -238,18 +258,40 @@ export const PayoutsPage: React.FC = () => {
     }
   };
 
+  const handleMuskAction = async (
+    id: string,
+    action: 'APPROVE' | 'PROCESSING' | 'COMPLETE' | 'REJECT',
+    extra?: { txHash?: string; rejectionReason?: string }
+  ) => {
+    setIsReviewingMusk(true);
+    const res = await adminApi.reviewMuskWithdrawal(id, { action, ...extra });
+    setIsReviewingMusk(false);
+    if (res.success) {
+      setMuskCompleteItem(null);
+      setMuskCompleteTxHash('');
+      setMuskDeclineItem(null);
+      setMuskDeclineReason('');
+      await fetchMuskWithdrawals();
+    } else {
+      alert(res.error || 'Failed to update Musk withdrawal');
+    }
+  };
+
   const handleRejectSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!rejectModalItem || !rejectReason) return;
+    if (!rejectModalItem) return;
     setIsRejecting(true);
-    const res = await adminApi.rejectWithdrawal(rejectModalItem.id, rejectReason);
+    const res = await adminApi.rejectWithdrawal(
+      rejectModalItem.id,
+      rejectReason.trim() || 'Declined by administrator'
+    );
     setIsRejecting(false);
     if (res.success) {
       setRejectModalItem(null);
       setRejectReason('');
       fetchWithdrawals();
     } else {
-      alert(res.error || 'Failed to reject withdrawal');
+      alert(res.error || 'Failed to decline withdrawal');
     }
   };
 
@@ -327,20 +369,32 @@ export const PayoutsPage: React.FC = () => {
     <div className="space-y-6">
       {/* Sub Tabs Toggle */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 p-1 rounded-xl bg-[#0F0822] border border-purple-900/40">
+        <div className="flex flex-wrap items-center gap-2 p-1 rounded-xl bg-[#0F0822] border border-purple-900/40">
           <button
             onClick={() => setActiveSubTab('withdrawals')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${activeSubTab === 'withdrawals'
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${activeSubTab === 'withdrawals'
                 ? 'bg-purple-600 text-white shadow-md'
                 : 'text-slate-400 hover:text-white'
               }`}
           >
             <ArrowDownRight className="w-4 h-4 text-rose-400" />
-            <span>USDT TRC20 Withdrawals</span>
+            <span>Withdrawals ({withdrawalStats?.pendingCount ?? 0} Pending)</span>
+          </button>
+          <button
+            onClick={() => setActiveSubTab('musk_withdrawals')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${activeSubTab === 'musk_withdrawals'
+                ? 'bg-amber-600 text-white shadow-md'
+                : 'text-slate-400 hover:text-white'
+              }`}
+          >
+            <Coins className="w-4 h-4 text-amber-300" />
+            <span>
+              Musk Withdrawals ({muskWithdrawals.filter((m) => m.status === 'PENDING').length} Pending)
+            </span>
           </button>
           <button
             onClick={() => setActiveSubTab('deposits')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${activeSubTab === 'deposits'
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${activeSubTab === 'deposits'
                 ? 'bg-purple-600 text-white shadow-md'
                 : 'text-slate-400 hover:text-white'
               }`}
@@ -351,9 +405,15 @@ export const PayoutsPage: React.FC = () => {
         </div>
 
         <button
-          onClick={() => (activeSubTab === 'withdrawals' ? fetchWithdrawals() : fetchDeposits())}
+          onClick={() =>
+            activeSubTab === 'withdrawals'
+              ? fetchWithdrawals()
+              : activeSubTab === 'musk_withdrawals'
+              ? fetchMuskWithdrawals()
+              : fetchDeposits()
+          }
           disabled={isLoading}
-          className="p-2 rounded-xl bg-purple-950/40 hover:bg-purple-900/60 border border-purple-900/40 text-slate-300 transition-colors"
+          className="p-2 rounded-xl bg-purple-950/40 hover:bg-purple-900/60 border border-purple-900/40 text-slate-300 transition-colors cursor-pointer"
         >
           <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
         </button>
@@ -481,37 +541,15 @@ export const PayoutsPage: React.FC = () => {
                                 <>
                                   <button
                                     onClick={() => handleApprove(w.id)}
-                                    title="Approve for payout"
-                                    className="px-2 py-1 rounded-lg bg-sky-950 border border-sky-500/40 text-sky-300 font-bold hover:bg-sky-900/60 transition-all text-[11px]"
+                                    title="Allow / approve withdrawal for payout"
+                                    className="px-2 py-1 rounded-lg bg-sky-950 border border-sky-500/40 text-sky-300 font-bold hover:bg-sky-900/60 transition-all text-[11px] cursor-pointer"
                                   >
-                                    Approve
+                                    Allow
                                   </button>
                                   <button
                                     onClick={() => handleMarkProcessing(w.id)}
-                                    title="Mark processing"
-                                    className="px-2 py-1 rounded-lg bg-indigo-950 border border-indigo-500/40 text-indigo-300 font-bold hover:bg-indigo-900/60 transition-all text-[11px]"
-                                  >
-                                    Process
-                                  </button>
-                                  <button
-                                    onClick={() => {
-                                      setRejectModalItem(w);
-                                      setRejectReason('');
-                                    }}
-                                    title="Reject & refund"
-                                    className="px-2 py-1 rounded-lg bg-rose-950 border border-rose-500/40 text-rose-300 font-bold hover:bg-rose-900/60 transition-all text-[11px]"
-                                  >
-                                    Reject
-                                  </button>
-                                </>
-                              )}
-
-                              {w.status === 'APPROVED' && (
-                                <>
-                                  <button
-                                    onClick={() => handleMarkProcessing(w.id)}
-                                    title="Mark processing"
-                                    className="px-2 py-1 rounded-lg bg-indigo-950 border border-indigo-500/40 text-indigo-300 font-bold hover:bg-indigo-900/60 transition-all text-[11px]"
+                                    title="Mark withdrawal as processing"
+                                    className="px-2 py-1 rounded-lg bg-indigo-950 border border-indigo-500/40 text-indigo-300 font-bold hover:bg-indigo-900/60 transition-all text-[11px] cursor-pointer"
                                   >
                                     Process
                                   </button>
@@ -521,7 +559,7 @@ export const PayoutsPage: React.FC = () => {
                                       setCompleteTxHash('');
                                     }}
                                     title="Enter Blockchain Transaction Hash"
-                                    className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition-all text-[11px] shadow-sm flex items-center gap-1"
+                                    className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition-all text-[11px] shadow-sm flex items-center gap-1 cursor-pointer"
                                   >
                                     <CheckCircle2 className="w-3 h-3" />
                                     <span>Mark Paid</span>
@@ -531,10 +569,43 @@ export const PayoutsPage: React.FC = () => {
                                       setRejectModalItem(w);
                                       setRejectReason('');
                                     }}
-                                    title="Reject & refund"
-                                    className="px-2 py-1 rounded-lg bg-rose-950 border border-rose-500/40 text-rose-300 font-bold hover:bg-rose-900/60 transition-all text-[11px]"
+                                    title="Decline & refund balance"
+                                    className="px-2 py-1 rounded-lg bg-rose-950 border border-rose-500/40 text-rose-300 font-bold hover:bg-rose-900/60 transition-all text-[11px] cursor-pointer"
                                   >
-                                    Reject
+                                    Decline
+                                  </button>
+                                </>
+                              )}
+
+                              {w.status === 'APPROVED' && (
+                                <>
+                                  <button
+                                    onClick={() => handleMarkProcessing(w.id)}
+                                    title="Mark processing"
+                                    className="px-2 py-1 rounded-lg bg-indigo-950 border border-indigo-500/40 text-indigo-300 font-bold hover:bg-indigo-900/60 transition-all text-[11px] cursor-pointer"
+                                  >
+                                    Process
+                                  </button>
+                                  <button
+                                    onClick={() => {
+                                      setCompleteModalItem(w);
+                                      setCompleteTxHash('');
+                                    }}
+                                    title="Enter Blockchain Transaction Hash"
+                                    className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition-all text-[11px] shadow-sm flex items-center gap-1 cursor-pointer"
+                                  >
+                                    <CheckCircle2 className="w-3 h-3" />
+                                    <span>Mark Paid</span>
+                                  </button>
+                                  <button
+                                    onClick={() => {
+                                      setRejectModalItem(w);
+                                      setRejectReason('');
+                                    }}
+                                    title="Decline & refund balance"
+                                    className="px-2 py-1 rounded-lg bg-rose-950 border border-rose-500/40 text-rose-300 font-bold hover:bg-rose-900/60 transition-all text-[11px] cursor-pointer"
+                                  >
+                                    Decline
                                   </button>
                                 </>
                               )}
@@ -547,7 +618,7 @@ export const PayoutsPage: React.FC = () => {
                                       setCompleteTxHash('');
                                     }}
                                     title="Enter Blockchain Transaction Hash"
-                                    className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition-all text-[11px] shadow-sm flex items-center gap-1"
+                                    className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition-all text-[11px] shadow-sm flex items-center gap-1 cursor-pointer"
                                   >
                                     <CheckCircle2 className="w-3 h-3" />
                                     <span>Mark Paid</span>
@@ -557,10 +628,10 @@ export const PayoutsPage: React.FC = () => {
                                       setRejectModalItem(w);
                                       setRejectReason('');
                                     }}
-                                    title="Reject & refund"
-                                    className="px-2 py-1 rounded-lg bg-rose-950 border border-rose-500/40 text-rose-300 font-bold hover:bg-rose-900/60 transition-all text-[11px]"
+                                    title="Decline & refund balance"
+                                    className="px-2 py-1 rounded-lg bg-rose-950 border border-rose-500/40 text-rose-300 font-bold hover:bg-rose-900/60 transition-all text-[11px] cursor-pointer"
                                   >
-                                    Reject
+                                    Decline
                                   </button>
                                 </>
                               )}
@@ -605,6 +676,134 @@ export const PayoutsPage: React.FC = () => {
                   <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MUSK COIN WITHDRAWALS VIEW (Manual Review Only) */}
+      {activeSubTab === 'musk_withdrawals' && (
+        <div className="space-y-4">
+          <div className="rounded-2xl bg-gradient-to-b from-[#120A25] to-[#090414] border border-amber-500/30 overflow-hidden shadow-xl">
+            <div className="p-4 border-b border-purple-900/40 flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-extrabold text-white">
+                  Musk Coin Withdrawal Requests (Manual Admin Review)
+                </h3>
+                <p className="text-[11px] text-slate-400">
+                  Allow, mark Processing, Mark Paid (with txHash), or Decline &amp; Refund Musk Coin withdrawals.
+                </p>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[#090415] border-b border-purple-900/40 text-slate-400 font-semibold uppercase tracking-wider">
+                  <tr>
+                    <th className="py-3 px-4">Player</th>
+                    <th className="py-3 px-4">Amount / Ref</th>
+                    <th className="py-3 px-4">Fee</th>
+                    <th className="py-3 px-4">Network &amp; Wallet</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4 text-right">Review Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-purple-900/20">
+                  {muskWithdrawals.length > 0 ? (
+                    muskWithdrawals.map((mw: any) => (
+                      <tr key={mw.id} className="hover:bg-purple-950/20">
+                        <td className="py-3 px-4">
+                          <p className="font-bold text-white">@{mw.username || mw.telegramId}</p>
+                          <p className="text-[10px] text-slate-500 font-mono">TG: {mw.telegramId}</p>
+                        </td>
+                        <td className="py-3 px-4 font-mono">
+                          <p className="font-bold text-amber-300">{Number(mw.amountMusk || 0).toFixed(2)} MUSK</p>
+                          <p className="text-[10px] text-slate-400">${Number(mw.referenceUsd || 0).toFixed(2)} Ref</p>
+                        </td>
+                        <td className="py-3 px-4 font-mono text-emerald-400 font-bold">
+                          ${Number(mw.feeUsdt || 0).toFixed(2)}
+                        </td>
+                        <td className="py-3 px-4 font-mono text-slate-300 max-w-[220px]">
+                          <span className="px-1.5 py-0.5 rounded bg-purple-900/70 border border-purple-500/40 text-[10px] font-bold text-purple-200 inline-block mb-0.5">
+                            {mw.network}
+                          </span>
+                          <p className="truncate text-[11px]" title={mw.walletAddress}>{mw.walletAddress}</p>
+                        </td>
+                        <td className="py-3 px-4">
+                          <Badge status={mw.status} />
+                          {mw.txHash && (
+                            <p className="text-[10px] text-emerald-400 font-mono mt-1 truncate max-w-[130px]" title={mw.txHash}>
+                              Tx: {mw.txHash}
+                            </p>
+                          )}
+                          {mw.rejectionReason && (
+                            <p className="text-[10px] text-rose-400 mt-1 max-w-[150px] truncate" title={mw.rejectionReason}>
+                              Reason: {mw.rejectionReason}
+                            </p>
+                          )}
+                        </td>
+                        <td className="py-3 px-4 text-right">
+                          {hasRole(['SUPER_ADMIN', 'ADMIN']) && (
+                            <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                              {mw.status === 'PENDING' && (
+                                <button
+                                  type="button"
+                                  disabled={isReviewingMusk}
+                                  onClick={() => void handleMuskAction(mw.id, 'APPROVE')}
+                                  className="px-2 py-1 rounded-lg bg-sky-950 border border-sky-500/40 text-sky-300 font-bold hover:bg-sky-900/60 text-[11px] cursor-pointer"
+                                >
+                                  Allow
+                                </button>
+                              )}
+                              {(mw.status === 'PENDING' || mw.status === 'APPROVED') && (
+                                <button
+                                  type="button"
+                                  disabled={isReviewingMusk}
+                                  onClick={() => void handleMuskAction(mw.id, 'PROCESSING')}
+                                  className="px-2 py-1 rounded-lg bg-indigo-950 border border-indigo-500/40 text-indigo-300 font-bold hover:bg-indigo-900/60 text-[11px] cursor-pointer"
+                                >
+                                  Process
+                                </button>
+                              )}
+                              {['PENDING', 'APPROVED', 'PROCESSING'].includes(mw.status) && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setMuskCompleteItem(mw);
+                                      setMuskCompleteTxHash('');
+                                    }}
+                                    className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] flex items-center gap-1 cursor-pointer"
+                                  >
+                                    <CheckCircle2 className="w-3 h-3" />
+                                    <span>Mark Paid</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setMuskDeclineItem(mw);
+                                      setMuskDeclineReason('');
+                                    }}
+                                    className="px-2 py-1 rounded-lg bg-rose-950 border border-rose-500/40 text-rose-300 font-bold hover:bg-rose-900/60 text-[11px] cursor-pointer"
+                                  >
+                                    Decline
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan={6} className="py-12 text-center text-slate-500 font-mono text-xs">
+                        No Musk Coin withdrawal requests found.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
             </div>
           </div>
         </div>
@@ -952,21 +1151,20 @@ export const PayoutsPage: React.FC = () => {
       <Modal
         isOpen={Boolean(rejectModalItem)}
         onClose={() => setRejectModalItem(null)}
-        title="Reject Withdrawal Request"
+        title="Decline Withdrawal Request"
         subtitle={`Will immediately refund ${rejectModalItem?.amountPoops} TomCoins to @${rejectModalItem?.username}`}
         maxWidth="md"
       >
         <form onSubmit={handleRejectSubmit} className="space-y-4 text-xs">
           <div>
             <label className="block font-bold text-slate-300 uppercase mb-1">
-              Rejection Reason (Audit Trail)
+              Decline Reason (Optional — Audit Trail)
             </label>
             <textarea
-              required
               rows={3}
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
-              placeholder="e.g. Invalid TRON TRC20 address provided, suspect multi-account, etc."
+              placeholder="e.g. Invalid wallet address provided, suspect multi-account, etc."
               className="w-full px-3 py-2 rounded-xl bg-[#090415] border border-purple-900/60 text-white focus:outline-hidden"
             />
           </div>
@@ -981,10 +1179,113 @@ export const PayoutsPage: React.FC = () => {
             </button>
             <button
               type="submit"
-              disabled={isRejecting || !rejectReason}
+              disabled={isRejecting}
               className="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold transition-all disabled:opacity-50"
             >
-              {isRejecting ? 'Refunding...' : 'Confirm Rejection & Refund'}
+              {isRejecting ? 'Refunding...' : 'Confirm Decline & Refund'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Complete Musk Withdrawal Modal */}
+      <Modal
+        isOpen={Boolean(muskCompleteItem)}
+        onClose={() => setMuskCompleteItem(null)}
+        title="Complete Musk Coin Withdrawal"
+        subtitle={`@${muskCompleteItem?.username} • ${Number(muskCompleteItem?.amountMusk || 0).toFixed(2)} MUSK`}
+        maxWidth="md"
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!muskCompleteItem || !muskCompleteTxHash.trim()) return;
+            void handleMuskAction(muskCompleteItem.id, 'COMPLETE', { txHash: muskCompleteTxHash.trim() });
+          }}
+          className="space-y-4 text-xs"
+        >
+          <div className="p-3 rounded-xl bg-purple-950/30 border border-purple-900/40 space-y-1">
+            <p className="text-slate-400">Recipient {muskCompleteItem?.network} Wallet:</p>
+            <p className="font-mono font-bold text-amber-300 break-all select-all">
+              {muskCompleteItem?.walletAddress}
+            </p>
+          </div>
+          <div>
+            <label className="block font-bold text-slate-300 uppercase mb-1">
+              Blockchain Transaction Hash (TXID)
+            </label>
+            <input
+              type="text"
+              required
+              value={muskCompleteTxHash}
+              onChange={(e) => setMuskCompleteTxHash(e.target.value)}
+              placeholder="Paste verified blockchain txHash..."
+              className="w-full px-3 py-2 rounded-xl bg-[#090415] border border-purple-900/60 text-white font-mono focus:outline-hidden"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setMuskCompleteItem(null)}
+              className="px-4 py-2 rounded-xl text-slate-400 font-semibold hover:text-white"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isReviewingMusk || !muskCompleteTxHash.trim()}
+              className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold disabled:opacity-50"
+            >
+              {isReviewingMusk ? 'Saving...' : 'Confirm & Mark Paid'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Decline Musk Withdrawal Modal */}
+      <Modal
+        isOpen={Boolean(muskDeclineItem)}
+        onClose={() => setMuskDeclineItem(null)}
+        title="Decline Musk Coin Withdrawal"
+        subtitle={`Refunds ${Number(muskDeclineItem?.amountMusk || 0).toFixed(2)} MUSK back to @${muskDeclineItem?.username}`}
+        maxWidth="md"
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!muskDeclineItem) return;
+            void handleMuskAction(muskDeclineItem.id, 'REJECT', {
+              rejectionReason: muskDeclineReason.trim() || 'Declined by administrator',
+            });
+          }}
+          className="space-y-4 text-xs"
+        >
+          <div>
+            <label className="block font-bold text-slate-300 uppercase mb-1">
+              Decline Reason (Optional)
+            </label>
+            <textarea
+              rows={3}
+              value={muskDeclineReason}
+              onChange={(e) => setMuskDeclineReason(e.target.value)}
+              placeholder="Enter reason for declining..."
+              className="w-full px-3 py-2 rounded-xl bg-[#090415] border border-purple-900/60 text-white focus:outline-hidden"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setMuskDeclineItem(null)}
+              className="px-4 py-2 rounded-xl text-slate-400 font-semibold hover:text-white"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isReviewingMusk}
+              className="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold disabled:opacity-50"
+            >
+              {isReviewingMusk ? 'Refunding...' : 'Confirm Decline & Refund'}
             </button>
           </div>
         </form>

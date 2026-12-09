@@ -256,4 +256,35 @@ describe('Crates & Musk Coin System — Core Catalog & Probabilities', () => {
     );
     assert.ok(entitlementSrc.includes('referredById: userId'), 'Withdraw section must preserve lifetime referrals');
   });
+
+  test('Automatic crate verification & manual withdrawal admin review invariants hold', () => {
+    const verifySrc = fs.readFileSync(
+      new URL('../src/modules/payouts/depositVerificationService.ts', import.meta.url),
+      'utf8'
+    );
+    assert.ok(verifySrc.includes('linkedCratePurchases'), 'finalizeVerifiedDeposit must auto-unlock linked crates');
+    assert.ok(verifySrc.includes("status: 'VERIFIED_READY'"), 'Crate unlock must transition to VERIFIED_READY');
+
+    const monitorSrc = fs.readFileSync(
+      new URL('../src/modules/payouts/autoDepositMonitor.ts', import.meta.url),
+      'utf8'
+    );
+    assert.ok(monitorSrc.includes('(?:DEP|CRT)-(\\d+)-'), 'AutoDepositMonitor must match CRT- crate payment memos');
+    assert.ok(monitorSrc.includes("['TRC20', 'Tron', 'TRON']"), 'AutoDepositMonitor must match Tron/TRC20 network aliases');
+
+    const payoutCtrlSrc = fs.readFileSync(
+      new URL('../src/modules/payouts/payoutController.ts', import.meta.url),
+      'utf8'
+    );
+    assert.ok(payoutCtrlSrc.includes("status: 'PENDING'"), 'Standard withdrawals must start PENDING for admin review');
+
+    const adminPayoutSrc = fs.readFileSync(
+      new URL('../src/modules/admin/adminPayoutController.ts', import.meta.url),
+      'utf8'
+    );
+    assert.ok(adminPayoutSrc.includes('approveWithdrawal'));
+    assert.ok(adminPayoutSrc.includes('markProcessing'));
+    assert.ok(adminPayoutSrc.includes('rejectWithdrawal'));
+    assert.ok(adminPayoutSrc.includes('completeWithdrawal'));
+  });
 });

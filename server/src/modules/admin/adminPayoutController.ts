@@ -17,7 +17,7 @@ const completeWithdrawalSchema = z.object({
 });
 
 const rejectWithdrawalSchema = z.object({
-  rejectionReason: z.string().min(3, 'Rejection reason required'),
+  rejectionReason: z.string().trim().optional().default('Declined by administrator'),
 });
 
 const confirmDepositSchema = z.object({
@@ -240,7 +240,7 @@ export class AdminPayoutController {
       return;
     }
 
-    const { rejectionReason } = parse.data;
+    const rejectionReason = parse.data.rejectionReason?.trim() || 'Declined by administrator';
 
     try {
       await prisma.$transaction(async (tx) => {

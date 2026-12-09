@@ -429,17 +429,31 @@ export class AutoDepositMonitor {
       matchedDepositId = existingIntent.id;
     }
 
-    // B. Check Memo / Comment (TON, Solana)
+    // B. Check Memo / Comment (TON, Solana) — exact paymentReference first (handles DEP-... & CRT-...)
     if (!matchedUserId && tx.memo) {
       const memo = tx.memo.trim();
 
-      // Check DEP-{telegramId}-{suffix}
-      const depMatch = memo.match(/DEP-(\d+)-/i);
-      if (depMatch && depMatch[1]) {
-        const u = await prisma.user.findUnique({
-          where: { telegramId: BigInt(depMatch[1]) },
-        });
-        if (u) matchedUserId = u.id;
+      const exactRefDeposit = await prisma.deposit.findFirst({
+        where: {
+          paymentReference: { equals: memo, mode: 'insensitive' },
+          status: { notIn: ['CREDITED' as DepositStatus, 'COMPLETED' as DepositStatus, 'CONFIRMED' as DepositStatus, 'SUCCESS' as DepositStatus, 'REJECTED' as DepositStatus] },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+      if (exactRefDeposit && exactRefDeposit.userId) {
+        matchedUserId = exactRefDeposit.userId;
+        matchedDepositId = exactRefDeposit.id;
+      }
+
+      // Check DEP-{telegramId}-{suffix} or CRT-{telegramId}-{suffix}
+      if (!matchedUserId) {
+        const refMatch = memo.match(/(?:DEP|CRT)-(\d+)-/i);
+        if (refMatch && refMatch[1]) {
+          const u = await prisma.user.findUnique({
+            where: { telegramId: BigInt(refMatch[1]) },
+          });
+          if (u) matchedUserId = u.id;
+        }
       }
 
       // Check bare telegram ID
@@ -460,12 +474,22 @@ export class AutoDepositMonitor {
       }
     }
 
-    // C. Check active deposit intents in WAITING_FOR_PAYMENT created in last 3 hours
+    // C. Check active deposit intents in WAITING_FOR_PAYMENT created in last 3 hours (network alias aware)
     if (!matchedUserId) {
       const threeHoursAgo = new Date(Date.now() - 3 * 3600 * 1000);
+      const netUpper = tx.network.toUpperCase();
+      const networkAliases =
+        netUpper.includes('TRON') || netUpper.includes('TRC20')
+          ? ['TRC20', 'Tron', 'TRON']
+          : netUpper.includes('TON')
+          ? ['TON', 'Ton']
+          : netUpper.includes('BSC') || netUpper.includes('BEP20') || netUpper.includes('BNB')
+          ? ['BSC', 'BEP20', 'BNB']
+          : [tx.network];
+
       const candidates = await prisma.deposit.findMany({
         where: {
-          network: { equals: tx.network, mode: 'insensitive' },
+          network: { in: networkAliases, mode: 'insensitive' },
           status: { in: ['WAITING_FOR_PAYMENT' as DepositStatus, 'DETECTING' as DepositStatus] },
           createdAt: { gte: threeHoursAgo },
         },
@@ -476,8 +500,13 @@ export class AutoDepositMonitor {
         const expected = Number(cand.expectedCryptoAmount || cand.amountUsdt);
         const minVal = expected * 0.98;
         const maxVal = expected * 1.05;
+        const candCurr = (cand.currency || '').toUpperCase();
+        const txCurr = tx.currency.toUpperCase();
+        const currCompatible =
+          candCurr === txCurr ||
+          (candCurr.includes(txCurr) && (txCurr === 'USDT' || txCurr === 'TON' || txCurr === 'TRX'));
 
-        if (tx.amountCrypto >= minVal && tx.amountCrypto <= maxVal) {
+        if (currCompatible && tx.amountCrypto >= minVal && tx.amountCrypto <= maxVal) {
           matchedUserId = cand.userId;
           matchedDepositId = cand.id;
           break;

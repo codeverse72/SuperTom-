@@ -540,7 +540,17 @@ export const CratesPage: React.FC = () => {
                             onClick={() => void handleWdAction(w.id, 'APPROVE')}
                             className="px-2 py-1 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-200 font-bold cursor-pointer"
                           >
-                            Approve
+                            Allow
+                          </button>
+                        )}
+                        {(w.status === 'PENDING' || w.status === 'APPROVED') && (
+                          <button
+                            type="button"
+                            disabled={isReviewingWd}
+                            onClick={() => void handleWdAction(w.id, 'PROCESSING')}
+                            className="px-2 py-1 rounded-lg bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 font-bold cursor-pointer"
+                          >
+                            Process
                           </button>
                         )}
                         {['PENDING', 'APPROVED', 'PROCESSING'].includes(w.status) && (
@@ -557,7 +567,7 @@ export const CratesPage: React.FC = () => {
                               onClick={() => setRejectingWd(w)}
                               className="px-2 py-1 rounded-lg bg-rose-500/20 border border-rose-400/40 text-rose-200 font-bold cursor-pointer"
                             >
-                              Reject
+                              Decline
                             </button>
                           </>
                         )}
