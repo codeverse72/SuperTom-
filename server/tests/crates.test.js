@@ -24,7 +24,7 @@ describe('Crates & Musk Coin System — Core Catalog & Probabilities', () => {
     assert.equal(byId.daily_starter.priceUsdt, 0);
     assert.equal(byId.daily_starter.dailyResetHours, 24);
     assert.equal(byId.ad_master.priceUsdt, 0);
-    assert.equal(byId.ad_master.requiredAdsCount, 12);
+    assert.equal(byId.ad_master.requiredAdsCount, 17);
     assert.equal(byId.referral_champion.priceUsdt, 0);
     assert.equal(byId.referral_champion.requiredReferrals, 10);
     assert.equal(byId.titan_premium.priceUsdt, 2.0);
@@ -234,14 +234,14 @@ describe('Crates & Musk Coin System — Core Catalog & Probabilities', () => {
     const adsReset = mapMissionToDto(
       {
         id: WATCH_ADS_MISSION_ID,
-        title: 'Watch 12 Ads Daily',
+        title: 'Watch 17 Ads Daily',
         description: 'Daily ads',
         rewardPoops: 500n,
         category: 'DAILY',
         icon: 'Tv',
         badge: 'Daily Ads',
         actionUrl: null,
-        userMissions: [{ status: 'IN_PROGRESS', progress: 9, total: 12, claimedAt: null, updatedAt: yesterday }],
+        userMissions: [{ status: 'IN_PROGRESS', progress: 9, total: 17, claimedAt: null, updatedAt: yesterday }],
       },
       { adsCompletedToday: 2 },
       todayNow

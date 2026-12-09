@@ -250,7 +250,7 @@ export class AdController {
           },
         });
 
-        // Update User Daily Watch 12 Ads Mission
+        // Update User Daily Watch 17 Ads Mission
         const existingMission = await tx.userMission.findUnique({
           where: { userId_missionId: { userId, missionId: WATCH_ADS_MISSION_ID } },
         });

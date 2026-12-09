@@ -161,11 +161,11 @@ describe('Withdrawal Entitlement & Deposit Requirement Suite', () => {
     });
   });
 
-  describe('4. "Watch 12 Ads/Day for 5 Days" Withdrawal Unlock Suite', () => {
+  describe('4. "Watch 17 Ads/Day for 5 Days" Withdrawal Unlock Suite', () => {
     test('User with < 5 qualifying days cannot claim withdrawal unlock', () => {
       const TARGET_DAYS = 5;
-      const DAILY_TARGET = 12;
-      const qualifyingDays = 4; // 4 days with >= 12 ads
+      const DAILY_TARGET = 17;
+      const qualifyingDays = 4; // 4 days with >= 17 ads
       const claimedCycles = 0;
 
       const effectiveDays = Math.max(0, qualifyingDays - claimedCycles * TARGET_DAYS);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const WATCH_ADS_MISSION_ID = 'm7_watch_30_ads';
-const WATCH_ADS_DAILY_TARGET = 12;
+const WATCH_ADS_DAILY_TARGET = 17;
 const WATCH_ADS_REWARD_POOPS = 500n;
 const WATCH_ADS_COOLDOWN_MS = 7_500;
 
@@ -70,18 +70,18 @@ function canClaimWatchAdsReward({ userMission, now }) {
   return true;
 }
 
-describe('Daily Watch 12 Ads Quest (m7_watch_30_ads)', () => {
-  test('Mission configuration matches 12 ads/day for 500 Poops', () => {
+describe('Daily Watch 17 Ads Quest (m7_watch_30_ads)', () => {
+  test('Mission configuration matches 17 ads/day for 500 Poops', () => {
     assert.equal(WATCH_ADS_MISSION_ID, 'm7_watch_30_ads');
-    assert.equal(WATCH_ADS_DAILY_TARGET, 12);
+    assert.equal(WATCH_ADS_DAILY_TARGET, 17);
     assert.equal(WATCH_ADS_REWARD_POOPS, 500n);
   });
 
-  test('Increments 1 ad at a time and completes only on 12/12', () => {
+  test('Increments 1 ad at a time and completes only on 17/17', () => {
     const base = new Date('2026-11-12T10:00:00Z');
     let state = null;
 
-    for (let i = 1; i <= 11; i++) {
+    for (let i = 1; i <= 16; i++) {
       const now = new Date(base.getTime() + i * 16_000);
       const res = evaluateWatchAdsProgress({ existing: state, now });
       assert.equal(res.progress, i);
@@ -93,20 +93,20 @@ describe('Daily Watch 12 Ads Quest (m7_watch_30_ads)', () => {
           now,
         }),
         false,
-        `Must NOT allow claiming at ${i}/12`
+        `Must NOT allow claiming at ${i}/17`
       );
       state = { status: res.status, progress: res.progress, claimedAt: null, updatedAt: now };
     }
 
-    const twelfthTime = new Date(base.getTime() + 12 * 16_000);
-    const finalRes = evaluateWatchAdsProgress({ existing: state, now: twelfthTime });
-    assert.equal(finalRes.progress, 12);
+    const seventeenthTime = new Date(base.getTime() + 17 * 16_000);
+    const finalRes = evaluateWatchAdsProgress({ existing: state, now: seventeenthTime });
+    assert.equal(finalRes.progress, 17);
     assert.equal(finalRes.verified, true);
     assert.equal(finalRes.status, 'COMPLETED');
     assert.equal(
       canClaimWatchAdsReward({
-        userMission: { status: finalRes.status, progress: finalRes.progress, claimedAt: null, updatedAt: twelfthTime },
-        now: twelfthTime,
+        userMission: { status: finalRes.status, progress: finalRes.progress, claimedAt: null, updatedAt: seventeenthTime },
+        now: seventeenthTime,
       }),
       true
     );
@@ -142,10 +142,10 @@ describe('Daily Watch 12 Ads Quest (m7_watch_30_ads)', () => {
     assert.equal(partialRes.progress, 1);
     assert.equal(partialRes.status, 'IN_PROGRESS');
 
-    // Yesterday's unclaimed 12/12 cannot be claimed today without re-watching
+    // Yesterday's unclaimed 17/17 cannot be claimed today without re-watching
     assert.equal(
       canClaimWatchAdsReward({
-        userMission: { status: 'COMPLETED', progress: 12, claimedAt: null, updatedAt: yesterday },
+        userMission: { status: 'COMPLETED', progress: 17, claimedAt: null, updatedAt: yesterday },
         now: today,
       }),
       false
@@ -153,7 +153,7 @@ describe('Daily Watch 12 Ads Quest (m7_watch_30_ads)', () => {
 
     // Yesterday's claimed quest resets cleanly today
     const afterClaimRes = evaluateWatchAdsProgress({
-      existing: { status: 'CLAIMED', progress: 12, claimedAt: yesterday, updatedAt: yesterday },
+      existing: { status: 'CLAIMED', progress: 17, claimedAt: yesterday, updatedAt: yesterday },
       now: today,
     });
     assert.equal(afterClaimRes.progress, 1);
@@ -161,7 +161,7 @@ describe('Daily Watch 12 Ads Quest (m7_watch_30_ads)', () => {
 
     // Same-day claimed quest rejects re-watching today
     const sameDayClaimed = evaluateWatchAdsProgress({
-      existing: { status: 'CLAIMED', progress: 12, claimedAt: today, updatedAt: today },
+      existing: { status: 'CLAIMED', progress: 17, claimedAt: today, updatedAt: today },
       now: new Date(today.getTime() + 20_000),
     });
     assert.equal(sameDayClaimed.errorCode, 'MISSION_ALREADY_CLAIMED');

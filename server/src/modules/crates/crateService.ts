@@ -87,7 +87,7 @@ export const DEFAULT_CRATES_SEED: CrateSeedDefinition[] = [
     name: 'Ad Master Crate',
     tierOrder: 2,
     category: 'AD_MISSION',
-    description: 'Unlocks upon completing today’s verified Watch Ads mission (12/12 ads).',
+    description: 'Unlocks upon completing today’s verified Watch Ads mission (17/17 ads).',
     themeVariant: 'silver_blue',
     priceUsdt: 0,
     dailyResetHours: 24,
@@ -655,6 +655,27 @@ export class CrateService {
               key: 'crates_prob_column_widen_v1',
               value: 'true',
               description: 'Widens crate probability columns to DECIMAL(12,4) for unrestricted admin configuration',
+            },
+          });
+        }
+
+        // Sync Ad Master Crate daily target to 17 ads once
+        const adTarget17Sync = await prisma.systemSetting.findUnique({
+          where: { key: 'crates_ad_master_target_17_v1' },
+        });
+        if (!adTarget17Sync) {
+          await prisma.crateType.updateMany({
+            where: { id: 'ad_master' },
+            data: {
+              requiredAdsCount: WATCH_ADS_DAILY_TARGET,
+              description: 'Unlocks upon completing today’s verified Watch Ads mission (17/17 ads).',
+            },
+          });
+          await prisma.systemSetting.create({
+            data: {
+              key: 'crates_ad_master_target_17_v1',
+              value: 'true',
+              description: 'Updates Ad Master Crate daily threshold to 17 verified ads',
             },
           });
         }

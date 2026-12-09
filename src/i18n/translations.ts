@@ -71,10 +71,10 @@ export const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     'common.save': 'Save',
     'common.copied': 'Copied to clipboard!',
     'quests.title': 'Quests & Missions',
-    'quests.watchAdsTitle': 'Watch 12 Ads Daily',
+    'quests.watchAdsTitle': 'Watch 17 Ads Daily',
     'payout.title': 'Deposit & Withdrawal',
     'payout.activate': 'Activate Withdrawals',
-    'payout.freeAdPass': 'Free Ad Pass (Watch 12 Ads/Day for 5 Days)',
+    'payout.freeAdPass': 'Free Ad Pass (Watch 17 Ads/Day for 5 Days)',
   },
 
   fa: {

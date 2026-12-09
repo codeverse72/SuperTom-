@@ -9,7 +9,7 @@ import { MissionCategory } from '@prisma/client';
 import { PromotionService } from './promotionService.js';
 
 export const WATCH_ADS_MISSION_ID = 'm7_watch_30_ads';
-export const WATCH_ADS_DAILY_TARGET = 12;
+export const WATCH_ADS_DAILY_TARGET = 17;
 export const WATCH_ADS_REWARD_POOPS = 500n;
 export const WATCH_ADS_COOLDOWN_MS = 7_500;
 
@@ -22,11 +22,11 @@ export function getUtcDayStart(date: Date = new Date()): Date {
 
 // Default standard missions matching frontend initial catalog
 export const SEED_MISSIONS = [
-  // 1. TOP MISSION: WATCH 12 ADS DAILY
+  // 1. TOP MISSION: WATCH 17 ADS DAILY
   {
     id: WATCH_ADS_MISSION_ID,
-    title: 'Watch 12 Ads Daily',
-    description: 'Watch 12 sponsored ads per day to earn 500 TomCoins (resets daily at 00:00 UTC)',
+    title: 'Watch 17 Ads Daily',
+    description: 'Watch 17 sponsored ads per day to earn TomCoins (resets daily at 00:00 UTC)',
     rewardPoops: WATCH_ADS_REWARD_POOPS,
     category: MissionCategory.DAILY,
     verificationType: 'GAME_ACTION' as const,

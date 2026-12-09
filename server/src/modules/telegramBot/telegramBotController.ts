@@ -5,7 +5,6 @@ import { logger } from '../../utils/logger.js';
 import { sendSuccess, sendError } from '../../utils/apiResponse.js';
 import { PayoutAutomationService } from '../payoutAutomation/payoutAutomationService.js';
 import { ReferralService } from '../referrals/referralService.js';
-import { MaintenanceService, isUsernameWhitelisted } from '../system/maintenanceService.js';
 
 export type BotLanguage = 'en' | 'fa' | 'ru' | 'fr';
 
@@ -725,25 +724,6 @@ export class TelegramBotController {
       // 2. Handle Interactive Button Clicks (Callback Queries)
       const callbackQuery = req.body?.callback_query;
       if (callbackQuery && callbackQuery.data && callbackQuery.from) {
-        const maintConfig = await MaintenanceService.getConfig().catch(() => null);
-        if (
-          maintConfig?.enabled &&
-          !isUsernameWhitelisted(callbackQuery.from?.username, maintConfig.allowedUsernames)
-        ) {
-          const token = env.TELEGRAM_BOT_TOKEN;
-          if (token && token !== 'TEST_BOT_TOKEN_PLACEHOLDER') {
-            await fetch(`https://api.telegram.org/bot${token}/answerCallbackQuery`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                callback_query_id: callbackQuery.id,
-                text: '🛠️ SuperTom is undergoing maintenance. Please check back shortly!',
-                show_alert: true,
-              }),
-            }).catch(() => {});
-          }
-          return;
-        }
         await TelegramBotController.handleCallbackQuery(callbackQuery);
         return;
       }
@@ -751,26 +731,6 @@ export class TelegramBotController {
       // 3. Handle Direct Player Messages (/start, /language, /help)
       const message = req.body?.message;
       if (!message || !message.text || !message.chat?.id || !message.from?.id) {
-        return;
-      }
-
-      const maintConfig = await MaintenanceService.getConfig().catch(() => null);
-      if (
-        maintConfig?.enabled &&
-        !isUsernameWhitelisted(message.from?.username, maintConfig.allowedUsernames)
-      ) {
-        const token = env.TELEGRAM_BOT_TOKEN;
-        if (token && token !== 'TEST_BOT_TOKEN_PLACEHOLDER') {
-          await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              chat_id: message.chat.id.toString(),
-              text: `🛠️ <b>Maintenance Break</b>\n\n${TelegramBotController.escapeHtml(maintConfig.message)}`,
-              parse_mode: 'HTML',
-            }),
-          }).catch(() => {});
-        }
         return;
       }
 
@@ -811,7 +771,7 @@ export class TelegramBotController {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               chat_id: message.chat.id.toString(),
-              text: `🎬 <b>${t.btnWatchAds}</b>\n\nWatch sponsored video advertisements to earn TomCoins, boost your mining, and unlock <b>FREE cryptocurrency withdrawals</b> (12 ads/day for 5 days)!\n\n👇 Tap below to start watching:`,
+              text: `🎬 <b>${t.btnWatchAds}</b>\n\nWatch sponsored video advertisements to earn TomCoins, boost your mining, and unlock <b>FREE cryptocurrency withdrawals</b> (17 ads/day for 5 days)!\n\n👇 Tap below to start watching:`,
               parse_mode: 'HTML',
               reply_markup: {
                 inline_keyboard: [

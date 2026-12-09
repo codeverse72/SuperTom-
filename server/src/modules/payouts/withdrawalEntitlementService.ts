@@ -5,9 +5,9 @@ import { Prisma } from '@prisma/client';
 export interface AdWatchWithdrawalProgress {
   daysCompleted: number; // 0 to 5
   targetDays: number; // 5
-  todayAdsWatched: number; // 0 to 12
-  todayAdsTarget: number; // 12
-  isTodayCompleted: boolean; // true if today >= 12
+  todayAdsWatched: number; // 0 to 17
+  todayAdsTarget: number; // 17
+  isTodayCompleted: boolean; // true if today >= 17
   canClaimReward: boolean; // true if daysCompleted >= 5
   totalQualifyingDays: number;
   claimedCycles: number;
@@ -38,14 +38,14 @@ export interface WithdrawalEntitlement {
 
 export class WithdrawalEntitlementService {
   /**
-   * Calculates the user's progress toward the "Watch 12 Ads/Day for 5 Days" withdrawal unlock.
+   * Calculates the user's progress toward the "Watch 17 Ads/Day for 5 Days" withdrawal unlock.
    */
   public static async getAdWatchProgress(
     userId: string,
     claimedCycles: number = 0
   ): Promise<AdWatchWithdrawalProgress> {
     const TARGET_DAYS = 5;
-    const DAILY_ADS_TARGET = 12;
+    const DAILY_ADS_TARGET = 17;
 
     // Fetch all completed ad sessions for this user
     const completedSessions = await prisma.adSession.findMany({
@@ -69,7 +69,7 @@ export class WithdrawalEntitlementService {
     const todayAdsWatched = Math.min(DAILY_ADS_TARGET, dailyCounts[todayKey] || 0);
     const isTodayCompleted = todayAdsWatched >= DAILY_ADS_TARGET;
 
-    // Count distinct UTC days where user completed >= 12 ads
+    // Count distinct UTC days where user completed >= 17 ads
     const qualifyingDates = Object.keys(dailyCounts).filter(
       (dateKey) => (dailyCounts[dateKey] || 0) >= DAILY_ADS_TARGET
     );
@@ -117,7 +117,7 @@ export class WithdrawalEntitlementService {
 
       if (!progress.canClaimReward) {
         throw new Error(
-          `You have completed ${progress.daysCompleted}/5 days of 12 ads. Complete all 5 days to unlock a withdrawal request.`
+          `You have completed ${progress.daysCompleted}/5 days of 17 ads. Complete all 5 days to unlock a withdrawal request.`
         );
       }
 
@@ -137,7 +137,7 @@ export class WithdrawalEntitlementService {
       return {
         success: true,
         remainingWithdrawals: updated.remainingWithdrawals,
-        message: 'Congratulations! You unlocked 1 free withdrawal request by watching 12 ads/day for 5 days!',
+        message: 'Congratulations! You unlocked 1 free withdrawal request by watching 17 ads/day for 5 days!',
       };
     });
   }
@@ -371,7 +371,7 @@ export class WithdrawalEntitlementService {
         remaining += 1;
         claimedCycles += 1;
         adWatchProgress = await WithdrawalEntitlementService.getAdWatchProgress(userId, claimedCycles);
-        logger.info(`[WithdrawalEntitlement] Auto-credited 1 free withdrawal to user ${userId} for 5 days of 12 ads.`);
+        logger.info(`[WithdrawalEntitlement] Auto-credited 1 free withdrawal to user ${userId} for 5 days of 17 ads.`);
       } catch (e) {
         logger.warn('[WithdrawalEntitlement] Auto-claim ad withdrawal failed:', e);
       }
@@ -501,7 +501,7 @@ export class WithdrawalEntitlementService {
       }
     }
 
-    // Check if user has completed the "Watch 12 Ads/Day for 5 Days" quest
+    // Check if user has completed the "Watch 17 Ads/Day for 5 Days" quest
     let hasAdUnlock = false;
     if (!hasUnlimited && remaining <= 0) {
       const adProgress = await WithdrawalEntitlementService.getAdWatchProgress(
@@ -515,7 +515,7 @@ export class WithdrawalEntitlementService {
 
     if (!hasUnlimited && remaining <= 0 && !hasAdUnlock) {
       const err = new Error(
-        'A qualifying deposit ($1.00 for 3 payouts, $3.00 for unlimited) or watching 12 ads/day for 5 days is required to unlock payouts.'
+        'A qualifying deposit ($1.00 for 3 payouts, $3.00 for unlimited) or watching 17 ads/day for 5 days is required to unlock payouts.'
       );
       (err as any).code = 'WITHDRAWAL_DEPOSIT_REQUIRED';
       (err as any).requiresDeposit = true;
