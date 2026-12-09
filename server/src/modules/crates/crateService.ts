@@ -186,56 +186,55 @@ export const DEFAULT_CRATES_SEED: CrateSeedDefinition[] = [
 export function validateProbabilityDistribution(
   pools: Array<{ rewardKey?: string; probabilityPct: number; isActive?: boolean }>
 ): { valid: boolean; totalPct: number; error?: string } {
-  const active = pools.filter((p) => p.isActive !== false);
-  if (active.length === 0) {
-    return { valid: false, totalPct: 0, error: 'At least one active reward tier is required.' };
+  if (!Array.isArray(pools) || pools.length === 0) {
+    return { valid: false, totalPct: 0, error: 'At least one reward tier is required.' };
   }
 
   let total = 0;
-  for (const item of active) {
+  for (const item of pools) {
     const pct = Number(item.probabilityPct);
-    if (!Number.isFinite(pct) || pct < 0 || pct > 100) {
+    if (!Number.isFinite(pct) || pct < 0) {
       return {
         valid: false,
         totalPct: total,
-        error: `Invalid probability percentage for ${item.rewardKey || 'reward'}: ${item.probabilityPct}`,
+        error: `Invalid probability value for ${item.rewardKey || 'reward'}: ${item.probabilityPct}`,
       };
     }
-    total += pct;
+    if (item.isActive !== false) {
+      total += pct;
+    }
   }
 
   const rounded = Number(total.toFixed(4));
-  if (Math.abs(rounded - 100) > 0.001) {
-    return {
-      valid: false,
-      totalPct: rounded,
-      error: `Reward probabilities must total exactly 100% (currently ${rounded}%).`,
-    };
-  }
-
   return { valid: true, totalPct: rounded };
 }
 
 export function selectWeightedCrateReward<
   T extends { probabilityPct: number | string | { toString(): string }; isActive?: boolean }
 >(pools: T[], randomFloatFn: () => number = secureRandomFloat): T {
-  const active = pools.filter((p) => p.isActive !== false && Number(p.probabilityPct) > 0);
-  if (active.length === 0) {
-    throw new Error('Crate reward pool has no positive active rewards configured.');
+  const enabled = pools.filter((p) => p.isActive !== false);
+  if (enabled.length === 0) {
+    throw new Error('Crate reward pool has no active rewards configured.');
   }
 
-  const totalWeight = active.reduce((sum, p) => sum + Number(p.probabilityPct), 0);
+  const weighted = enabled.filter((p) => Number(p.probabilityPct) > 0);
+  if (weighted.length === 0) {
+    const idx = Math.floor(randomFloatFn() * enabled.length);
+    return enabled[Math.min(idx, enabled.length - 1)];
+  }
+
+  const totalWeight = weighted.reduce((sum, p) => sum + Number(p.probabilityPct), 0);
   const roll = randomFloatFn() * totalWeight;
   let cumulative = 0;
 
-  for (const item of active) {
+  for (const item of weighted) {
     cumulative += Number(item.probabilityPct);
     if (roll < cumulative) {
       return item;
     }
   }
 
-  return active[active.length - 1];
+  return weighted[weighted.length - 1];
 }
 
 export function evaluateDailyResetStatus(
@@ -398,7 +397,7 @@ export class CrateService {
             "label" TEXT NOT NULL,
             "amountPoops" BIGINT NOT NULL DEFAULT 0,
             "amountMusk" DECIMAL(18,4) NOT NULL DEFAULT 0,
-            "probabilityPct" DECIMAL(7,4) NOT NULL,
+            "probabilityPct" DECIMAL(12,4) NOT NULL,
             "isRare" BOOLEAN NOT NULL DEFAULT false,
             "sortOrder" INTEGER NOT NULL DEFAULT 0,
             "isActive" BOOLEAN NOT NULL DEFAULT true,
@@ -412,8 +411,8 @@ export class CrateService {
           CREATE TABLE IF NOT EXISTS "crate_probability_config" (
             "id" TEXT NOT NULL PRIMARY KEY,
             "crateTypeId" TEXT NOT NULL UNIQUE REFERENCES "crate_types"("id") ON DELETE CASCADE,
-            "muskCoinProbability" DECIMAL(7,4) NOT NULL,
-            "totalProbabilityPct" DECIMAL(7,4) NOT NULL DEFAULT 100.0,
+            "muskCoinProbability" DECIMAL(12,4) NOT NULL,
+            "totalProbabilityPct" DECIMAL(12,4) NOT NULL DEFAULT 100.0,
             "distributionJson" TEXT NOT NULL,
             "updatedByAdminId" TEXT,
             "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -447,7 +446,7 @@ export class CrateService {
             "rewardLabel" TEXT NOT NULL,
             "amountPoops" BIGINT NOT NULL DEFAULT 0,
             "amountMusk" DECIMAL(18,4) NOT NULL DEFAULT 0,
-            "probabilityUsed" DECIMAL(7,4) NOT NULL,
+            "probabilityUsed" DECIMAL(12,4) NOT NULL,
             "transactionRef" TEXT NOT NULL UNIQUE,
             "idempotencyKey" TEXT NOT NULL UNIQUE,
             "claimWindowKey" TEXT UNIQUE,
@@ -638,6 +637,24 @@ export class CrateService {
               key: 'crates_daily_referral_reset_v1',
               value: 'true',
               description: 'Marks Referral Champion crate as daily 00:00 UTC reset',
+            },
+          });
+        }
+
+        // Widen probability DECIMAL columns once so admin can enter arbitrary values without numeric overflow
+        const widenProbSync = await prisma.systemSetting.findUnique({
+          where: { key: 'crates_prob_column_widen_v1' },
+        });
+        if (!widenProbSync) {
+          await prisma.$executeRawUnsafe(`ALTER TABLE "crate_reward_pools" ALTER COLUMN "probabilityPct" TYPE DECIMAL(12,4);`);
+          await prisma.$executeRawUnsafe(`ALTER TABLE "crate_probability_config" ALTER COLUMN "muskCoinProbability" TYPE DECIMAL(12,4);`);
+          await prisma.$executeRawUnsafe(`ALTER TABLE "crate_probability_config" ALTER COLUMN "totalProbabilityPct" TYPE DECIMAL(12,4);`);
+          await prisma.$executeRawUnsafe(`ALTER TABLE "crate_openings" ALTER COLUMN "probabilityUsed" TYPE DECIMAL(12,4);`);
+          await prisma.systemSetting.create({
+            data: {
+              key: 'crates_prob_column_widen_v1',
+              value: 'true',
+              description: 'Widens crate probability columns to DECIMAL(12,4) for unrestricted admin configuration',
             },
           });
         }
@@ -1824,9 +1841,15 @@ export class CrateService {
       totalRevenueUsdt += paidUsdt;
 
       const muskPool = ct.rewardPools.find((r) => r.rewardType === 'MUSK_COIN');
+      const totalActiveWeight = ct.rewardPools
+        .filter((r) => r.isActive)
+        .reduce((s, r) => s + Number(r.probabilityPct || 0), 0);
       const expectedTomCoins = ct.rewardPools
         .filter((r) => r.isActive && r.rewardType === 'TOM_COINS')
-        .reduce((s, r) => s + Number(r.amountPoops) * (Number(r.probabilityPct) / 100), 0);
+        .reduce(
+          (s, r) => s + Number(r.amountPoops) * (totalActiveWeight > 0 ? Number(r.probabilityPct) / totalActiveWeight : 0),
+          0
+        );
 
       return {
         id: ct.id,
@@ -1973,11 +1996,13 @@ export class CrateService {
   ) {
     await this.ensureSchemaAndSeeded();
 
+    let totalPct = 100;
     if (patch.rewardPools) {
       const check = validateProbabilityDistribution(patch.rewardPools);
       if (!check.valid) {
-        throw new Error(check.error || 'Reward probabilities must equal exactly 100%.');
+        throw new Error(check.error || 'Invalid reward probability configuration.');
       }
+      totalPct = check.totalPct;
     }
 
     return prisma.$transaction(async (tx) => {
@@ -2017,19 +2042,21 @@ export class CrateService {
           });
         }
 
-        const muskEntry = patch.rewardPools.find((r) => r.amountMusk > 0);
+        const muskEntry = patch.rewardPools.find(
+          (r) => r.amountMusk > 0 || r.rewardKey.toLowerCase().includes('musk')
+        );
         await tx.crateProbabilityConfig.upsert({
           where: { crateTypeId },
           create: {
             crateTypeId,
             muskCoinProbability: muskEntry?.probabilityPct ?? 0,
-            totalProbabilityPct: 100,
+            totalProbabilityPct: totalPct,
             distributionJson: JSON.stringify(patch.rewardPools),
             updatedByAdminId: adminId,
           },
           update: {
             muskCoinProbability: muskEntry?.probabilityPct ?? 0,
-            totalProbabilityPct: 100,
+            totalProbabilityPct: totalPct,
             distributionJson: JSON.stringify(patch.rewardPools),
             updatedByAdminId: adminId,
           },

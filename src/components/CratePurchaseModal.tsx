@@ -280,7 +280,7 @@ export const CratePurchaseModal: React.FC<CratePurchaseModalProps> = ({
           <div className="flex items-center justify-between text-[11px] font-bold text-purple-200">
             <span className="flex items-center gap-1">
               <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-              Server-Enforced Drop Rates (Total 100%)
+              Server-Enforced Drop Rates
             </span>
           </div>
           <div className="grid grid-cols-2 gap-1.5 text-[11px]">

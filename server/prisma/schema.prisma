@@ -762,7 +762,7 @@ model CrateRewardPool {
   label          String
   amountPoops    BigInt    @default(0)
   amountMusk     Decimal   @default(0) @db.Decimal(18, 4)
-  probabilityPct Decimal   @db.Decimal(7, 4)
+  probabilityPct Decimal   @db.Decimal(12, 4)
   isRare         Boolean   @default(false)
   sortOrder      Int       @default(0)
   isActive       Boolean   @default(true)
@@ -779,8 +779,8 @@ model CrateRewardPool {
 model CrateProbabilityConfig {
   id                  String    @id @default(uuid())
   crateTypeId         String    @unique
-  muskCoinProbability Decimal   @db.Decimal(7, 4)
-  totalProbabilityPct Decimal   @default(100.0) @db.Decimal(7, 4)
+  muskCoinProbability Decimal   @db.Decimal(12, 4)
+  totalProbabilityPct Decimal   @default(100.0) @db.Decimal(12, 4)
   distributionJson    String    @db.Text
   updatedByAdminId    String?
   updatedAt           DateTime  @updatedAt
@@ -821,7 +821,7 @@ model CrateOpening {
   rewardLabel     String
   amountPoops     BigInt    @default(0)
   amountMusk      Decimal   @default(0) @db.Decimal(18, 4)
-  probabilityUsed Decimal   @db.Decimal(7, 4)
+  probabilityUsed Decimal   @db.Decimal(12, 4)
   transactionRef  String    @unique
   idempotencyKey  String    @unique
   claimWindowKey  String?   @unique

@@ -68,14 +68,13 @@ export const CratesPage: React.FC = () => {
     const draft = editedCrates[crateId];
     if (!draft) return;
 
-    const totalPct = (draft.rewardPools || [])
-      .filter((r: any) => r.isActive !== false)
-      .reduce((s: number, r: any) => s + Number(r.probabilityPct || 0), 0);
-
-    if (Math.abs(totalPct - 100) > 0.001) {
+    const hasNegative = (draft.rewardPools || []).some(
+      (r: any) => !Number.isFinite(Number(r.probabilityPct || 0)) || Number(r.probabilityPct || 0) < 0
+    );
+    if (hasNegative) {
       setFeedback({
         type: 'error',
-        text: `${draft.name} probabilities must equal exactly 100% (currently ${totalPct.toFixed(2)}%).`,
+        text: `${draft.name} probabilities cannot be negative.`,
       });
       return;
     }
@@ -85,17 +84,17 @@ export const CratesPage: React.FC = () => {
     try {
       const res = await adminApi.updateCrateConfig(crateId, {
         isActive: draft.isActive,
-        priceUsdt: Number(draft.priceUsdt),
-        dailyResetHours: Number(draft.dailyResetHours),
-        requiredAdsCount: Number(draft.requiredAdsCount),
-        requiredReferrals: Number(draft.requiredReferrals),
+        priceUsdt: Number(draft.priceUsdt || 0),
+        dailyResetHours: Number(draft.dailyResetHours || 0),
+        requiredAdsCount: Number(draft.requiredAdsCount || 0),
+        requiredReferrals: Number(draft.requiredReferrals || 0),
         rewardPools: draft.rewardPools.map((rp: any) => ({
           id: rp.id,
           rewardKey: rp.rewardKey,
           label: rp.label,
-          amountPoops: Number(rp.amountPoops),
-          amountMusk: Number(rp.amountMusk),
-          probabilityPct: Number(rp.probabilityPct),
+          amountPoops: Number(rp.amountPoops || 0),
+          amountMusk: Number(rp.amountMusk || 0),
+          probabilityPct: Number(rp.probabilityPct || 0),
           isActive: rp.isActive !== false,
         })),
       });
@@ -263,7 +262,7 @@ export const CratesPage: React.FC = () => {
         </button>
       </div>
 
-      {/* 1. Crate Tiers & 100%-Validated Odds Editor */}
+      {/* 1. Crate Tiers & Unrestricted Odds Editor */}
       {subTab === 'crates' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {(data?.crates || []).map((c: any) => {
@@ -271,7 +270,7 @@ export const CratesPage: React.FC = () => {
             const totalPct = (draft.rewardPools || [])
               .filter((r: any) => r.isActive !== false)
               .reduce((s: number, r: any) => s + Number(r.probabilityPct || 0), 0);
-            const pctValid = Math.abs(totalPct - 100) <= 0.001;
+            const isExact100 = Math.abs(totalPct - 100) <= 0.001;
 
             return (
               <div
@@ -312,7 +311,8 @@ export const CratesPage: React.FC = () => {
                       <label className="text-[10px] text-slate-400 block mb-1">Price ($ USDT)</label>
                       <input
                         type="number"
-                        step="0.5"
+                        step="any"
+                        min={0}
                         value={draft.priceUsdt}
                         onChange={(e) =>
                           setEditedCrates((prev) => ({
@@ -329,8 +329,7 @@ export const CratesPage: React.FC = () => {
                       <label className="text-[10px] text-slate-400 block mb-1">Reset Hours</label>
                       <input
                         type="number"
-                        min={1}
-                        max={168}
+                        min={0}
                         value={draft.dailyResetHours}
                         onChange={(e) =>
                           setEditedCrates((prev) => ({
@@ -347,8 +346,7 @@ export const CratesPage: React.FC = () => {
                       <label className="text-[10px] text-slate-400 block mb-1">Required Ads</label>
                       <input
                         type="number"
-                        min={1}
-                        max={100}
+                        min={0}
                         value={draft.requiredAdsCount}
                         onChange={(e) =>
                           setEditedCrates((prev) => ({
@@ -365,8 +363,7 @@ export const CratesPage: React.FC = () => {
                       <label className="text-[10px] text-slate-400 block mb-1">Required Invites</label>
                       <input
                         type="number"
-                        min={1}
-                        max={500}
+                        min={0}
                         value={draft.requiredReferrals}
                         onChange={(e) =>
                           setEditedCrates((prev) => ({
@@ -382,41 +379,58 @@ export const CratesPage: React.FC = () => {
 
                 {/* Reward Pools Matrix */}
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-purple-200">Reward Pool Probabilities</span>
+                  <div className="flex items-center justify-between text-xs gap-2 flex-wrap">
+                    <span className="font-bold text-purple-200">Reward Pool Probabilities (Unrestricted)</span>
                     <span
                       className={`font-mono font-black ${
-                        pctValid ? 'text-emerald-400' : 'text-rose-400'
+                        isExact100 ? 'text-emerald-400' : 'text-amber-300'
                       }`}
                     >
-                      Total: {totalPct.toFixed(2)}%
+                      Total: {Number(totalPct.toFixed(4))}%
+                      {!isExact100 && totalPct > 0 ? ' (Proportional weights)' : ''}
                     </span>
                   </div>
 
                   {(draft.rewardPools || []).map((rp: any, idx: number) => (
                     <div
                       key={rp.rewardKey}
-                      className="grid grid-cols-12 gap-2 items-center rounded-xl bg-[#080312] border border-purple-900/50 p-2 text-xs"
+                      className={`grid grid-cols-12 gap-2 items-center rounded-xl bg-[#080312] border border-purple-900/50 p-2 text-xs ${
+                        rp.isActive === false ? 'opacity-50' : ''
+                      }`}
                     >
-                      <input
-                        type="text"
-                        value={rp.label}
-                        onChange={(e) => {
-                          const pools = [...draft.rewardPools];
-                          pools[idx] = { ...rp, label: e.target.value };
-                          setEditedCrates((prev) => ({ ...prev, [c.id]: { ...draft, rewardPools: pools } }));
-                        }}
-                        className="col-span-5 rounded-lg bg-[#140B29] border border-purple-800/50 px-2 py-1 text-white"
-                      />
+                      <div className="col-span-5 flex items-center gap-1.5">
+                        <input
+                          type="checkbox"
+                          checked={rp.isActive !== false}
+                          title="Enable or disable this reward tier"
+                          onChange={(e) => {
+                            const pools = [...draft.rewardPools];
+                            pools[idx] = { ...rp, isActive: e.target.checked };
+                            setEditedCrates((prev) => ({ ...prev, [c.id]: { ...draft, rewardPools: pools } }));
+                          }}
+                          className="accent-amber-400 w-3.5 h-3.5 shrink-0 cursor-pointer"
+                        />
+                        <input
+                          type="text"
+                          value={rp.label}
+                          onChange={(e) => {
+                            const pools = [...draft.rewardPools];
+                            pools[idx] = { ...rp, label: e.target.value };
+                            setEditedCrates((prev) => ({ ...prev, [c.id]: { ...draft, rewardPools: pools } }));
+                          }}
+                          className="w-full rounded-lg bg-[#140B29] border border-purple-800/50 px-2 py-1 text-white"
+                        />
+                      </div>
                       <div className="col-span-4">
                         {rp.rewardType === 'MUSK_COIN' ? (
                           <input
                             type="number"
-                            step="0.5"
+                            step="any"
+                            min={0}
                             value={rp.amountMusk}
                             onChange={(e) => {
                               const pools = [...draft.rewardPools];
-                              pools[idx] = { ...rp, amountMusk: Number(e.target.value) };
+                              pools[idx] = { ...rp, amountMusk: e.target.value };
                               setEditedCrates((prev) => ({ ...prev, [c.id]: { ...draft, rewardPools: pools } }));
                             }}
                             className="w-full rounded-lg bg-[#140B29] border border-amber-500/40 px-2 py-1 text-amber-300 font-mono"
@@ -425,11 +439,12 @@ export const CratesPage: React.FC = () => {
                         ) : (
                           <input
                             type="number"
-                            step="50"
+                            step="any"
+                            min={0}
                             value={rp.amountPoops}
                             onChange={(e) => {
                               const pools = [...draft.rewardPools];
-                              pools[idx] = { ...rp, amountPoops: Number(e.target.value) };
+                              pools[idx] = { ...rp, amountPoops: e.target.value };
                               setEditedCrates((prev) => ({ ...prev, [c.id]: { ...draft, rewardPools: pools } }));
                             }}
                             className="w-full rounded-lg bg-[#140B29] border border-purple-800/50 px-2 py-1 text-emerald-300 font-mono"
@@ -440,11 +455,12 @@ export const CratesPage: React.FC = () => {
                       <div className="col-span-3 flex items-center gap-1">
                         <input
                           type="number"
-                          step="0.5"
+                          step="any"
+                          min={0}
                           value={rp.probabilityPct}
                           onChange={(e) => {
                             const pools = [...draft.rewardPools];
-                            pools[idx] = { ...rp, probabilityPct: Number(e.target.value) };
+                            pools[idx] = { ...rp, probabilityPct: e.target.value };
                             setEditedCrates((prev) => ({ ...prev, [c.id]: { ...draft, rewardPools: pools } }));
                           }}
                           className="w-full rounded-lg bg-[#140B29] border border-purple-800/50 px-2 py-1 text-white font-mono text-right"
@@ -457,7 +473,7 @@ export const CratesPage: React.FC = () => {
 
                 <button
                   type="button"
-                  disabled={!pctValid || savingCrateId === c.id}
+                  disabled={savingCrateId === c.id}
                   onClick={() => void handleSaveCrate(c.id)}
                   className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45"
                 >

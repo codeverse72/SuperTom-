@@ -45,21 +45,41 @@ describe('Crates & Musk Coin System — Core Catalog & Probabilities', () => {
     assert.equal(byId.legendary_premium.rewardPools.find((r) => r.rewardType === 'MUSK_COIN').probabilityPct, 89);
   });
 
-  test('Probability validator strictly rejects sums != 100% or negative entries', () => {
-    assert.equal(
-      validateProbabilityDistribution([
-        { rewardKey: 'a', probabilityPct: 50 },
-        { rewardKey: 'b', probabilityPct: 49 },
-      ]).valid,
-      false
-    );
-    assert.equal(
-      validateProbabilityDistribution([
-        { rewardKey: 'a', probabilityPct: 60 },
-        { rewardKey: 'b', probabilityPct: 45 },
-      ]).valid,
-      false
-    );
+  test('Probability validator allows arbitrary sums (!= 100%, 0%, >100%) while rejecting negative entries', () => {
+    const under100 = validateProbabilityDistribution([
+      { rewardKey: 'a', probabilityPct: 50 },
+      { rewardKey: 'b', probabilityPct: 25 },
+    ]);
+    assert.equal(under100.valid, true);
+    assert.equal(under100.totalPct, 75);
+
+    const over100 = validateProbabilityDistribution([
+      { rewardKey: 'a', probabilityPct: 120 },
+      { rewardKey: 'b', probabilityPct: 80 },
+    ]);
+    assert.equal(over100.valid, true);
+    assert.equal(over100.totalPct, 200);
+
+    const zeroPools = validateProbabilityDistribution([
+      { rewardKey: 'a', probabilityPct: 0 },
+      { rewardKey: 'b', probabilityPct: 0 },
+    ]);
+    assert.equal(zeroPools.valid, true);
+    assert.equal(zeroPools.totalPct, 0);
+
+    // CSPRNG still draws safely when probabilities sum != 100 or are all 0
+    const drawnCustom = selectWeightedCrateReward([
+      { rewardKey: 'only_a', probabilityPct: 25, isActive: true },
+      { rewardKey: 'disabled_b', probabilityPct: 0, isActive: true },
+    ]);
+    assert.equal(drawnCustom.rewardKey, 'only_a');
+
+    const drawnAllZero = selectWeightedCrateReward([
+      { rewardKey: 'a', probabilityPct: 0, isActive: true },
+      { rewardKey: 'b', probabilityPct: 0, isActive: true },
+    ]);
+    assert.ok(drawnAllZero.rewardKey === 'a' || drawnAllZero.rewardKey === 'b');
+
     assert.equal(
       validateProbabilityDistribution([
         { rewardKey: 'a', probabilityPct: 105 },

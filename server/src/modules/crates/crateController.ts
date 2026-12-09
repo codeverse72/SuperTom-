@@ -29,19 +29,19 @@ const requestMuskWithdrawalSchema = z.object({
 
 const adminUpdateCrateSchema = z.object({
   isActive: z.boolean().optional(),
-  priceUsdt: z.number().min(0).max(1000).optional(),
-  dailyResetHours: z.number().int().min(1).max(168).optional(),
-  requiredAdsCount: z.number().int().min(1).max(100).optional(),
-  requiredReferrals: z.number().int().min(1).max(500).optional(),
+  priceUsdt: z.coerce.number().finite().min(0).optional(),
+  dailyResetHours: z.coerce.number().int().min(0).optional(),
+  requiredAdsCount: z.coerce.number().int().min(0).optional(),
+  requiredReferrals: z.coerce.number().int().min(0).optional(),
   rewardPools: z
     .array(
       z.object({
         id: z.string().optional(),
         rewardKey: z.string().min(1),
-        label: z.string().min(1).max(80),
-        amountPoops: z.number().min(0).max(10_000_000),
-        amountMusk: z.number().min(0).max(1000),
-        probabilityPct: z.number().min(0).max(100),
+        label: z.string().min(1).max(120),
+        amountPoops: z.coerce.number().finite().min(0),
+        amountMusk: z.coerce.number().finite().min(0),
+        probabilityPct: z.coerce.number().finite().min(0),
         isActive: z.boolean().optional(),
       })
     )
