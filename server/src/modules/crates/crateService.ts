@@ -107,10 +107,10 @@ export const DEFAULT_CRATES_SEED: CrateSeedDefinition[] = [
     name: 'Referral Champion Crate',
     tierOrder: 3,
     category: 'REFERRAL',
-    description: 'Invite 10 legitimate active friends to unlock a royal chest per 10 invites.',
+    description: 'Invite 10 legitimate friends today to unlock a royal chest (resets daily at 00:00 UTC).',
     themeVariant: 'royal_purple',
     priceUsdt: 0,
-    dailyResetHours: 0,
+    dailyResetHours: 24,
     requiredAdsCount: 0,
     requiredReferrals: 10,
     muskCoinRefUsd: MUSK_COIN_REF_USD,
@@ -621,6 +621,27 @@ export class CrateService {
           });
         }
 
+        // Sync Referral Champion daily reset rule/description once
+        const dailyRefSync = await prisma.systemSetting.findUnique({
+          where: { key: 'crates_daily_referral_reset_v1' },
+        });
+        if (!dailyRefSync) {
+          await prisma.crateType.updateMany({
+            where: { id: 'referral_champion' },
+            data: {
+              dailyResetHours: 24,
+              description: 'Invite 10 legitimate friends today to unlock a royal chest (resets daily at 00:00 UTC).',
+            },
+          });
+          await prisma.systemSetting.create({
+            data: {
+              key: 'crates_daily_referral_reset_v1',
+              value: 'true',
+              description: 'Marks Referral Champion crate as daily 00:00 UTC reset',
+            },
+          });
+        }
+
         // Seed economic sustainability config if missing
         const existingEcon = await prisma.systemSetting.findUnique({
           where: { key: CRATE_ECONOMIC_SETTINGS_KEY },
@@ -672,8 +693,9 @@ export class CrateService {
 
   /**
    * Anti-fraud referral verification: counts distinct, active referred users excluding self-referrals.
+   * When `since` is supplied, counts ONLY referrals joined since that server timestamp (e.g. 00:00 UTC today).
    */
-  public static async getQualifyingReferralCount(userId: string): Promise<number> {
+  public static async getQualifyingReferralCount(userId: string, since?: Date): Promise<number> {
     const user = await prisma.user.findUnique({
       where: { id: userId },
       select: { telegramId: true },
@@ -684,6 +706,7 @@ export class CrateService {
       where: {
         referrerId: userId,
         status: { in: ['QUALIFIED', 'REWARDED'] },
+        ...(since ? { createdAt: { gte: since } } : {}),
         referee: {
           accountStatus: 'ACTIVE',
           id: { not: userId },
@@ -817,9 +840,13 @@ export class CrateService {
           claimWindowKey: `ad_master:${userId}:${utcDateKey}`,
         },
       }),
-      this.getQualifyingReferralCount(userId),
-      prisma.crateOpening.count({
-        where: { userId, crateTypeId: 'referral_champion' },
+      this.getQualifyingReferralCount(userId, utcDayStart),
+      prisma.crateOpening.findFirst({
+        where: {
+          userId,
+          crateTypeId: 'referral_champion',
+          claimWindowKey: `ref_champ:${userId}:${utcDateKey}`,
+        },
       }),
       prisma.crateOpening.findMany({
         where: { userId },
@@ -894,20 +921,23 @@ export class CrateService {
         }
       } else if (ct.category === 'REFERRAL') {
         const perCrateTarget = Math.max(1, ct.requiredReferrals);
-        const earnedMilestones = Math.floor(qualifyingReferrals / perCrateTarget);
-        const nextMilestoneIndex = referralOpenedCount + 1;
-        const requiredForNext = nextMilestoneIndex * perCrateTarget;
-        progressCurrent = Math.min(requiredForNext, qualifyingReferrals);
-        progressTarget = requiredForNext;
+        progressCurrent = Math.min(perCrateTarget, qualifyingReferrals);
+        progressTarget = perCrateTarget;
 
-        if (earnedMilestones > referralOpenedCount) {
+        if (referralOpenedCount) {
+          status = 'CLAIMED';
+          actionLabel = 'Claimed Today';
+          const tomorrowUtc = new Date(utcDayStart.getTime() + 24 * 3600 * 1000);
+          nextUnlockAt = tomorrowUtc.toISOString();
+          remainingMs = Math.max(0, tomorrowUtc.getTime() - now.getTime());
+        } else if (qualifyingReferrals >= perCrateTarget) {
           status = 'READY_TO_OPEN';
           actionLabel = 'Open Champion Crate';
-          readyToOpenCount += earnedMilestones - referralOpenedCount;
+          readyToOpenCount += 1;
         } else {
           status = 'INVITE_FRIENDS';
-          const remaining = Math.max(1, requiredForNext - qualifyingReferrals);
-          actionLabel = `Invite ${remaining} More Friend${remaining === 1 ? '' : 's'}`;
+          const remaining = Math.max(1, perCrateTarget - qualifyingReferrals);
+          actionLabel = `Invite ${remaining} More Friend${remaining === 1 ? '' : 's'} Today`;
         }
       } else if (ct.category === 'PAID_PREMIUM') {
         if (readyQty > 0) {
@@ -1081,9 +1111,9 @@ export class CrateService {
     const utcDayStart = getUtcDayStart(now);
     const utcDateKey = utcDayStart.toISOString().slice(0, 10);
 
-    // Pre-verify outside tx for read queries, then strictly re-verify & lock inside serializable tx
+    // Pre-verify outside tx for read queries, then strictly re-verify & lock inside serializable tx (daily 00:00 UTC)
     const qualifyingReferralsCount =
-      crateTypeId === 'referral_champion' ? await this.getQualifyingReferralCount(userId) : 0;
+      crateTypeId === 'referral_champion' ? await this.getQualifyingReferralCount(userId, utcDayStart) : 0;
 
     return prisma.$transaction(async (tx) => {
       const user = await tx.user.findUnique({
@@ -1180,18 +1210,19 @@ export class CrateService {
           data: { totalOpened: { increment: 1 } },
         });
       } else if (crate.category === 'REFERRAL') {
-        const openedCount = await tx.crateOpening.count({
-          where: { userId, crateTypeId: crate.id },
-        });
         const perCrateTarget = Math.max(1, crate.requiredReferrals);
-        const earnedMilestones = Math.floor(qualifyingReferralsCount / perCrateTarget);
-        if (earnedMilestones <= openedCount) {
+        if (qualifyingReferralsCount < perCrateTarget) {
           throw new Error(
-            `You have ${qualifyingReferralsCount} qualifying referrals. Reach ${(openedCount + 1) * perCrateTarget} legitimate invites to unlock.`
+            `You have ${qualifyingReferralsCount}/${perCrateTarget} qualifying referrals today. Invite ${perCrateTarget} friends today (resets daily at 00:00 UTC).`
           );
         }
-        const nextMilestone = openedCount + 1;
-        claimWindowKey = `ref_champ:${userId}:m${nextMilestone}`;
+        claimWindowKey = `ref_champ:${userId}:${utcDateKey}`;
+        const existingTodayRef = await tx.crateOpening.findUnique({
+          where: { claimWindowKey },
+        });
+        if (existingTodayRef) {
+          throw new Error('Today’s Referral Champion Crate has already been claimed. Resets at 00:00 UTC.');
+        }
         await tx.userCrateInventory.update({
           where: { id: inventory.id },
           data: { totalOpened: { increment: 1 } },

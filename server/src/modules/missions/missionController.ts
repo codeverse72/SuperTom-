@@ -33,11 +33,11 @@ export const SEED_MISSIONS = [
     icon: 'Tv',
     badge: 'Daily Ads',
   },
-  // 2. VIRAL / GROWTH: INVITE FRIENDS
+  // 2. VIRAL / GROWTH: INVITE FRIENDS (Resets daily at 00:00 UTC)
   {
     id: 'm4_invite_3',
     title: 'Invite 3 Friends',
-    description: 'Bring 3 friends to King Tom’s royal kingdom',
+    description: 'Invite 3 friends today to King Tom’s royal kingdom (resets daily at 00:00 UTC)',
     rewardPoops: 2500n,
     category: MissionCategory.DAILY,
     verificationType: 'GAME_ACTION' as const,
@@ -134,6 +134,8 @@ export async function ensureCoreMissionsSeeded(): Promise<void> {
       update: {
         title: m.title,
         description: m.description,
+        category: m.category,
+        badge: m.badge ?? null,
       },
     });
   }
@@ -152,6 +154,8 @@ export interface MissionProgressSource {
 export interface MissionMappingUserStats {
   level?: number | null;
   refereesCount?: number;
+  refereesCountToday?: number;
+  adsCompletedToday?: number;
   feedingEventsCount?: number;
   walletsCount?: number;
 }
@@ -174,24 +178,26 @@ export function mapMissionToDto(
   const userProgress = m.userMissions?.[0];
   const isDaily = m.category === MissionCategory.DAILY;
   const isWatchAds = m.id === WATCH_ADS_MISSION_ID;
+  const isInviteDaily = m.id === 'm4_invite_3';
   const startOfToday = getUtcDayStart(now);
 
   let status = userProgress?.status ? userProgress.status.toLowerCase() : 'start';
   let progress = userProgress?.progress ?? 0;
-  let total = isWatchAds ? WATCH_ADS_DAILY_TARGET : (userProgress?.total ?? 1);
+  let total = isWatchAds ? WATCH_ADS_DAILY_TARGET : isInviteDaily ? 3 : (userProgress?.total ?? 1);
 
   const claimedBeforeToday = Boolean(userProgress?.claimedAt && new Date(userProgress.claimedAt) < startOfToday);
   const updatedBeforeToday = Boolean(userProgress?.updatedAt && new Date(userProgress.updatedAt) < startOfToday);
 
-  if (isDaily && (claimedBeforeToday || (isWatchAds && updatedBeforeToday))) {
+  if (isDaily && (claimedBeforeToday || ((isWatchAds || isInviteDaily) && updatedBeforeToday))) {
     status = 'start';
     progress = 0;
   }
 
   if (status === 'start' || status === 'in_progress') {
-    if (m.id === 'm4_invite_3') {
+    if (isInviteDaily) {
       total = 3;
-      progress = Math.min(3, userStats.refereesCount ?? 0);
+      const dailyCount = userStats.refereesCountToday ?? 0;
+      progress = Math.min(3, dailyCount);
       if (progress >= total) status = 'completed';
     } else if (m.id === 'm5_feed_5_biscuits') {
       total = 5;
@@ -207,6 +213,8 @@ export function mapMissionToDto(
       if (progress >= total) status = 'completed';
     } else if (isWatchAds) {
       total = WATCH_ADS_DAILY_TARGET;
+      const adsToday = userStats.adsCompletedToday ?? 0;
+      progress = Math.min(WATCH_ADS_DAILY_TARGET, Math.max(progress, adsToday));
       if (progress >= total) status = 'completed';
     }
   }
@@ -273,14 +281,35 @@ export class MissionController {
         },
       });
 
-      const user = await prisma.user.findUnique({
-        where: { id: userId },
-        include: {
-          _count: {
-            select: { referees: true, feedingEvents: true, wallets: true },
+      const now = new Date();
+      const startOfToday = getUtcDayStart(now);
+
+      const [user, refereesCountToday, adsCompletedToday] = await Promise.all([
+        prisma.user.findUnique({
+          where: { id: userId },
+          include: {
+            _count: {
+              select: { referees: true, feedingEvents: true, wallets: true },
+            },
           },
-        },
-      });
+        }),
+        prisma.referral.count({
+          where: {
+            referrerId: userId,
+            status: { in: ['QUALIFIED', 'REWARDED'] },
+            createdAt: { gte: startOfToday },
+            referee: { accountStatus: 'ACTIVE', id: { not: userId } },
+          },
+        }),
+        prisma.adSession.count({
+          where: {
+            userId,
+            status: 'COMPLETED',
+            isCompleted: true,
+            completedAt: { gte: startOfToday },
+          },
+        }),
+      ]);
 
       const getPriority = (id: string, title?: string): number => {
         if (id === WATCH_ADS_MISSION_ID || id.includes('watch') || (title && title.toLowerCase().includes('watch'))) return 1;
@@ -296,13 +325,14 @@ export class MissionController {
 
       const sortedMissions = missions.sort((a, b) => getPriority(a.id, a.title) - getPriority(b.id, b.title));
 
-      const now = new Date();
       const response = sortedMissions.map((m) =>
         mapMissionToDto(
           m,
           {
             level: user?.level,
             refereesCount: user?._count.referees,
+            refereesCountToday,
+            adsCompletedToday,
             feedingEventsCount: user?._count.feedingEvents,
             walletsCount: user?._count.wallets,
           },
@@ -416,6 +446,7 @@ export class MissionController {
       let missionProgress = 0;
       let missionTotal = 1;
 
+      let clearStaleClaimedAt = false;
       if (mission.verificationType === 'TELEGRAM_CHANNEL' || mission.verificationType === 'TELEGRAM_GROUP') {
         const targetChat = mission.channelId || '@SuperTomAnnouncements';
         verified = await MissionController.verifyTelegramChatMember(targetChat, telegramId);
@@ -428,9 +459,34 @@ export class MissionController {
         missionTotal = 1;
       } else if (mission.verificationType === 'GAME_ACTION') {
         if (mission.id === 'm4_invite_3') {
-          // Strictly verify that at least 3 referred players have opened the bot and joined!
-          const refereeCount = await prisma.user.count({
-            where: { referredById: userId },
+          const startOfToday = getUtcDayStart(new Date());
+          const existingInvite = await prisma.userMission.findUnique({
+            where: { userId_missionId: { userId, missionId } },
+          });
+          if (
+            existingInvite?.status === 'CLAIMED' &&
+            existingInvite.claimedAt &&
+            new Date(existingInvite.claimedAt) >= startOfToday
+          ) {
+            sendError(
+              res,
+              'Daily invite quest already claimed today. Come back after 00:00 UTC!',
+              400,
+              'MISSION_ALREADY_CLAIMED'
+            );
+            return;
+          }
+          clearStaleClaimedAt = Boolean(
+            existingInvite?.claimedAt && new Date(existingInvite.claimedAt) < startOfToday
+          );
+          // Count ONLY legitimate active referrals who joined TODAY (resets daily at 00:00 UTC)
+          const refereeCount = await prisma.referral.count({
+            where: {
+              referrerId: userId,
+              status: { in: ['QUALIFIED', 'REWARDED'] },
+              createdAt: { gte: startOfToday },
+              referee: { accountStatus: 'ACTIVE', id: { not: userId } },
+            },
           });
           missionProgress = Math.min(3, refereeCount);
           missionTotal = 3;
@@ -476,6 +532,7 @@ export class MissionController {
           status: newStatus,
           progress: missionProgress,
           total: missionTotal,
+          ...(clearStaleClaimedAt ? { claimedAt: null } : {}),
         },
       });
 
@@ -526,6 +583,7 @@ export class MissionController {
         const startOfToday = getUtcDayStart(now);
         const isDaily = userMission.mission.category === MissionCategory.DAILY;
         const isWatchAds = userMission.mission.id === WATCH_ADS_MISSION_ID;
+        const isInviteDaily = userMission.mission.id === 'm4_invite_3';
         const claimedToday = userMission.claimedAt && new Date(userMission.claimedAt) >= startOfToday;
         const updatedBeforeToday = new Date(userMission.updatedAt) < startOfToday;
 
@@ -533,7 +591,7 @@ export class MissionController {
           throw new Error('Mission reward has already been claimed');
         }
 
-        if (isDaily && ((userMission.claimedAt && !claimedToday) || (isWatchAds && updatedBeforeToday))) {
+        if (isDaily && ((userMission.claimedAt && !claimedToday) || ((isWatchAds || isInviteDaily) && updatedBeforeToday))) {
           throw new Error('Daily mission reset at 00:00 UTC. Complete it today to claim.');
         }
 
@@ -543,6 +601,10 @@ export class MissionController {
 
         if (isWatchAds && userMission.progress < WATCH_ADS_DAILY_TARGET) {
           throw new Error(`Watch all ${WATCH_ADS_DAILY_TARGET} ads today before claiming this reward`);
+        }
+
+        if (isInviteDaily && userMission.progress < 3) {
+          throw new Error('Invite 3 friends today before claiming this daily reward');
         }
 
         // 1. Mark mission claimed

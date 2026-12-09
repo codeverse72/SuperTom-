@@ -186,17 +186,36 @@ export class ReferralService {
           }).catch(() => {});
         }
 
-        // Count total referees to update "Invite 3 Friends" quest progress
-        const totalReferees = await tx.user.count({
-          where: { referredById: referrerId },
-        });
+        // Count total referees for notifications & daily referees for daily "Invite 3 Friends" quest
+        const now = new Date();
+        const startOfToday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 
-        const isQuestComplete = totalReferees >= 3;
+        const [totalReferees, dailyReferees, existingInviteMission] = await Promise.all([
+          tx.user.count({ where: { referredById: referrerId } }),
+          tx.referral.count({
+            where: {
+              referrerId,
+              status: { in: ['QUALIFIED', 'REWARDED'] },
+              createdAt: { gte: startOfToday },
+            },
+          }),
+          tx.userMission.findUnique({
+            where: {
+              userId_missionId: { userId: referrerId, missionId: 'm4_invite_3' },
+            },
+          }),
+        ]);
+
+        const isInviteClaimedToday =
+          existingInviteMission?.status === 'CLAIMED' &&
+          Boolean(existingInviteMission.claimedAt && new Date(existingInviteMission.claimedAt) >= startOfToday);
+
+        const isQuestComplete = dailyReferees >= 3;
         const inviteMission = await tx.mission.findFirst({
           where: { id: 'm4_invite_3' },
         });
 
-        if (inviteMission) {
+        if (inviteMission && !isInviteClaimedToday) {
           await tx.userMission.upsert({
             where: {
               userId_missionId: {
@@ -208,12 +227,13 @@ export class ReferralService {
               userId: referrerId,
               missionId: 'm4_invite_3',
               status: isQuestComplete ? 'COMPLETED' : 'IN_PROGRESS',
-              progress: Math.min(3, totalReferees),
+              progress: Math.min(3, dailyReferees),
               total: 3,
             },
             update: {
-              progress: Math.min(3, totalReferees),
+              progress: Math.min(3, dailyReferees),
               status: isQuestComplete ? 'COMPLETED' : 'IN_PROGRESS',
+              claimedAt: null,
             },
           });
         }

@@ -199,18 +199,18 @@ export const INITIAL_MISSIONS: Mission[] = [
     badge: 'Daily Ads'
   },
 
-  // 2. GROWTH & VIRAL MISSIONS: INVITE & SHARE WITH FRIENDS
+  // 2. GROWTH & VIRAL MISSIONS: INVITE & SHARE WITH FRIENDS (Resets Daily 00:00 UTC)
   {
     id: 'm4',
     title: 'Invite 3 Friends',
-    description: 'Share your royal referral link and recruit 3 subjects to King Tom’s realm',
-    reward: 2000,
-    category: 'social',
+    description: 'Invite 3 friends today to King Tom’s royal realm (resets daily at 00:00 UTC)',
+    reward: 2500,
+    category: 'daily',
     icon: 'Users',
     status: 'start',
     progress: 0,
     total: 3,
-    badge: 'Referral'
+    badge: 'Daily'
   },
   {
     id: 'm5',

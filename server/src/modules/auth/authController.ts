@@ -10,7 +10,7 @@ import { LedgerService } from '../ledger/ledgerService.js';
 import { MiningService } from '../mining/miningService.js';
 import { ReferralService } from '../referrals/referralService.js';
 import { WithdrawalEntitlementService } from '../payouts/withdrawalEntitlementService.js';
-import { ensureCoreMissionsSeeded, mapMissionToDto } from '../missions/missionController.js';
+import { ensureCoreMissionsSeeded, getUtcDayStart, mapMissionToDto } from '../missions/missionController.js';
 
 const telegramAuthSchema = z.object({
   initData: z.string().min(1, 'initData is required'),
@@ -283,12 +283,34 @@ export class AuthController {
       }
 
       const now = new Date();
+      const startOfToday = getUtcDayStart(now);
+      const [refereesCountToday, adsCompletedToday] = await Promise.all([
+        prisma.referral.count({
+          where: {
+            referrerId: result.user.id,
+            status: { in: ['QUALIFIED', 'REWARDED'] },
+            createdAt: { gte: startOfToday },
+            referee: { accountStatus: 'ACTIVE', id: { not: result.user.id } },
+          },
+        }),
+        prisma.adSession.count({
+          where: {
+            userId: result.user.id,
+            status: 'COMPLETED',
+            isCompleted: true,
+            completedAt: { gte: startOfToday },
+          },
+        }),
+      ]);
+
       const mappedMissions = missions.map((m) =>
         mapMissionToDto(
           m,
           {
             level: result.user.level,
             refereesCount: userStats?._count.referees,
+            refereesCountToday,
+            adsCompletedToday,
             feedingEventsCount: userStats?._count.feedingEvents,
           },
           now

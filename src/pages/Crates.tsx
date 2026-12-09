@@ -451,7 +451,7 @@ export const Crates: React.FC<CratesProps> = ({
             </span>
           </div>
           <div className="rounded-2xl bg-[#110820] border border-purple-900/50 p-2">
-            <span className="text-[9px] text-slate-400 block">Referrals</span>
+            <span className="text-[9px] text-slate-400 block">Referrals Today</span>
             <span className="text-sm font-black text-purple-300 font-mono">
               {overview.stats.qualifyingReferrals}
             </span>
@@ -565,7 +565,7 @@ export const Crates: React.FC<CratesProps> = ({
                             <span>
                               {crate.category === 'AD_MISSION'
                                 ? 'Verified Watch Ads Today'
-                                : 'Qualifying Active Referrals'}
+                                : 'Qualifying Referrals Today'}
                             </span>
                           </span>
                           <span className="font-mono font-bold text-white">

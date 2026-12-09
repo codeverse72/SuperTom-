@@ -11,6 +11,10 @@ import {
   selectWeightedCrateReward,
   validateProbabilityDistribution,
 } from '../dist/modules/crates/crateService.js';
+import {
+  WATCH_ADS_MISSION_ID,
+  mapMissionToDto,
+} from '../dist/modules/missions/missionController.js';
 
 describe('Crates & Musk Coin System — Core Catalog & Probabilities', () => {
   test('All 6 crate tiers exist with exact pricing and reward pools summing to 100%', () => {
@@ -161,5 +165,75 @@ describe('Crates & Musk Coin System — Core Catalog & Probabilities', () => {
     assert.ok(serviceSrc.includes('DepositVerificationService.verifyAndProcessDeposit'), 'Paid crates must verify via DepositVerificationService');
     assert.ok(serviceSrc.includes("status: 'PENDING'"), 'Musk withdrawals must enter PENDING manual admin review');
     assert.ok(!serviceSrc.includes("status: 'COMPLETED'") || serviceSrc.includes("action === 'COMPLETE'"), 'Never auto-complete withdrawals on request');
+  });
+
+  test('Daily reset applies to Invite Friends and Watch Ads quests & Crates (except Withdraw entitlement)', () => {
+    const todayNow = new Date('2026-12-09T14:00:00Z');
+    const yesterday = new Date('2026-12-08T20:00:00Z');
+
+    // Invite 3 Friends claimed yesterday resets to 0/3 today even if lifetime referees >= 3
+    const inviteReset = mapMissionToDto(
+      {
+        id: 'm4_invite_3',
+        title: 'Invite 3 Friends',
+        description: 'Daily invite',
+        rewardPoops: 2500n,
+        category: 'DAILY',
+        icon: 'Users',
+        badge: 'Daily',
+        actionUrl: null,
+        userMissions: [{ status: 'CLAIMED', progress: 3, total: 3, claimedAt: yesterday, updatedAt: yesterday }],
+      },
+      { refereesCount: 15, refereesCountToday: 0 },
+      todayNow
+    );
+    assert.equal(inviteReset.status, 'start');
+    assert.equal(inviteReset.progress, 0);
+    assert.equal(inviteReset.total, 3);
+
+    // Partial Invite progress from yesterday resets to today's daily count (e.g., 1 friend today)
+    const invitePartialToday = mapMissionToDto(
+      {
+        id: 'm4_invite_3',
+        title: 'Invite 3 Friends',
+        description: 'Daily invite',
+        rewardPoops: 2500n,
+        category: 'DAILY',
+        icon: 'Users',
+        badge: 'Daily',
+        actionUrl: null,
+        userMissions: [{ status: 'IN_PROGRESS', progress: 2, total: 3, claimedAt: null, updatedAt: yesterday }],
+      },
+      { refereesCount: 15, refereesCountToday: 1 },
+      todayNow
+    );
+    assert.equal(invitePartialToday.status, 'start');
+    assert.equal(invitePartialToday.progress, 1);
+
+    // Watch Ads partial progress from yesterday resets to today's count
+    const adsReset = mapMissionToDto(
+      {
+        id: WATCH_ADS_MISSION_ID,
+        title: 'Watch 12 Ads Daily',
+        description: 'Daily ads',
+        rewardPoops: 500n,
+        category: 'DAILY',
+        icon: 'Tv',
+        badge: 'Daily Ads',
+        actionUrl: null,
+        userMissions: [{ status: 'IN_PROGRESS', progress: 9, total: 12, claimedAt: null, updatedAt: yesterday }],
+      },
+      { adsCompletedToday: 2 },
+      todayNow
+    );
+    assert.equal(adsReset.status, 'start');
+    assert.equal(adsReset.progress, 2);
+
+    // Withdraw entitlement must still keep lifetime referral count check intact
+    const entitlementSrc = fs.readFileSync(
+      new URL('../src/modules/payouts/withdrawalEntitlementService.ts', import.meta.url),
+      'utf8'
+    );
+    assert.ok(entitlementSrc.includes('referredById: userId'), 'Withdraw section must preserve lifetime referrals');
   });
 });
