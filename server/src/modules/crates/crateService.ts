@@ -75,10 +75,10 @@ export const DEFAULT_CRATES_SEED: CrateSeedDefinition[] = [
     requiredReferrals: 0,
     muskCoinRefUsd: MUSK_COIN_REF_USD,
     rewardPools: [
-      { rewardKey: 'tom_100', rewardType: 'TOM_COINS', label: '100 TOM Coins', amountPoops: 100n, amountMusk: 0, probabilityPct: 50, isRare: false, sortOrder: 1 },
-      { rewardKey: 'tom_300', rewardType: 'TOM_COINS', label: '300 TOM Coins', amountPoops: 300n, amountMusk: 0, probabilityPct: 33, isRare: false, sortOrder: 2 },
+      { rewardKey: 'tom_100', rewardType: 'TOM_COINS', label: '100 TOM Coins', amountPoops: 100n, amountMusk: 0, probabilityPct: 45, isRare: false, sortOrder: 1 },
+      { rewardKey: 'tom_300', rewardType: 'TOM_COINS', label: '300 TOM Coins', amountPoops: 300n, amountMusk: 0, probabilityPct: 30, isRare: false, sortOrder: 2 },
       { rewardKey: 'tom_400', rewardType: 'TOM_COINS', label: '400 TOM Coins', amountPoops: 400n, amountMusk: 0, probabilityPct: 15, isRare: false, sortOrder: 3 },
-      { rewardKey: 'musk_1', rewardType: 'MUSK_COIN', label: '1 Musk Coin', amountPoops: 0n, amountMusk: 1, probabilityPct: 2, isRare: true, sortOrder: 4 },
+      { rewardKey: 'musk_1', rewardType: 'MUSK_COIN', label: '1 Musk Coin', amountPoops: 0n, amountMusk: 1, probabilityPct: 10, isRare: true, sortOrder: 4 },
     ],
   },
   {
@@ -95,10 +95,10 @@ export const DEFAULT_CRATES_SEED: CrateSeedDefinition[] = [
     requiredReferrals: 0,
     muskCoinRefUsd: MUSK_COIN_REF_USD,
     rewardPools: [
-      { rewardKey: 'tom_100', rewardType: 'TOM_COINS', label: '100 TOM Coins', amountPoops: 100n, amountMusk: 0, probabilityPct: 45, isRare: false, sortOrder: 1 },
-      { rewardKey: 'tom_500', rewardType: 'TOM_COINS', label: '500 TOM Coins', amountPoops: 500n, amountMusk: 0, probabilityPct: 35, isRare: false, sortOrder: 2 },
+      { rewardKey: 'tom_100', rewardType: 'TOM_COINS', label: '100 TOM Coins', amountPoops: 100n, amountMusk: 0, probabilityPct: 40, isRare: false, sortOrder: 1 },
+      { rewardKey: 'tom_500', rewardType: 'TOM_COINS', label: '500 TOM Coins', amountPoops: 500n, amountMusk: 0, probabilityPct: 30, isRare: false, sortOrder: 2 },
       { rewardKey: 'tom_750', rewardType: 'TOM_COINS', label: '750 TOM Coins', amountPoops: 750n, amountMusk: 0, probabilityPct: 15, isRare: false, sortOrder: 3 },
-      { rewardKey: 'musk_1', rewardType: 'MUSK_COIN', label: '1 Musk Coin', amountPoops: 0n, amountMusk: 1, probabilityPct: 5, isRare: true, sortOrder: 4 },
+      { rewardKey: 'musk_1', rewardType: 'MUSK_COIN', label: '1 Musk Coin', amountPoops: 0n, amountMusk: 1, probabilityPct: 15, isRare: true, sortOrder: 4 },
     ],
   },
   {
@@ -115,10 +115,10 @@ export const DEFAULT_CRATES_SEED: CrateSeedDefinition[] = [
     requiredReferrals: 10,
     muskCoinRefUsd: MUSK_COIN_REF_USD,
     rewardPools: [
-      { rewardKey: 'tom_250', rewardType: 'TOM_COINS', label: '250 TOM Coins', amountPoops: 250n, amountMusk: 0, probabilityPct: 40, isRare: false, sortOrder: 1 },
+      { rewardKey: 'tom_250', rewardType: 'TOM_COINS', label: '250 TOM Coins', amountPoops: 250n, amountMusk: 0, probabilityPct: 35, isRare: false, sortOrder: 1 },
       { rewardKey: 'tom_500', rewardType: 'TOM_COINS', label: '500 TOM Coins', amountPoops: 500n, amountMusk: 0, probabilityPct: 30, isRare: false, sortOrder: 2 },
       { rewardKey: 'tom_700', rewardType: 'TOM_COINS', label: '700 TOM Coins', amountPoops: 700n, amountMusk: 0, probabilityPct: 15, isRare: false, sortOrder: 3 },
-      { rewardKey: 'musk_1', rewardType: 'MUSK_COIN', label: '1 Musk Coin', amountPoops: 0n, amountMusk: 1, probabilityPct: 15, isRare: true, sortOrder: 4 },
+      { rewardKey: 'musk_1', rewardType: 'MUSK_COIN', label: '1 Musk Coin', amountPoops: 0n, amountMusk: 1, probabilityPct: 20, isRare: true, sortOrder: 4 },
     ],
   },
   {
@@ -135,10 +135,10 @@ export const DEFAULT_CRATES_SEED: CrateSeedDefinition[] = [
     requiredReferrals: 0,
     muskCoinRefUsd: MUSK_COIN_REF_USD,
     rewardPools: [
-      { rewardKey: 'tom_1000', rewardType: 'TOM_COINS', label: '1,000 TOM Coins', amountPoops: 1000n, amountMusk: 0, probabilityPct: 55, isRare: false, sortOrder: 1 },
-      { rewardKey: 'tom_1500', rewardType: 'TOM_COINS', label: '1,500 TOM Coins', amountPoops: 1500n, amountMusk: 0, probabilityPct: 34, isRare: false, sortOrder: 2 },
-      { rewardKey: 'tom_3000', rewardType: 'TOM_COINS', label: '3,000 TOM Coins', amountPoops: 3000n, amountMusk: 0, probabilityPct: 10, isRare: false, sortOrder: 3 },
-      { rewardKey: 'musk_1', rewardType: 'MUSK_COIN', label: '1 Musk Coin', amountPoops: 0n, amountMusk: 1, probabilityPct: 1, isRare: true, sortOrder: 4 },
+      { rewardKey: 'tom_1000', rewardType: 'TOM_COINS', label: '1,000 TOM Coins', amountPoops: 1000n, amountMusk: 0, probabilityPct: 12, isRare: false, sortOrder: 1 },
+      { rewardKey: 'tom_1500', rewardType: 'TOM_COINS', label: '1,500 TOM Coins', amountPoops: 1500n, amountMusk: 0, probabilityPct: 8, isRare: false, sortOrder: 2 },
+      { rewardKey: 'tom_3000', rewardType: 'TOM_COINS', label: '3,000 TOM Coins', amountPoops: 3000n, amountMusk: 0, probabilityPct: 5, isRare: false, sortOrder: 3 },
+      { rewardKey: 'musk_1', rewardType: 'MUSK_COIN', label: '1 Musk Coin', amountPoops: 0n, amountMusk: 1, probabilityPct: 75, isRare: true, sortOrder: 4 },
     ],
   },
   {
@@ -155,10 +155,10 @@ export const DEFAULT_CRATES_SEED: CrateSeedDefinition[] = [
     requiredReferrals: 0,
     muskCoinRefUsd: MUSK_COIN_REF_USD,
     rewardPools: [
-      { rewardKey: 'tom_2500', rewardType: 'TOM_COINS', label: '2,500 TOM Coins', amountPoops: 2500n, amountMusk: 0, probabilityPct: 50, isRare: false, sortOrder: 1 },
-      { rewardKey: 'tom_3500', rewardType: 'TOM_COINS', label: '3,500 TOM Coins', amountPoops: 3500n, amountMusk: 0, probabilityPct: 33, isRare: false, sortOrder: 2 },
-      { rewardKey: 'tom_4000', rewardType: 'TOM_COINS', label: '4,000 TOM Coins', amountPoops: 4000n, amountMusk: 0, probabilityPct: 15, isRare: false, sortOrder: 3 },
-      { rewardKey: 'musk_1', rewardType: 'MUSK_COIN', label: '1 Musk Coin', amountPoops: 0n, amountMusk: 1, probabilityPct: 2, isRare: true, sortOrder: 4 },
+      { rewardKey: 'tom_2500', rewardType: 'TOM_COINS', label: '2,500 TOM Coins', amountPoops: 2500n, amountMusk: 0, probabilityPct: 8, isRare: false, sortOrder: 1 },
+      { rewardKey: 'tom_3500', rewardType: 'TOM_COINS', label: '3,500 TOM Coins', amountPoops: 3500n, amountMusk: 0, probabilityPct: 6, isRare: false, sortOrder: 2 },
+      { rewardKey: 'tom_4000', rewardType: 'TOM_COINS', label: '4,000 TOM Coins', amountPoops: 4000n, amountMusk: 0, probabilityPct: 3, isRare: false, sortOrder: 3 },
+      { rewardKey: 'musk_1', rewardType: 'MUSK_COIN', label: '1 Musk Coin', amountPoops: 0n, amountMusk: 1, probabilityPct: 83, isRare: true, sortOrder: 4 },
     ],
   },
   {
@@ -175,10 +175,10 @@ export const DEFAULT_CRATES_SEED: CrateSeedDefinition[] = [
     requiredReferrals: 0,
     muskCoinRefUsd: MUSK_COIN_REF_USD,
     rewardPools: [
-      { rewardKey: 'tom_2000', rewardType: 'TOM_COINS', label: '2,000 TOM Coins', amountPoops: 2000n, amountMusk: 0, probabilityPct: 48, isRare: false, sortOrder: 1 },
-      { rewardKey: 'tom_3000', rewardType: 'TOM_COINS', label: '3,000 TOM Coins', amountPoops: 3000n, amountMusk: 0, probabilityPct: 35, isRare: false, sortOrder: 2 },
-      { rewardKey: 'tom_6000', rewardType: 'TOM_COINS', label: '6,000 TOM Coins', amountPoops: 6000n, amountMusk: 0, probabilityPct: 15, isRare: false, sortOrder: 3 },
-      { rewardKey: 'musk_1', rewardType: 'MUSK_COIN', label: '1 Musk Coin', amountPoops: 0n, amountMusk: 1, probabilityPct: 2, isRare: true, sortOrder: 4 },
+      { rewardKey: 'tom_2000', rewardType: 'TOM_COINS', label: '2,000 TOM Coins', amountPoops: 2000n, amountMusk: 0, probabilityPct: 5, isRare: false, sortOrder: 1 },
+      { rewardKey: 'tom_3000', rewardType: 'TOM_COINS', label: '3,000 TOM Coins', amountPoops: 3000n, amountMusk: 0, probabilityPct: 4, isRare: false, sortOrder: 2 },
+      { rewardKey: 'tom_6000', rewardType: 'TOM_COINS', label: '6,000 TOM Coins', amountPoops: 6000n, amountMusk: 0, probabilityPct: 2, isRare: false, sortOrder: 3 },
+      { rewardKey: 'musk_1', rewardType: 'MUSK_COIN', label: '1 Musk Coin', amountPoops: 0n, amountMusk: 1, probabilityPct: 89, isRare: true, sortOrder: 4 },
     ],
   },
 ];
@@ -582,6 +582,43 @@ export class CrateService {
               },
             });
           }
+        }
+
+        // One-time sync for updated v2 probabilities (10%, 15%, 20%, 75%, 83%, 89%) without overwriting future admin edits
+        const v2ProbSynced = await prisma.systemSetting.findUnique({
+          where: { key: 'crates_prob_seed_v2_applied' },
+        });
+        if (!v2ProbSynced) {
+          for (const seed of DEFAULT_CRATES_SEED) {
+            const muskEntry = seed.rewardPools.find((r) => r.rewardType === 'MUSK_COIN');
+            for (const rp of seed.rewardPools) {
+              await prisma.crateRewardPool.updateMany({
+                where: { crateTypeId: seed.id, rewardKey: rp.rewardKey },
+                data: { probabilityPct: rp.probabilityPct },
+              });
+            }
+            await prisma.crateProbabilityConfig.updateMany({
+              where: { crateTypeId: seed.id },
+              data: {
+                muskCoinProbability: muskEntry?.probabilityPct ?? 0,
+                totalProbabilityPct: 100,
+                distributionJson: JSON.stringify(
+                  seed.rewardPools.map((rp) => ({
+                    rewardKey: rp.rewardKey,
+                    label: rp.label,
+                    probabilityPct: rp.probabilityPct,
+                  }))
+                ),
+              },
+            });
+          }
+          await prisma.systemSetting.create({
+            data: {
+              key: 'crates_prob_seed_v2_applied',
+              value: 'true',
+              description: 'One-time migration applying 10%/15%/20%/75%/83%/89% Musk Coin crate probabilities',
+            },
+          });
         }
 
         // Seed economic sustainability config if missing

@@ -73,7 +73,7 @@ export const Home: React.FC<HomeProps> = ({
             <div className="flex items-center gap-1.5">
               <span className="text-xs font-black text-white truncate">Daily Starter Crate</span>
               <span className="px-1.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-[9px] font-black text-[#FDE047] shrink-0">
-                {crateQuickInfo?.muskProbPct ?? 2}% MUSK
+                {crateQuickInfo?.muskProbPct ?? 10}% MUSK
               </span>
             </div>
             <div className="flex items-center gap-1.5 mt-0.5 text-[10px] text-slate-300">

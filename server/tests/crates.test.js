@@ -33,12 +33,12 @@ describe('Crates & Musk Coin System — Core Catalog & Probabilities', () => {
       assert.equal(check.totalPct, 100);
     }
 
-    assert.equal(byId.daily_starter.rewardPools.find((r) => r.rewardType === 'MUSK_COIN').probabilityPct, 2);
-    assert.equal(byId.ad_master.rewardPools.find((r) => r.rewardType === 'MUSK_COIN').probabilityPct, 5);
-    assert.equal(byId.referral_champion.rewardPools.find((r) => r.rewardType === 'MUSK_COIN').probabilityPct, 15);
-    assert.equal(byId.titan_premium.rewardPools.find((r) => r.rewardType === 'MUSK_COIN').probabilityPct, 1);
-    assert.equal(byId.elite_premium.rewardPools.find((r) => r.rewardType === 'MUSK_COIN').probabilityPct, 2);
-    assert.equal(byId.legendary_premium.rewardPools.find((r) => r.rewardType === 'MUSK_COIN').probabilityPct, 2);
+    assert.equal(byId.daily_starter.rewardPools.find((r) => r.rewardType === 'MUSK_COIN').probabilityPct, 10);
+    assert.equal(byId.ad_master.rewardPools.find((r) => r.rewardType === 'MUSK_COIN').probabilityPct, 15);
+    assert.equal(byId.referral_champion.rewardPools.find((r) => r.rewardType === 'MUSK_COIN').probabilityPct, 20);
+    assert.equal(byId.titan_premium.rewardPools.find((r) => r.rewardType === 'MUSK_COIN').probabilityPct, 75);
+    assert.equal(byId.elite_premium.rewardPools.find((r) => r.rewardType === 'MUSK_COIN').probabilityPct, 83);
+    assert.equal(byId.legendary_premium.rewardPools.find((r) => r.rewardType === 'MUSK_COIN').probabilityPct, 89);
   });
 
   test('Probability validator strictly rejects sums != 100% or negative entries', () => {
@@ -84,7 +84,7 @@ describe('Crates & Musk Coin System — Core Catalog & Probabilities', () => {
       }
     }
     const titanPct = (titanMuskHits / TRIALS) * 100;
-    assert.ok(titanPct >= 0.6 && titanPct <= 1.5, `Expected ~1% Musk on Titan, got ${titanPct.toFixed(2)}%`);
+    assert.ok(titanPct >= 73.0 && titanPct <= 77.0, `Expected ~75% Musk on Titan, got ${titanPct.toFixed(2)}%`);
 
     let champMuskHits = 0;
     for (let i = 0; i < TRIALS; i++) {
@@ -93,7 +93,7 @@ describe('Crates & Musk Coin System — Core Catalog & Probabilities', () => {
       }
     }
     const champPct = (champMuskHits / TRIALS) * 100;
-    assert.ok(champPct >= 13.5 && champPct <= 16.5, `Expected ~15% Musk on Referral Champ, got ${champPct.toFixed(2)}%`);
+    assert.ok(champPct >= 18.5 && champPct <= 21.5, `Expected ~20% Musk on Referral Champ, got ${champPct.toFixed(2)}%`);
   });
 
   test('Daily Starter Crate enforces 24h server-timestamp reset window', () => {

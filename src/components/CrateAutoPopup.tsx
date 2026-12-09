@@ -76,7 +76,7 @@ export const CrateAutoPopup: React.FC<CrateAutoPopupProps> = ({
                 </div>
               </div>
               <span className="text-[11px] font-mono font-black text-amber-300 shrink-0">
-                {dailyCrate?.muskCoinProbabilityPct ?? 2}% Drop
+                {dailyCrate?.muskCoinProbabilityPct ?? 10}% Drop
               </span>
             </div>
 
