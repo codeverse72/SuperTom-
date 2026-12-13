@@ -8,23 +8,18 @@ import { MaintenanceScreen } from './components/MaintenanceScreen';
 import { CrateAutoPopup } from './components/CrateAutoPopup';
 import { Home, HomeCrateQuickInfo } from './pages/Home';
 import { Missions } from './pages/Missions';
-import { Store } from './pages/Store';
+import { Store, StoreSection } from './pages/Store';
 import { Payout } from './pages/Payout';
 import { Profile } from './pages/Profile';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { useTelegram } from './hooks/useTelegram';
-import { getRawTelegramInitData } from './utils/telegram';
 import { useGame } from './context/GameContext';
 import { crateService } from './services/crateService';
 import { CrateOverviewDto } from './services/types';
-import { sound } from './utils/sound';
 import { adManager } from './services/adManager';
 import { apiClient } from './services/apiClient';
 
-// Lazy-load Crates & AdminApp so initial Mini App boot stays lightweight
-const Crates = React.lazy(() =>
-  import('./pages/Crates').then((m) => ({ default: m.Crates }))
-);
+// Lazy-load AdminApp so initial Mini App boot stays lightweight
 const AdminApp = React.lazy(() =>
   import('./admin/AdminApp').then((m) => ({ default: m.AdminApp }))
 );
@@ -50,12 +45,29 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
+  const [initialStoreSection] = useState<StoreSection>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const tabParam = params.get('tab');
+        const startParam = params.get('tgWebAppStartParam') || params.get('startapp');
+        if (tabParam === 'crates' || startParam === 'crates') {
+          return 'crates';
+        }
+      } catch {}
+    }
+    return 'plans';
+  });
+
   const [activeTab, setActiveTab] = useState<NavTab>(() => {
     if (typeof window !== 'undefined') {
       try {
         const params = new URLSearchParams(window.location.search);
         const tabParam = params.get('tab');
-        if (tabParam === 'missions' || tabParam === 'store' || tabParam === 'payout' || tabParam === 'profile' || tabParam === 'crates') {
+        if (tabParam === 'crates' || tabParam === 'store') {
+          return 'store';
+        }
+        if (tabParam === 'missions' || tabParam === 'payout' || tabParam === 'profile') {
           return tabParam as NavTab;
         }
         const startParam = params.get('tgWebAppStartParam') || params.get('startapp');
@@ -63,7 +75,7 @@ export default function App() {
           return 'missions';
         }
         if (startParam === 'crates') {
-          return 'crates';
+          return 'store';
         }
       } catch {
         // Fallback to home
@@ -111,10 +123,6 @@ export default function App() {
   // Pre-warm Render backend & check maintenance status immediately on app open
   useEffect(() => {
     if (isAdminRoute) return;
-    const rawInitData = getRawTelegramInitData();
-    if (rawInitData) {
-      apiClient.setRawInitData(rawInitData);
-    }
     void apiClient.get('/health');
     void checkMaintenanceStatus(false);
 
@@ -140,16 +148,6 @@ export default function App() {
     adManager.triggerAppOpenAd(2000);
     const cleanupPeriodic = adManager.startPeriodicTimer(60_000);
     return () => cleanupPeriodic();
-  }, [isAdminRoute]);
-
-  // Global Gold Coin & Chain Drop Sound on any click/tap across the mini app
-  useEffect(() => {
-    if (isAdminRoute) return;
-    const handleGlobalClick = () => {
-      sound.playGoldDrop();
-    };
-    window.addEventListener('pointerdown', handleGlobalClick, { passive: true });
-    return () => window.removeEventListener('pointerdown', handleGlobalClick);
   }, [isAdminRoute]);
 
   // Telegram native BackButton integration:
@@ -197,7 +195,6 @@ export default function App() {
 
   const handleTabChange = (tab: NavTab) => {
     if (tab !== activeTab) {
-      sound.playTabSwitch();
       hapticSelection();
       setActiveTab(tab);
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -209,7 +206,11 @@ export default function App() {
   return (
     <I18nProvider>
       <GameProvider>
-        <MiniAppShell activeTab={activeTab} onTabChange={handleTabChange} />
+        <MiniAppShell
+          activeTab={activeTab}
+          initialStoreSection={initialStoreSection}
+          onTabChange={handleTabChange}
+        />
       </GameProvider>
     </I18nProvider>
   );
@@ -217,16 +218,22 @@ export default function App() {
 
 interface MiniAppShellProps {
   activeTab: NavTab;
+  initialStoreSection: StoreSection;
   onTabChange: (tab: NavTab) => void;
 }
 
 const CRATE_POPUP_DISMISSED_KEY = 'supertom_crate_popup_dismissed';
 
-const MiniAppShell: React.FC<MiniAppShellProps> = ({ activeTab, onTabChange }) => {
+const MiniAppShell: React.FC<MiniAppShellProps> = ({
+  activeTab,
+  initialStoreSection,
+  onTabChange,
+}) => {
   const { isAuthenticated, isWheelOpen } = useGame();
   const [crateOverview, setCrateOverview] = useState<CrateOverviewDto | null>(null);
   const [showCratePopup, setShowCratePopup] = useState(false);
   const [autoOpenCrateId, setAutoOpenCrateId] = useState<string | null>(null);
+  const [storeSection, setStoreSection] = useState<StoreSection>(initialStoreSection);
 
   const activeTabRef = React.useRef(activeTab);
   const wheelOpenRef = React.useRef(isWheelOpen);
@@ -263,8 +270,8 @@ const MiniAppShell: React.FC<MiniAppShellProps> = ({ activeTab, onTabChange }) =
       } catch {}
 
       const currentTab = activeTabRef.current;
-      // Do not interrupt payment, store, or crates screens or open modals (e.g. spin wheel, feeding, payment)
-      if (currentTab === 'payout' || currentTab === 'store' || currentTab === 'crates') return;
+      // Do not interrupt payment or market/crates screens or open modals (e.g. spin wheel, feeding, payment)
+      if (currentTab === 'payout' || currentTab === 'store') return;
       if (wheelOpenRef.current) return;
       if (document.querySelector('[data-blocking-modal="true"]') || document.querySelector('.fixed.inset-0.z-50')) {
         return;
@@ -287,8 +294,9 @@ const MiniAppShell: React.FC<MiniAppShellProps> = ({ activeTab, onTabChange }) =
     if (targetCrateId) {
       setAutoOpenCrateId(targetCrateId);
     }
+    setStoreSection('crates');
     dismissPopup();
-    onTabChange('crates');
+    onTabChange('store');
   };
 
   const crateQuickInfo: HomeCrateQuickInfo | null = React.useMemo(() => {
@@ -324,7 +332,10 @@ const MiniAppShell: React.FC<MiniAppShellProps> = ({ activeTab, onTabChange }) =
           <ErrorBoundary>
             {activeTab === 'home' && (
               <Home
-                onNavigateToStore={() => onTabChange('store')}
+                onNavigateToStore={() => {
+                  setStoreSection('plans');
+                  onTabChange('store');
+                }}
                 onNavigateToDeposit={() => onTabChange('payout')}
                 onNavigateToCrates={navigateToCrates}
                 crateQuickInfo={crateQuickInfo}
@@ -334,31 +345,23 @@ const MiniAppShell: React.FC<MiniAppShellProps> = ({ activeTab, onTabChange }) =
               <Missions onNavigateToDeposit={() => onTabChange('payout')} />
             )}
             {activeTab === 'store' && (
-              <Store onNavigateToDeposit={() => onTabChange('payout')} />
+              <Store
+                onNavigateToDeposit={() => onTabChange('payout')}
+                onNavigateToMissions={() => onTabChange('missions')}
+                activeSection={storeSection}
+                onSectionChange={setStoreSection}
+                crateReadyCount={crateOverview?.stats.readyToOpenCount ?? 0}
+                autoOpenCrateId={autoOpenCrateId}
+                onClearAutoOpen={() => setAutoOpenCrateId(null)}
+              />
             )}
             {activeTab === 'payout' && (
               <Payout
                 onNavigateToMissions={() => onTabChange('missions')}
-                onNavigateToCrates={() => onTabChange('crates')}
+                onNavigateToCrates={() => navigateToCrates()}
               />
             )}
             {activeTab === 'profile' && <Profile />}
-            {activeTab === 'crates' && (
-              <React.Suspense
-                fallback={
-                  <div className="py-12 text-center text-xs font-bold text-amber-300 animate-pulse">
-                    Loading Treasure Crates...
-                  </div>
-                }
-              >
-                <Crates
-                  onNavigateToMissions={() => onTabChange('missions')}
-                  onNavigateToPayout={() => onTabChange('payout')}
-                  autoOpenCrateId={autoOpenCrateId}
-                  onClearAutoOpen={() => setAutoOpenCrateId(null)}
-                />
-              </React.Suspense>
-            )}
           </ErrorBoundary>
         </main>
 
@@ -379,7 +382,7 @@ const MiniAppShell: React.FC<MiniAppShellProps> = ({ activeTab, onTabChange }) =
           onExploreCrates={() => navigateToCrates()}
         />
 
-        {/* Fixed Bottom Navigation Bar (6-item responsive navigation) */}
+        {/* Fixed Bottom Navigation Bar (5-item responsive navigation) */}
         <BottomNavigation
           activeTab={activeTab}
           onTabChange={onTabChange}

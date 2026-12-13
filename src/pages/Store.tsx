@@ -1,12 +1,12 @@
-import React from 'react';
-import { 
-  ShoppingBag, 
-  Sparkles, 
-  Cookie, 
-  ArrowRight, 
-  ShieldCheck, 
-  Zap, 
-  Check 
+import React, { useState } from 'react';
+import {
+  Sparkles,
+  Cookie,
+  ArrowRight,
+  ShieldCheck,
+  Zap,
+  Check,
+  Gift,
 } from 'lucide-react';
 import { useGame } from '../context/GameContext';
 import { BISCUIT_CONFIGS, BiscuitConfig } from '../config/gameConfig';
@@ -14,8 +14,38 @@ import { formatNumber } from '../utils/probability';
 import { BiscuitSvg } from '../components/BiscuitSvg';
 import { adManager } from '../services/adManager';
 
+const Crates = React.lazy(() =>
+  import('./Crates').then((m) => ({ default: m.Crates }))
+);
+
+const MarketEmblemSvg: React.FC<{ className?: string }> = ({ className }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.9"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+  >
+    <path d="M3.5 9.5L5.2 4.5h13.6l1.7 5" />
+    <path d="M3.5 9.5a2.1 2.1 0 0 0 4.2 0 2.1 2.1 0 0 0 4.3 0 2.1 2.1 0 0 0 4.3 0 2.1 2.1 0 0 0 4.2 0" />
+    <path d="M5 11.5v7.2a1.8 1.8 0 0 0 1.8 1.8h10.4a1.8 1.8 0 0 0 1.8-1.8v-7.2" />
+    <path d="M12 13.3l2.3 2.1-2.3 2.6-2.3-2.6 2.3-2.1Z" />
+  </svg>
+);
+
+export type StoreSection = 'plans' | 'crates';
+
 interface StoreProps {
   onNavigateToDeposit?: () => void;
+  onNavigateToMissions?: () => void;
+  activeSection?: StoreSection;
+  onSectionChange?: (section: StoreSection) => void;
+  crateReadyCount?: number;
+  autoOpenCrateId?: string | null;
+  onClearAutoOpen?: () => void;
 }
 
 export const PLAN_USDT_RATES: Record<string, number> = {
@@ -25,7 +55,21 @@ export const PLAN_USDT_RATES: Record<string, number> = {
   diamond: 10.0,
 };
 
-export const Store: React.FC<StoreProps> = ({ onNavigateToDeposit }) => {
+export const Store: React.FC<StoreProps> = ({
+  onNavigateToDeposit,
+  onNavigateToMissions,
+  activeSection,
+  onSectionChange,
+  crateReadyCount = 0,
+  autoOpenCrateId,
+  onClearAutoOpen,
+}) => {
+  const [internalSection, setInternalSection] = useState<StoreSection>('plans');
+  const currentSection = activeSection ?? internalSection;
+  const setCurrentSection = (sec: StoreSection) => {
+    setInternalSection(sec);
+    onSectionChange?.(sec);
+  };
   const { 
     balance, 
     biscuitCatalog,
@@ -69,54 +113,112 @@ export const Store: React.FC<StoreProps> = ({ onNavigateToDeposit }) => {
 
   return (
     <div className="space-y-4 pb-20 select-none">
-      {/* Store Header Banner */}
-      <div className="rounded-3xl bg-[#111827] p-4 border border-[#1F2937] shadow-2xl relative overflow-hidden">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-1.5 text-xs font-bold text-[#F59E0B]">
-              <ShoppingBag className="w-4 h-4" />
-              <span>ROYAL MINING BAKERY</span>
-            </div>
-            <h2 className="text-xl font-black text-[#F9FAFB] font-display mt-0.5">
-              Mining Speed Plans
-            </h2>
-            <p className="text-xs text-[#9CA3AF] mt-1">
-              Buy a plan to boost King Tom's continuous hourly TomCoin mining speed!
-            </p>
-          </div>
+      {/* Market Section Switcher: Mining Plans vs Treasure Crates */}
+      <div className="rounded-2xl bg-[#111827] border border-[#1F2937] p-1.5 flex items-center gap-1.5 shadow-lg">
+        <button
+          type="button"
+          onClick={() => setCurrentSection('plans')}
+          className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+            currentSection === 'plans'
+              ? 'bg-gradient-to-r from-[#F5B014] to-[#F59E0B] text-[#0B0E17] shadow-md'
+              : 'text-[#9CA3AF] hover:text-white hover:bg-white/5'
+          }`}
+        >
+          <Zap className="w-3.5 h-3.5" />
+          <span>Mining Plans</span>
+        </button>
 
-          <div className="text-right shrink-0">
-            <span className="text-[10px] uppercase font-bold text-[#9CA3AF]">Your Balance</span>
-            <div className="text-lg font-black text-[#F59E0B] font-mono">
-              {formatNumber(balance)} 👑
-            </div>
-            <span className="inline-block text-[10px] text-[#34D399] font-bold font-mono px-2 py-0.5 rounded-full bg-[#10B981]/12 border border-[#10B981]/25">
-              {productionRate !== null ? `+${productionRate} / hr` : '-- / hr'}
+        <button
+          type="button"
+          onClick={() => setCurrentSection('crates')}
+          className={`relative flex-1 py-2.5 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+            currentSection === 'crates'
+              ? 'bg-gradient-to-r from-[#F5B014] via-[#FDE047] to-[#D97706] text-[#0B0E17] shadow-md'
+              : 'text-amber-200 hover:text-[#FDE047] hover:bg-amber-500/10'
+          }`}
+        >
+          <Gift className="w-3.5 h-3.5" />
+          <span>Treasure Crates</span>
+          {crateReadyCount > 0 && (
+            <span
+              className={`min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-black flex items-center justify-center ${
+                currentSection === 'crates'
+                  ? 'bg-[#0B0E17] text-[#FDE047]'
+                  : 'bg-[#F5B014] text-[#0B0E17]'
+              }`}
+            >
+              {crateReadyCount}
             </span>
-          </div>
-        </div>
-
-        {/* Showcase Tray Image */}
-        <div className="mt-3 relative rounded-2xl overflow-hidden border border-[#1F2937] h-28 bg-[#080C14]">
-          <img
-            src="/assets/dashboard/biscuit_collection.jpg"
-            alt="Royal Biscuit Collection"
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#080C14] via-transparent to-transparent pointer-events-none" />
-          <div className="absolute bottom-2 left-3 flex items-center gap-2 text-[10px] font-bold text-[#9CA3AF] bg-[#080C14]/85 px-2.5 py-0.5 rounded-full border border-[#1F2937]">
-            <span>Common +10/h</span> • <span>Silver +50/h</span> • <span>Gold +200/h</span> • <span>Diamond +1,000/h</span>
-          </div>
-        </div>
-
-        {/* Feature status notice */}
-        <div className="mt-3 p-2.5 rounded-2xl bg-[#080C14] border border-[#1F2937] text-[11px] text-[#9CA3AF] flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-[#34D399] shrink-0" />
-          <span>
-            Buying any plan automatically connects to the Deposit section. Your mining speed adjusts permanently once activated!
-          </span>
-        </div>
+          )}
+        </button>
       </div>
+
+      {currentSection === 'crates' ? (
+        <React.Suspense
+          fallback={
+            <div className="py-12 text-center text-xs font-bold text-amber-300 animate-pulse">
+              Loading Treasure Crates...
+            </div>
+          }
+        >
+          <Crates
+            embedded
+            onNavigateToMissions={onNavigateToMissions}
+            onNavigateToPayout={onNavigateToDeposit}
+            autoOpenCrateId={autoOpenCrateId}
+            onClearAutoOpen={onClearAutoOpen}
+          />
+        </React.Suspense>
+      ) : (
+        <>
+          {/* Market Hero Banner */}
+          <div className="rounded-3xl bg-[#111827] p-4 border border-[#1F2937] shadow-2xl relative overflow-hidden">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[#F59E0B]">
+                  <MarketEmblemSvg className="w-4 h-4" />
+                  <span>SUPERTOM MARKET</span>
+                </div>
+                <h2 className="text-xl font-black text-[#F9FAFB] font-display mt-0.5">
+                  Mining Plans &amp; Boosts
+                </h2>
+                <p className="text-xs text-[#9CA3AF] mt-1">
+                  Upgrade King Tom&apos;s continuous hourly TomCoin mining speed or open Treasure Crates above!
+                </p>
+              </div>
+
+              <div className="text-right shrink-0">
+                <span className="text-[10px] uppercase font-bold text-[#9CA3AF]">Your Balance</span>
+                <div className="text-lg font-black text-[#F59E0B] font-mono">
+                  {formatNumber(balance)} 👑
+                </div>
+                <span className="inline-block text-[10px] text-[#34D399] font-bold font-mono px-2 py-0.5 rounded-full bg-[#10B981]/12 border border-[#10B981]/25">
+                  {productionRate !== null ? `+${productionRate} / hr` : '-- / hr'}
+                </span>
+              </div>
+            </div>
+
+            {/* Showcase Tray Image */}
+            <div className="mt-3 relative rounded-2xl overflow-hidden border border-[#1F2937] h-28 bg-[#080C14]">
+              <img
+                src="/assets/dashboard/biscuit_collection.jpg"
+                alt="Royal Biscuit Collection"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#080C14] via-transparent to-transparent pointer-events-none" />
+              <div className="absolute bottom-2 left-3 flex items-center gap-2 text-[10px] font-bold text-[#9CA3AF] bg-[#080C14]/85 px-2.5 py-0.5 rounded-full border border-[#1F2937]">
+                <span>Common +10/h</span> • <span>Silver +50/h</span> • <span>Gold +200/h</span> • <span>Diamond +1,000/h</span>
+              </div>
+            </div>
+
+            {/* Feature status notice */}
+            <div className="mt-3 p-2.5 rounded-2xl bg-[#080C14] border border-[#1F2937] text-[11px] text-[#9CA3AF] flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-[#34D399] shrink-0" />
+              <span>
+                Buying any plan automatically connects to the Deposit section. Your mining speed adjusts permanently once activated!
+              </span>
+            </div>
+          </div>
 
       {/* Mining Plan Cards Grid (All Active Biscuits) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -213,6 +315,8 @@ export const Store: React.FC<StoreProps> = ({ onNavigateToDeposit }) => {
           );
         })}
       </div>
+        </>
+      )}
     </div>
   );
 };

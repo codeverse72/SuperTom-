@@ -34,12 +34,9 @@ class SoundController {
   }
 
   /**
-   * Synthesizes a premium sound of gold coins & fine metallic chain dropping onto soft carpet:
-   * - Warm, damped carpet-pile impact thud (lowpass noise + sub impulse)
-   * - Tightly clustered inharmonic gold-coin clinks damped quickly by carpet fibers
-   * - Micro chain-link shimmer settling burst
+   * Internal gold coins & chain drop effect reserved exclusively for Bottom Navigation Bar menu clicks.
    */
-  public playGoldDrop(forcedPitch?: number) {
+  private playGoldCoinsNavSound(forcedPitch?: number) {
     if (!this.enabled) return;
     const nowMs = Date.now();
     if (nowMs - this.lastDropTime < 60) return; // Prevent double-trigger flutter within 60ms
@@ -167,16 +164,24 @@ class SoundController {
     }
   }
 
+  public playGoldDrop(_forcedPitch?: number) {
+    // Gold coins click sound removed from general Mini App interactions
+  }
+
   public playTap() {
-    this.playGoldDrop();
+    // Removed gold coin tap sound outside navigation bar menus
   }
 
   public playClick() {
-    this.playGoldDrop();
+    // Removed gold coin click sound outside navigation bar menus
   }
 
   public playTabSwitch() {
-    this.playGoldDrop(1.06); // Slightly brighter coin settle on tab navigation
+    // Removed gold coin sound from inner sub-tabs; bottom navigation uses playNavBarClick()
+  }
+
+  public playNavBarClick() {
+    this.playGoldCoinsNavSound(1.06);
   }
 
   public playCoin() {

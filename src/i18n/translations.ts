@@ -20,7 +20,7 @@ export const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     // Navigation
     'nav.home': 'TOM',
     'nav.quests': 'Quests',
-    'nav.store': 'Store',
+    'nav.store': 'Market',
     'nav.payout': 'Payout',
     'nav.profile': 'Profile',
     'nav.crates': 'Crates',
@@ -81,7 +81,7 @@ export const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     // Navigation
     'nav.home': 'خانه',
     'nav.quests': 'ماموریت‌ها',
-    'nav.store': 'فروشگاه',
+    'nav.store': 'بازار',
     'nav.payout': 'برداشت',
     'nav.profile': 'پروفایل',
     'nav.crates': 'صندوق‌ها',
@@ -142,7 +142,7 @@ export const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     // Navigation
     'nav.home': 'Главная',
     'nav.quests': 'Задания',
-    'nav.store': 'Магазин',
+    'nav.store': 'Маркет',
     'nav.payout': 'Выплаты',
     'nav.profile': 'Профиль',
     'nav.crates': 'Кейсы',
@@ -203,7 +203,7 @@ export const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     // Navigation
     'nav.home': 'Accueil',
     'nav.quests': 'Quêtes',
-    'nav.store': 'Boutique',
+    'nav.store': 'Marché',
     'nav.payout': 'Retraits',
     'nav.profile': 'Profil',
     'nav.crates': 'Coffres',

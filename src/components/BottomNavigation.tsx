@@ -1,11 +1,12 @@
 import React from 'react';
-import { Trophy, ShoppingBag, Wallet, User } from 'lucide-react';
+import { Trophy, Wallet, User } from 'lucide-react';
 import { useGame } from '../context/GameContext';
 import { useI18n } from '../context/I18nContext';
+import { sound } from '../utils/sound';
 
-export type NavTab = 'home' | 'missions' | 'store' | 'payout' | 'profile' | 'crates';
+export type NavTab = 'home' | 'missions' | 'store' | 'payout' | 'profile';
 
-const ChestSvgIcon: React.FC<{ className?: string }> = ({ className }) => (
+const MarketSvgIcon: React.FC<{ className?: string }> = ({ className }) => (
   <svg
     viewBox="0 0 24 24"
     fill="none"
@@ -16,11 +17,12 @@ const ChestSvgIcon: React.FC<{ className?: string }> = ({ className }) => (
     className={className}
     aria-hidden="true"
   >
-    <path d="M4 10c0-3.2 2.5-5 8-5s8 1.8 8 5v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8Z" />
-    <path d="M4 11h16" />
-    <path d="M8 5.5V19.5" />
-    <path d="M16 5.5V19.5" />
-    <rect x="10.2" y="9.5" width="3.6" height="4" rx="0.8" fill="currentColor" />
+    {/* Treasure canopy & market storefront */}
+    <path d="M3.5 9.5L5.2 4.5h13.6l1.7 5" />
+    <path d="M3.5 9.5a2.1 2.1 0 0 0 4.2 0 2.1 2.1 0 0 0 4.3 0 2.1 2.1 0 0 0 4.3 0 2.1 2.1 0 0 0 4.2 0" />
+    <path d="M5 11.5v7.2a1.8 1.8 0 0 0 1.8 1.8h10.4a1.8 1.8 0 0 0 1.8-1.8v-7.2" />
+    {/* Faceted gem emblem inside Market */}
+    <path d="M12 13.3l2.3 2.1-2.3 2.6-2.3-2.6 2.3-2.1Z" />
   </svg>
 );
 
@@ -65,13 +67,12 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
 
   const claimableMissionsCount = missions.filter(m => m.status === 'completed').length;
 
-  const navItems: { id: NavTab; label: string; icon: React.ComponentType<{ className?: string }>; badge?: number | boolean; isCenter?: boolean; isGold?: boolean }[] = [
+  const navItems: { id: NavTab; label: string; icon: React.ComponentType<{ className?: string }>; badge?: number | boolean; isCenter?: boolean }[] = [
     { id: 'missions', label: t('nav.quests'), icon: Trophy, badge: claimableMissionsCount > 0 ? claimableMissionsCount : false },
-    { id: 'store', label: t('nav.store'), icon: ShoppingBag },
+    { id: 'store', label: t('nav.store'), icon: MarketSvgIcon, badge: crateReadyCount > 0 ? crateReadyCount : false },
     { id: 'home', label: 'TOM', icon: CatSvgIcon, badge: isSpinReady, isCenter: true },
     { id: 'payout', label: t('nav.payout'), icon: Wallet },
     { id: 'profile', label: t('nav.profile'), icon: User },
-    { id: 'crates', label: t('nav.crates'), icon: ChestSvgIcon, badge: crateReadyCount > 0 ? crateReadyCount : false, isGold: true },
   ];
 
   return (
@@ -87,7 +88,10 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
                 return (
                   <button
                     key={item.id}
-                    onClick={() => onTabChange(item.id)}
+                    onClick={() => {
+                      sound.playNavBarClick();
+                      onTabChange(item.id);
+                    }}
                     className={`relative flex-1 min-w-0 h-14 flex flex-col items-center justify-end pb-[6px] px-0.5 transition-all duration-200 cursor-pointer ${
                       isActive
                         ? 'text-[#F5B014]'
@@ -118,12 +122,13 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
               return (
                 <button
                   key={item.id}
-                  onClick={() => onTabChange(item.id)}
+                  onClick={() => {
+                    sound.playNavBarClick();
+                    onTabChange(item.id);
+                  }}
                   className={`relative flex-1 min-w-0 h-14 flex flex-col items-center justify-end pb-[6px] px-0.5 transition-all duration-200 cursor-pointer ${
                     isActive
                       ? 'text-[#F5B014]'
-                      : item.isGold
-                      ? 'text-amber-300/90 hover:text-[#FDE047]'
                       : 'text-[#9CA3AF] hover:text-[#F9FAFB]'
                   }`}
                 >
@@ -132,8 +137,6 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
                       className={`w-[18px] h-[18px] sm:w-5 sm:h-5 ${
                         isActive
                           ? 'text-[#F5B014] stroke-[2.2]'
-                          : item.isGold
-                          ? 'text-[#F5B014] stroke-[2]'
                           : 'stroke-[1.8] text-[#9CA3AF]'
                       }`}
                     />
@@ -143,7 +146,7 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
                       </span>
                     )}
                   </div>
-                  <span className={`text-[10px] sm:text-[11px] leading-none tracking-tight truncate max-w-full ${isActive ? 'font-bold text-[#F5B014]' : item.isGold ? 'font-bold text-amber-200' : 'font-medium text-[#9CA3AF]'}`}>
+                  <span className={`text-[10px] sm:text-[11px] leading-none tracking-tight truncate max-w-full ${isActive ? 'font-bold text-[#F5B014]' : 'font-medium text-[#9CA3AF]'}`}>
                     {item.label}
                   </span>
                 </button>

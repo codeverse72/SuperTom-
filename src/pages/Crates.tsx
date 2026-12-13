@@ -34,6 +34,7 @@ interface CratesProps {
   onNavigateToPayout?: () => void;
   autoOpenCrateId?: string | null;
   onClearAutoOpen?: () => void;
+  embedded?: boolean;
 }
 
 const WITHDRAW_NETWORKS = [
@@ -71,6 +72,7 @@ export const Crates: React.FC<CratesProps> = ({
   onNavigateToPayout,
   autoOpenCrateId,
   onClearAutoOpen,
+  embedded = false,
 }) => {
   const { showToast, refreshBalance } = useGame();
   const [overview, setOverview] = useState<CrateOverviewDto | null>(null);
@@ -264,7 +266,7 @@ export const Crates: React.FC<CratesProps> = ({
   }, [musk]);
 
   return (
-    <div className="space-y-3.5 pb-28">
+    <div className={`space-y-3.5 ${embedded ? 'pb-4' : 'pb-28'}`}>
       {/* 1. Prominent Free Musk Coin Withdrawals Golden Banner */}
       <div className="rounded-2xl bg-gradient-to-r from-[#F59E0B] via-[#FDE047] to-[#D97706] p-[1.5px] shadow-[0_0_24px_rgba(245,176,20,0.28)]">
         <div className="rounded-[14.5px] bg-gradient-to-r from-[#1E1305] via-[#271807] to-[#1A1004] px-3.5 py-2.5 flex items-center justify-between gap-2">
