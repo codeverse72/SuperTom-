@@ -33,6 +33,7 @@ import {
 import { useGame } from '../context/GameContext';
 import { formatNumber, poopsToUsdt } from '../utils/probability';
 import { MIN_WITHDRAWAL_POOPS } from '../config/gameConfig';
+import { workshopService } from '../services/workshopService';
 import { validateNetworkAddress } from '../utils/validation';
 import { adManager } from '../services/adManager';
 import { paymentService } from '../services/paymentService';
@@ -282,9 +283,14 @@ const StatusBadge: React.FC<{status: string}> = ({ status }) => {
 interface PayoutProps {
   onNavigateToMissions?: () => void;
   onNavigateToCrates?: () => void;
+  onNavigateToTrustCenter?: () => void;
 }
 
-export const Payout: React.FC<PayoutProps> = ({ onNavigateToMissions, onNavigateToCrates }) => {
+export const Payout: React.FC<PayoutProps> = ({
+  onNavigateToMissions,
+  onNavigateToCrates,
+  onNavigateToTrustCenter,
+}) => {
   const { 
     balance, 
     withdrawals, 
@@ -337,6 +343,12 @@ export const Payout: React.FC<PayoutProps> = ({ onNavigateToMissions, onNavigate
 
   // Entitlement State ($3 for 3 withdrawals, $5 for unlimited)
   const [entitlement, setEntitlement] = useState<WithdrawalEntitlementDto | null>(null);
+
+  useEffect(() => {
+    if (activeTab === 'deposit') {
+      void workshopService.trackEvent({ eventName: 'DEPOSIT_PAGE_VISITED' });
+    }
+  }, [activeTab]);
 
   // 5-Referral Requirement for Withdrawal Requests
   const REQUIRED_WITHDRAWAL_REFERRALS = 5;
@@ -471,6 +483,10 @@ export const Payout: React.FC<PayoutProps> = ({ onNavigateToMissions, onNavigate
           setDepositStatus('COMPLETED');
           setPaymentFeedback('Deposit successful!');
           sound.playReward();
+          void workshopService.trackEvent({
+            eventName: 'DEPOSIT_VERIFIED',
+            metadata: { depositId },
+          });
           showToast(
             'Deposit Confirmed!',
             res.data.message || 'Deposit confirmed and balance credited immediately!',
@@ -594,6 +610,11 @@ export const Payout: React.FC<PayoutProps> = ({ onNavigateToMissions, onNavigate
 
       const targetAddress = quote?.depositAddress || getEffectiveTreasuryAddress(cur);
       const links = quote?.walletLinks;
+
+      void workshopService.trackEvent({
+        eventName: 'WALLET_OPENED',
+        metadata: { network: cur.network, currency: effectiveSymbol, amountUsdt: amt },
+      });
 
       if (cur.networkType === 'TON') {
         const currentTonPrice = quote?.tonPriceUsd || quote?.cryptoPriceUsd || 1.15;
@@ -1805,6 +1826,48 @@ Payment Reference / Memo: ${memo}`;
           )}
         </button>
 
+        {/* Wallet Launch Fallback & Transparent Confirmation Guidance */}
+        <div className="rounded-2xl bg-[#111827]/90 border border-slate-700/70 p-3 space-y-2 text-[11px]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-bold text-slate-200 flex items-center gap-1.5">
+              <Info className="w-3.5 h-3.5 text-cyan-400" />
+              Payment Checklist &amp; Confirmation Times
+            </span>
+            {onNavigateToTrustCenter && (
+              <button
+                type="button"
+                onClick={onNavigateToTrustCenter}
+                className="text-[10px] font-black text-emerald-300 underline cursor-pointer shrink-0"
+              >
+                Need Help?
+              </button>
+            )}
+          </div>
+          <div className="text-[10px] text-slate-400 space-y-1 leading-relaxed">
+            <div>• Match exact network (<span className="text-emerald-300 font-semibold">{cur.network}</span>) and send the full quoted amount excluding wallet gas fees.</div>
+            <div>• Min deposit: <span className="text-white font-semibold">${cur.minDepositUsd.toFixed(2)} USDT</span>. Typical confirmations: TON/SOL (~15s), BEP20/ETH (~1m), TRC20 (~2m).</div>
+            {cur.hasMemoSupport && (
+              <div>• TON deposits must include Memo <span className="text-amber-300 font-mono">{activeDepositQuote?.paymentReference || telegramUserId}</span> for instant credit.</div>
+            )}
+          </div>
+          {activeDepositQuote?.walletLinks?.trustWalletUrl && (
+            <button
+              type="button"
+              onClick={() =>
+                handleCopy(
+                  activeDepositQuote.walletLinks?.trustWalletUrl || '',
+                  'fallback_wallet_link',
+                  'Wallet Payment Link'
+                )
+              }
+              className="w-full py-1.5 rounded-xl bg-[#0B0E17] border border-slate-700 text-slate-200 font-bold text-[10px] flex items-center justify-center gap-1.5 cursor-pointer hover:border-cyan-400/50"
+            >
+              <Copy className="w-3 h-3 text-cyan-400" />
+              <span>Wallet didn&apos;t open? Copy Direct Payment Link</span>
+            </button>
+          )}
+        </div>
+
         {/* Real-time Payment Status Feedback & Verification Card */}
         {paymentFeedback && (
           <div className="rounded-2xl bg-[#090e1c] border border-cyan-500/30 p-3.5 space-y-3 shadow-xl animate-in fade-in duration-200">
@@ -2519,6 +2582,30 @@ Payment Reference / Memo: ${memo}`;
           <ChevronRight className="w-4 h-4 text-[#34D399]" />
         </div>
       </a>
+
+      {/* 5.25. Trust & Transparency Center Quick Entry */}
+      {onNavigateToTrustCenter && (
+        <button
+          type="button"
+          onClick={onNavigateToTrustCenter}
+          className="w-full rounded-2xl p-2.5 bg-gradient-to-r from-[#0F2721] via-[#111827] to-[#170D2E] border border-emerald-400/35 hover:border-emerald-400/65 transition-all shadow-md flex items-center justify-between cursor-pointer active:scale-[0.99]"
+        >
+          <div className="flex items-center gap-2.5 text-left">
+            <div className="w-7 h-7 rounded-full bg-emerald-500/15 border border-emerald-400/35 flex items-center justify-center text-emerald-300 shrink-0">
+              <ShieldCheck className="w-3.5 h-3.5" />
+            </div>
+            <div>
+              <span className="text-xs font-black text-white block">
+                Trust &amp; Transparency Center
+              </span>
+              <span className="text-[11px] text-emerald-300/90 font-medium block">
+                Public withdrawal audit, FAQs &amp; direct support tickets
+              </span>
+            </div>
+          </div>
+          <ChevronRight className="w-4 h-4 text-emerald-300 shrink-0" />
+        </button>
+      )}
 
       {/* 5.5. Withdrawal Entitlement Status Banner */}
       {activeTab === 'payout' && entitlement && (

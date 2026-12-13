@@ -8,6 +8,7 @@ import { FeedingModal } from '../components/FeedingModal';
 import { SpinWheelModal } from '../components/SpinWheelModal';
 import feedTomButtonImg from '../assets/dashboard/feed_tom_button_3d.png';
 import { CrateChestArt, MuskCoinEmblem } from '../components/CrateChestArt';
+import { Crown, ShieldCheck } from 'lucide-react';
 
 export interface HomeCrateQuickInfo {
   dailyAvailable: boolean;
@@ -20,6 +21,8 @@ interface HomeProps {
   onNavigateToStore: () => void;
   onNavigateToDeposit?: () => void;
   onNavigateToCrates?: (autoOpenCrateId?: string) => void;
+  onNavigateToWorkshop?: () => void;
+  onNavigateToTrustCenter?: () => void;
   crateQuickInfo?: HomeCrateQuickInfo | null;
 }
 
@@ -27,6 +30,8 @@ export const Home: React.FC<HomeProps> = ({
   onNavigateToStore,
   onNavigateToDeposit,
   onNavigateToCrates,
+  onNavigateToWorkshop,
+  onNavigateToTrustCenter,
   crateQuickInfo,
 }) => {
   const [isFeedingModalOpen, setIsFeedingModalOpen] = useState(false);
@@ -97,6 +102,41 @@ export const Home: React.FC<HomeProps> = ({
           className="px-3 py-2 rounded-xl bg-gradient-to-r from-[#F5B014] to-[#F59E0B] text-slate-950 font-black text-[11px] uppercase tracking-wide shadow-md shadow-amber-500/20 shrink-0 cursor-pointer active:scale-95 transition-transform"
         >
           OPEN CRATE
+        </button>
+      </div>
+
+      {/* 4.75. Quick Access: Tom's Royal Workshop & Trust Transparency Center */}
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={() => onNavigateToWorkshop?.()}
+          className="rounded-2xl bg-gradient-to-br from-[#231042] via-[#150B2E] to-[#1D1206] border border-[#F5B014]/45 p-2.5 text-left shadow-md hover:border-[#F5B014]/75 active:scale-[0.98] transition-all cursor-pointer flex items-center gap-2.5"
+        >
+          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#F5B014] to-amber-600 text-slate-950 flex items-center justify-center shrink-0">
+            <Crown className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-[11px] font-black text-white truncate">Royal Workshop</div>
+            <div className="text-[9px] text-[#FDE047] font-semibold truncate">
+              Stars Perks &amp; Guild
+            </div>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigateToTrustCenter?.()}
+          className="rounded-2xl bg-gradient-to-br from-[#0F2721] via-[#111827] to-[#170D2E] border border-emerald-400/40 p-2.5 text-left shadow-md hover:border-emerald-400/75 active:scale-[0.98] transition-all cursor-pointer flex items-center gap-2.5"
+        >
+          <div className="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center justify-center shrink-0">
+            <ShieldCheck className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-[11px] font-black text-white truncate">Trust Center</div>
+            <div className="text-[9px] text-emerald-300 font-semibold truncate">
+              Live Proofs &amp; Help
+            </div>
+          </div>
         </button>
       </div>
 

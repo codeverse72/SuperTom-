@@ -604,3 +604,211 @@ export interface CratePurchaseVerifyResultDto {
   explorerUrl?: string;
   message: string;
 }
+
+// === Tom's Royal Workshop & Trust Center ===
+
+export type WorkshopCategory =
+  | 'GOLDEN_BISCUITS'
+  | 'ROYAL_TREASURES'
+  | 'KING_TOM_UPGRADES'
+  | 'ROYAL_MEMBERSHIP';
+
+export type WorkshopProductType =
+  | 'CONSUMABLE'
+  | 'PERMANENT_COSMETIC'
+  | 'PERMANENT_UPGRADE'
+  | 'PROGRESSION_ACCESS'
+  | 'MONTHLY_MEMBERSHIP';
+
+export type WorkshopOrderStatus =
+  | 'AWAITING_PAYMENT'
+  | 'PROCESSING'
+  | 'COMPLETED'
+  | 'FAILED'
+  | 'REFUNDED';
+
+export interface WorkshopProductDto {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  imageUrl: string;
+  category: WorkshopCategory;
+  productType: WorkshopProductType;
+  priceStars: number;
+  paymentCurrency: string;
+  benefits: string[];
+  rewardPoops: number;
+  miningBoostPerHour: number;
+  cosmeticKey: string | null;
+  membershipDurationDays: number | null;
+  purchaseLimitPerUser: number;
+  stockLimit: number;
+  soldCount: number;
+  remainingStock: number | null;
+  minLevelRequired: number;
+  expiresAt: string | null;
+  isActive: boolean;
+  isAvailable: boolean;
+  canPurchase: boolean;
+  unavailableReason: string | null;
+  ownership: {
+    quantityOwned: number;
+    purchaseCount: number;
+    isEquipped: boolean;
+    unlockedPermanent: boolean;
+    lastPurchasedAt: string;
+  } | null;
+}
+
+export interface RoyalMembershipDto {
+  id: string;
+  status: 'ACTIVE' | 'EXPIRED' | 'CANCELLED';
+  isActive: boolean;
+  startedAt: string;
+  expiresAt: string;
+  cancelledAt: string | null;
+  autoRenewNote: string;
+  benefits: string[];
+  badgeTitle: string;
+  themeKey: string;
+  renewalCount: number;
+  daysRemaining: number;
+}
+
+export interface WorkshopOrderDto {
+  id: string;
+  productId: string;
+  productName: string;
+  productImage: string;
+  category: WorkshopCategory;
+  status: WorkshopOrderStatus;
+  priceStars: number;
+  paymentCurrency: string;
+  invoiceUrl: string | null;
+  telegramPaymentChargeId: string | null;
+  failureReason: string | null;
+  refundReason: string | null;
+  fulfilledAt: string | null;
+  refundedAt: string | null;
+  createdAt: string;
+  receipt: Record<string, unknown> | null;
+}
+
+export interface WorkshopOverviewDto {
+  serverTimestamp: string;
+  telegramStarsSupported: boolean;
+  termsSummary: string;
+  products: WorkshopProductDto[];
+  membership: RoyalMembershipDto | null;
+  canClaimMemberDailyPerk: boolean;
+  orders: WorkshopOrderDto[];
+  experiments: Array<{
+    experimentId: string;
+    experimentKey: string;
+    variantKey: string;
+    payload: Record<string, unknown>;
+  }>;
+}
+
+export interface TrustOverviewDto {
+  generatedAt: string;
+  completedWithdrawals: Array<{
+    id: string;
+    assetType: 'USDT';
+    player: string;
+    amountUsdt: number;
+    amountPoops: number;
+    network: string;
+    txHash: string | null;
+    explorerUrl: string | null;
+    completedAt: string;
+  }>;
+  completedMuskWithdrawals: Array<{
+    id: string;
+    assetType: 'MUSK';
+    player: string;
+    amountMusk: number;
+    referenceUsd: number;
+    feeUsdt: number;
+    network: string;
+    txHash: string | null;
+    transactionRef: string;
+    explorerUrl: string | null;
+    completedAt: string;
+  }>;
+  processingStatus: {
+    pendingCount: number;
+    approvedCount: number;
+    processingCount: number;
+    completedCount: number;
+    rejectedCount: number;
+    avgProcessingMinutes: number | null;
+  };
+  paymentVerificationStats: {
+    verifiedDepositsCount: number;
+    pendingDepositsCount: number;
+    failedDepositsCount: number;
+    starsOrdersCompleted: number;
+    starsOrdersRefunded: number;
+  };
+  rewardAccounting: {
+    poopsPerUsdt: number;
+    valuationNote: string;
+    withdrawalRequirements: string[];
+  };
+  support: {
+    telegramUsername: string;
+    telegramUrl: string;
+  };
+  faqs: Array<{ q: string; a: string }>;
+  troubleshooting: string[];
+  myActivity: {
+    deposits: Array<{
+      id: string;
+      amountUsdt: number;
+      currency: string;
+      network: string;
+      status: string;
+      txHash: string | null;
+      explorerUrl: string | null;
+      confirmations: number;
+      requiredConfirmations: number;
+      failureReason: string | null;
+      paymentReference: string | null;
+      createdAt: string;
+    }>;
+    withdrawals: Array<{
+      id: string;
+      amountPoops: number;
+      amountUsdt: number;
+      network: string;
+      walletAddress: string;
+      status: string;
+      txHash: string | null;
+      rejectionReason: string | null;
+      createdAt: string;
+      reviewedAt: string | null;
+    }>;
+    orders: Array<{
+      id: string;
+      productName: string;
+      priceStars: number;
+      currency: string;
+      status: WorkshopOrderStatus;
+      telegramPaymentChargeId: string | null;
+      failureReason: string | null;
+      refundReason: string | null;
+      createdAt: string;
+    }>;
+    complaints: Array<{
+      id: string;
+      category: string;
+      subject: string;
+      message: string;
+      status: string;
+      adminResponse: string | null;
+      createdAt: string;
+    }>;
+  } | null;
+}

@@ -303,8 +303,167 @@ export interface MaintenanceConfig {
   enabled: boolean;
   message: string;
   estimatedResumeAt: string | null;
-  allowedUsernames?: string[];
   updatedAt: string;
   updatedBy: string | null;
+}
+
+export interface AdminWorkshopOverview {
+  workshop: {
+    products: Array<{
+      id: string;
+      slug: string;
+      name: string;
+      description: string;
+      imageUrl: string;
+      category: string;
+      productType: string;
+      priceStars: number;
+      paymentCurrency: string;
+      benefits: string[];
+      rewardPoops: number;
+      miningBoostPerHour: number;
+      cosmeticKey: string | null;
+      membershipDurationDays: number | null;
+      purchaseLimitPerUser: number;
+      stockLimit: number;
+      soldCount: number;
+      minLevelRequired: number;
+      expiresAt: string | null;
+      sortOrder: number;
+      isActive: boolean;
+      metrics: {
+        views: number;
+        completedCount: number;
+        refundedCount: number;
+        failedCount: number;
+        starsRevenue: number;
+        conversionPct: number;
+      };
+    }>;
+    orders: Array<{
+      id: string;
+      productId: string;
+      productName: string;
+      category: string;
+      telegramId: string;
+      username: string;
+      status: string;
+      priceStars: number;
+      paymentCurrency: string;
+      telegramPaymentChargeId: string | null;
+      failureReason: string | null;
+      refundReason: string | null;
+      refundedBy: string | null;
+      fulfilledAt: string | null;
+      refundedAt: string | null;
+      createdAt: string;
+    }>;
+    memberships: Array<{
+      id: string;
+      userId: string;
+      telegramId: string;
+      username: string;
+      status: string;
+      badgeTitle: string;
+      themeKey: string;
+      startedAt: string;
+      expiresAt: string;
+      cancelledAt: string | null;
+      renewalCount: number;
+    }>;
+    accounting: {
+      realReceipts: {
+        starsGrossXtr: number;
+        starsRefundedXtr: number;
+        starsNetXtr: number;
+        completedStarsOrders: number;
+        refundedStarsOrders: number;
+        verifiedCryptoDepositsUsd: number;
+        verifiedDepositCount: number;
+      };
+      liabilities: {
+        pendingWithdrawalsCount: number;
+        pendingWithdrawalsUsd: number;
+        completedWithdrawalsCount: number;
+        completedWithdrawalsUsd: number;
+        outstandingInAppPoops: number;
+        outstandingPoopsStatedUsd: number;
+        inAppRatePerUsdt: number;
+        disclaimer: string;
+      };
+      buckets: Array<{
+        bucket: string;
+        currency: string;
+        direction: string;
+        amountDecimal: number;
+        amountPoops: number;
+        count: number;
+      }>;
+    };
+    analytics: {
+      workshopFunnel: {
+        workshopOpened: number;
+        productViewed: number;
+        checkoutInitiated: number;
+        paymentCompleted: number;
+        paymentFailed: number;
+        membershipPurchased: number;
+        refundRequested: number;
+        checkoutToPurchasePct: number;
+      };
+      depositFunnel: {
+        depositVisited: number;
+        walletOpened: number;
+        depositVerified: number;
+        walletToVerifiedPct: number;
+      };
+      buyers: {
+        totalWorkshopBuyers: number;
+        repeatWorkshopBuyers: number;
+        repeatPurchaseRatePct: number;
+        totalDeposits: number;
+      };
+      experiments: Array<{
+        id: string;
+        key: string;
+        name: string;
+        isActive: boolean;
+        variantsJson: string;
+        variantBreakdown: Array<{
+          variantKey: string;
+          usersAssigned: number;
+          completedOrders: number;
+          starsRevenue: number;
+        }>;
+      }>;
+    };
+    complaints: Array<{
+      id: string;
+      telegramId: string;
+      username: string;
+      category: string;
+      orderId: string | null;
+      depositId: string | null;
+      subject: string;
+      message: string;
+      status: string;
+      adminResponse: string | null;
+      createdAt: string;
+    }>;
+  };
+  trust: {
+    metrics: {
+      totalVerifiedDepositsCount: number;
+      totalVerifiedDepositsUsdt: number;
+      totalCompletedWithdrawalsCount: number;
+      totalCompletedWithdrawalsUsdt: number;
+      pendingWithdrawalsCount: number;
+      pendingWithdrawalsUsdt: number;
+      failedTransactionsCount: number;
+      avgProcessingHours: number;
+      openComplaintsCount: number;
+      totalComplaintsCount: number;
+    };
+  };
 }
 

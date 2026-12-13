@@ -9,6 +9,7 @@ import { PayoutAutomationService } from '../payoutAutomation/payoutAutomationSer
 import { DepositVerificationService } from '../payouts/depositVerificationService.js';
 import { WithdrawalEntitlementService } from '../payouts/withdrawalEntitlementService.js';
 import { AutoDepositMonitor } from '../payouts/autoDepositMonitor.js';
+import { WorkshopAccountingService } from '../workshop/accountingService.js';
 import { logger } from '../../utils/logger.js';
 import { WithdrawalStatus, DepositStatus } from '@prisma/client';
 
@@ -273,6 +274,21 @@ export class AdminPayoutController {
           description: `Refund for rejected withdrawal: ${rejectionReason}`,
           idempotencyKey: `w_refund_${withdrawal.id}`,
         });
+
+        // 3. Release withdrawal liability from segregated ledger
+        await WorkshopAccountingService.recordEntry(tx, {
+          entryType: 'WITHDRAWAL_DECLINED_RELEASE',
+          bucket: 'WITHDRAWAL_LIABILITIES',
+          direction: 'DEBIT',
+          currency: 'USDT',
+          amountDecimal: Number(withdrawal.amountUsdt),
+          amountPoops: withdrawal.amountPoops,
+          referenceType: 'Withdrawal',
+          referenceId: withdrawal.id,
+          userId: withdrawal.userId,
+          description: `Declined withdrawal liability released (${rejectionReason})`,
+          idempotencyKey: `acct_w_reject_${withdrawal.id}`,
+        });
       });
 
       await recordAuditLog({
@@ -338,6 +354,20 @@ export class AdminPayoutController {
           reviewedBy: req.admin?.email || adminId,
         },
       });
+
+      await WorkshopAccountingService.recordEntrySafe({
+        entryType: 'WITHDRAWAL_PAID_SETTLEMENT',
+        bucket: 'WITHDRAWAL_LIABILITIES',
+        direction: 'DEBIT',
+        currency: 'USDT',
+        amountDecimal: Number(updated.amountUsdt),
+        amountPoops: updated.amountPoops,
+        referenceType: 'Withdrawal',
+        referenceId: updated.id,
+        userId: updated.userId,
+        description: `Completed manual payout settlement (${updated.network}, ${txHash.trim().slice(0, 14)}...)`,
+        idempotencyKey: `acct_w_paid_${updated.id}`,
+      }).catch(() => {});
 
       await recordAuditLog({
         adminId,

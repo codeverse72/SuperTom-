@@ -10,6 +10,7 @@ import { logger } from '../../utils/logger.js';
 import { DepositVerificationService } from './depositVerificationService.js';
 import { WithdrawalEntitlementService } from './withdrawalEntitlementService.js';
 import { AutoDepositMonitor } from './autoDepositMonitor.js';
+import { WorkshopAccountingService } from '../workshop/accountingService.js';
 
 const withdrawalRequestSchema = z.object({
   walletAddress: z.string().min(10, 'Wallet address is required'),
@@ -188,7 +189,7 @@ export class PayoutController {
         });
 
         // 4. Create pending withdrawal record for manual admin review
-        return tx.withdrawal.create({
+        const created = await tx.withdrawal.create({
           data: {
             userId,
             walletAddress: cleanAddress,
@@ -198,6 +199,22 @@ export class PayoutController {
             status: 'PENDING',
           },
         });
+
+        await WorkshopAccountingService.recordEntry(tx, {
+          entryType: 'WITHDRAWAL_LIABILITY_CREATED',
+          bucket: 'WITHDRAWAL_LIABILITIES',
+          direction: 'CREDIT',
+          currency: 'USDT',
+          amountDecimal: Number(amountUsdt),
+          amountPoops: amountBig,
+          referenceType: 'Withdrawal',
+          referenceId: created.id,
+          userId,
+          description: `Pending withdrawal liability (${network}, $${Number(amountUsdt).toFixed(2)} USDT)`,
+          idempotencyKey: `acct_w_create_${created.id}`,
+        });
+
+        return created;
       });
 
       sendSuccess(res, {

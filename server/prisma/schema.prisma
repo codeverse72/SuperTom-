@@ -111,6 +111,7 @@ enum LedgerType {
   INSTANT_CASHBACK
   DAILY_CAMPAIGN_REWARD
   CRATE_REWARD
+  WORKSHOP_REWARD
 }
 
 // 1. Core Player Account
@@ -158,6 +159,11 @@ model User {
   cratePurchaseTransactions CratePurchaseTransaction[]
   muskCoinBalance MuskCoinBalance?
   muskCoinWithdrawals MuskCoinWithdrawal[]
+  workshopOrders  WorkshopOrder[]
+  workshopOwnerships UserWorkshopOwnership[]
+  royalMembership RoyalMembership?
+  abAssignments   AbAssignment[]
+  supportComplaints SupportComplaint[]
 
   @@index([telegramId])
   @@index([referralCode])
@@ -925,6 +931,206 @@ model MuskCoinWithdrawal {
   @@index([userId, createdAt])
   @@index([status])
   @@map("musk_coin_withdrawals")
+}
+
+// === TOM'S ROYAL WORKSHOP, STARS PAYMENTS, MEMBERSHIP, TRUST & ANALYTICS ===
+
+model WorkshopProduct {
+  id                     String                  @id @default(uuid())
+  slug                   String                  @unique
+  name                   String
+  description            String                  @db.Text
+  imageUrl               String
+  category               String                  // GOLDEN_BISCUITS | ROYAL_TREASURES | KING_TOM_UPGRADES | ROYAL_MEMBERSHIP
+  productType            String                  // CONSUMABLE | PERMANENT_COSMETIC | PERMANENT_UPGRADE | PROGRESSION_ACCESS | MONTHLY_MEMBERSHIP
+  priceStars             Int
+  paymentCurrency        String                  @default("XTR")
+  benefitsJson           String                  @db.Text
+  rewardPoops            BigInt                  @default(0)
+  miningBoostPerHour     Int                     @default(0)
+  cosmeticKey            String?
+  membershipDurationDays Int?
+  purchaseLimitPerUser   Int                     @default(0)
+  stockLimit             Int                     @default(0)
+  soldCount              Int                     @default(0)
+  minLevelRequired       Int                     @default(1)
+  expiresAt              DateTime?
+  sortOrder              Int                     @default(0)
+  isActive               Boolean                 @default(true)
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+
+  orders                 WorkshopOrder[]
+  ownerships             UserWorkshopOwnership[]
+
+  @@index([category, isActive])
+  @@index([sortOrder])
+  @@map("workshop_products")
+}
+
+model WorkshopOrder {
+  id                      String          @id @default(uuid())
+  userId                  String
+  productId               String
+  status                  String          @default("AWAITING_PAYMENT") // AWAITING_PAYMENT | PROCESSING | COMPLETED | FAILED | REFUNDED | CANCELLED
+  priceStars              Int
+  paymentCurrency         String          @default("XTR")
+  invoiceUrl              String?         @db.Text
+  invoicePayload          String          @unique
+  telegramPaymentChargeId String?         @unique
+  providerPaymentChargeId String?
+  failureReason           String?
+  refundReason            String?
+  refundedBy              String?
+  refundedAt              DateTime?
+  fulfilledAt             DateTime?
+  idempotencyKey          String          @unique
+  abExperimentId          String?
+  abVariantKey            String?
+  receiptJson             String?         @db.Text
+  createdAt               DateTime        @default(now())
+  updatedAt               DateTime        @updatedAt
+
+  user                    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product                 WorkshopProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@index([productId])
+  @@map("workshop_orders")
+}
+
+model UserWorkshopOwnership {
+  id                String          @id @default(uuid())
+  userId            String
+  productId         String
+  quantityOwned     Int             @default(0)
+  purchaseCount     Int             @default(0)
+  isEquipped        Boolean         @default(false)
+  unlockedPermanent Boolean         @default(false)
+  lastPurchasedAt   DateTime        @default(now())
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  user              User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product           WorkshopProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([userId])
+  @@map("user_workshop_ownerships")
+}
+
+model RoyalMembership {
+  id            String    @id @default(uuid())
+  userId        String    @unique
+  productId     String?
+  status        String    @default("EXPIRED") // ACTIVE | EXPIRED | CANCELLED
+  startedAt     DateTime  @default(now())
+  expiresAt     DateTime
+  cancelledAt   DateTime?
+  autoRenewNote String?
+  benefitsJson  String    @db.Text
+  badgeTitle    String    @default("Royal Guild Member")
+  themeKey      String    @default("royal_obsidian_gold")
+  lastOrderId   String?
+  renewalCount  Int       @default(0)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, expiresAt])
+  @@map("royal_memberships")
+}
+
+model WorkshopAccountingEntry {
+  id             String   @id @default(uuid())
+  entryType      String   // STARS_PURCHASE_RECEIPT | STARS_REFUND_DEBIT | CRYPTO_DEPOSIT_RECEIPT | WITHDRAWAL_LIABILITY_CREATED | WITHDRAWAL_PAID_SETTLEMENT | WITHDRAWAL_DECLINED_RELEASE | PROMOTIONAL_POOPS_GRANT
+  bucket         String   // REAL_RECEIPTS | POOPS_BALANCE | PROMO_REWARDS | PURCHASES | REFUNDS | WITHDRAWAL_LIABILITIES | OPERATIONAL_REVENUE
+  direction      String   // CREDIT | DEBIT
+  currency       String   // XTR | USDT | POOPS
+  amountDecimal  Decimal  @default(0) @db.Decimal(18, 4)
+  amountPoops    BigInt   @default(0)
+  referenceType  String
+  referenceId    String
+  userId         String?
+  description    String
+  idempotencyKey String   @unique
+  metadataJson   String?  @db.Text
+  createdAt      DateTime @default(now())
+
+  @@index([bucket, createdAt])
+  @@index([userId, createdAt])
+  @@index([entryType, createdAt])
+  @@map("workshop_accounting_entries")
+}
+
+model AnalyticsEvent {
+  id           String   @id @default(uuid())
+  eventName    String
+  userId       String?
+  sessionId    String?
+  productId    String?
+  experimentId String?
+  variantKey   String?
+  metadataJson String?  @db.Text
+  createdAt    DateTime @default(now())
+
+  @@index([eventName, createdAt])
+  @@index([userId, createdAt])
+  @@index([experimentId, variantKey])
+  @@map("analytics_events")
+}
+
+model AbExperiment {
+  id           String         @id @default(uuid())
+  slug         String         @unique
+  name         String
+  surface      String         // PLACEMENT | DESCRIPTION | PRICING | CHECKOUT_LAYOUT | MEMBERSHIP_PRESENTATION
+  variantsJson String         @db.Text
+  isActive     Boolean        @default(true)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  assignments  AbAssignment[]
+
+  @@index([isActive])
+  @@map("ab_experiments")
+}
+
+model AbAssignment {
+  id           String       @id @default(uuid())
+  experimentId String
+  userId       String
+  variantKey   String
+  createdAt    DateTime     @default(now())
+
+  experiment   AbExperiment @relation(fields: [experimentId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([experimentId, userId])
+  @@index([userId])
+  @@map("ab_assignments")
+}
+
+model SupportComplaint {
+  id            String   @id @default(uuid())
+  userId        String
+  category      String   // DEPOSIT | STARS_PAYMENT | MEMBERSHIP | WITHDRAWAL | GENERAL
+  orderId       String?
+  depositId     String?
+  subject       String
+  message       String   @db.Text
+  status        String   @default("OPEN") // OPEN | IN_PROGRESS | RESOLVED
+  adminResponse String?  @db.Text
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@map("support_complaints")
 }
 
 

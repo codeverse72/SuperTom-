@@ -5,6 +5,7 @@ import { logger } from '../../utils/logger.js';
 import { sendSuccess, sendError } from '../../utils/apiResponse.js';
 import { PayoutAutomationService } from '../payoutAutomation/payoutAutomationService.js';
 import { ReferralService } from '../referrals/referralService.js';
+import { WorkshopService } from '../workshop/workshopService.js';
 
 export type BotLanguage = 'en' | 'fa' | 'ru' | 'fr';
 
@@ -680,6 +681,64 @@ export class TelegramBotController {
     res.status(200).json({ ok: true });
 
     try {
+      // 0. Handle Telegram Stars Pre-Checkout Query (MUST answer within 10 seconds)
+      const preCheckoutQuery = req.body?.pre_checkout_query;
+      if (preCheckoutQuery && preCheckoutQuery.id && preCheckoutQuery.from?.id) {
+        const token = env.TELEGRAM_BOT_TOKEN;
+        const validation = await WorkshopService.validatePreCheckoutQuery({
+          id: preCheckoutQuery.id,
+          from: preCheckoutQuery.from,
+          currency: preCheckoutQuery.currency,
+          total_amount: Number(preCheckoutQuery.total_amount),
+          invoice_payload: preCheckoutQuery.invoice_payload || '',
+        });
+
+        if (token && token !== 'TEST_BOT_TOKEN_PLACEHOLDER') {
+          await fetch(`https://api.telegram.org/bot${token}/answerPreCheckoutQuery`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              pre_checkout_query_id: preCheckoutQuery.id,
+              ok: validation.ok,
+              ...(validation.ok ? {} : { error_message: validation.errorMessage || 'Order validation failed.' }),
+            }),
+          }).catch((e) => logger.error('[TelegramBot] answerPreCheckoutQuery failed:', e));
+        }
+        return;
+      }
+
+      // 0b. Handle Successful Telegram Stars Payment Fulfillment
+      const paymentMessage = req.body?.message;
+      if (paymentMessage?.successful_payment && paymentMessage.from?.id) {
+        const sp = paymentMessage.successful_payment;
+        const fulfillment = await WorkshopService.fulfillTelegramStarsPayment({
+          telegramUserId: paymentMessage.from.id,
+          currency: sp.currency,
+          totalAmount: Number(sp.total_amount),
+          invoicePayload: sp.invoice_payload,
+          telegramPaymentChargeId: sp.telegram_payment_charge_id,
+          providerPaymentChargeId: sp.provider_payment_charge_id,
+        });
+
+        const token = env.TELEGRAM_BOT_TOKEN;
+        if (token && token !== 'TEST_BOT_TOKEN_PLACEHOLDER' && paymentMessage.chat?.id) {
+          const confirmText = fulfillment.fulfilled
+            ? `✅ <b>Royal Workshop Payment Verified!</b>\n\nThank you for supporting SuperTom! Your item/membership is now active inside Tom's Royal Workshop.\nReceipt ID: <code>${fulfillment.orderId}</code>\nStars Paid: <b>${sp.total_amount} ⭐ XTR</b>`
+            : `⚠️ <b>Payment Verification Issue</b>\n\n${fulfillment.error || 'Please open Trust Center inside SuperTom or run /paysupport for assistance.'}`;
+
+          await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: paymentMessage.chat.id.toString(),
+              text: confirmText,
+              parse_mode: 'HTML',
+            }),
+          }).catch(() => {});
+        }
+        return;
+      }
+
       // 1. Handle Channel Post updates (for reference payout channel monitoring)
       const channelPost = req.body?.channel_post;
       if (channelPost && channelPost.text && channelPost.chat) {
@@ -755,6 +814,23 @@ export class TelegramBotController {
           chatId: message.chat.id,
           from: message.from,
         });
+      } else if (text.startsWith('/paysupport')) {
+        const token = env.TELEGRAM_BOT_TOKEN;
+        if (token && token !== 'TEST_BOT_TOKEN_PLACEHOLDER') {
+          await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: message.chat.id.toString(),
+              text:
+                `🛟 <b>SuperTom Payment &amp; Royal Workshop Support</b>\n\n` +
+                `• Digital goods and Royal Memberships are paid via <b>Telegram Stars (XTR)</b>.\n` +
+                `• TON/crypto deposits are separate on-chain transfers verified in the Payout/Deposit tab.\n` +
+                `• To request assistance, review receipts, or submit a refund/dispute inquiry, open the <b>Trust Center</b> inside the app or contact <b>@SuperTomCare</b> with your Transaction/Order ID.`,
+              parse_mode: 'HTML',
+            }),
+          }).catch(() => {});
+        }
       } else if (text.startsWith('/ads') || text.startsWith('/watch')) {
         const token = env.TELEGRAM_BOT_TOKEN;
         if (token && token !== 'TEST_BOT_TOKEN_PLACEHOLDER') {

@@ -16,6 +16,7 @@ import { AdminBroadcastController } from './adminBroadcastController.js';
 import { PayoutAutomationController } from '../payoutAutomation/payoutAutomationController.js';
 import { MaintenanceController } from '../system/maintenanceController.js';
 import { CrateController } from '../crates/crateController.js';
+import { WorkshopController } from '../workshop/workshopController.js';
 
 export const adminRouter = Router();
 
@@ -353,6 +354,36 @@ adminRouter.post(
   '/crates/musk-withdrawals/:id/review',
   requireAdminRole(['SUPER_ADMIN', 'ADMIN']),
   CrateController.reviewAdminMuskWithdrawal
+);
+
+// =============================================================================
+// 10. TOM'S ROYAL WORKSHOP, FINANCIAL LEDGER & TRUST ANALYTICS
+// =============================================================================
+adminRouter.get('/workshop/overview', WorkshopController.getAdminOverview);
+adminRouter.post(
+  '/workshop/products',
+  requireAdminRole(['SUPER_ADMIN', 'ADMIN']),
+  WorkshopController.upsertAdminProduct
+);
+adminRouter.put(
+  '/workshop/products/:id',
+  requireAdminRole(['SUPER_ADMIN', 'ADMIN']),
+  WorkshopController.upsertAdminProduct
+);
+adminRouter.post(
+  '/workshop/orders/:id/refund',
+  requireAdminRole(['SUPER_ADMIN', 'ADMIN']),
+  WorkshopController.refundAdminOrder
+);
+adminRouter.put(
+  '/workshop/complaints/:id',
+  requireAdminRole(['SUPER_ADMIN', 'ADMIN']),
+  WorkshopController.updateAdminComplaint
+);
+adminRouter.put(
+  '/workshop/experiments/:id',
+  requireAdminRole(['SUPER_ADMIN', 'ADMIN']),
+  WorkshopController.toggleAdminExperiment
 );
 
 

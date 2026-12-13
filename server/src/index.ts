@@ -9,6 +9,7 @@ import { MiningService } from './modules/mining/miningService.js';
 import { AutoDepositMonitor } from './modules/payouts/autoDepositMonitor.js';
 import { AdminBroadcastService } from './modules/admin/adminBroadcastService.js';
 import { CrateService } from './modules/crates/crateService.js';
+import { WorkshopService } from './modules/workshop/workshopService.js';
 
 async function bootstrap() {
   const app = createApp();
@@ -34,6 +35,10 @@ async function bootstrap() {
 
     await CrateService.ensureSchemaAndSeeded().catch((err) =>
       logger.warn('[CrateService] Failed to initialize crate tables/seeds on boot:', err)
+    );
+
+    await WorkshopService.ensureInitialized().catch((err) =>
+      logger.warn('[WorkshopService] Failed to initialize workshop tables/seeds on boot:', err)
     );
 
     // Start Autonomous Blockchain Deposit Detection & Verification System

@@ -19,10 +19,18 @@ import { CrateOverviewDto } from './services/types';
 import { adManager } from './services/adManager';
 import { apiClient } from './services/apiClient';
 
-// Lazy-load AdminApp so initial Mini App boot stays lightweight
+// Lazy-load AdminApp, RoyalWorkshop & TrustCenter so initial Mini App boot stays lightweight
 const AdminApp = React.lazy(() =>
   import('./admin/AdminApp').then((m) => ({ default: m.AdminApp }))
 );
+const RoyalWorkshop = React.lazy(() =>
+  import('./pages/RoyalWorkshop').then((m) => ({ default: m.RoyalWorkshop }))
+);
+const TrustCenter = React.lazy(() =>
+  import('./pages/TrustCenter').then((m) => ({ default: m.TrustCenter }))
+);
+
+type OverlayScreen = 'workshop' | 'trust' | null;
 
 export default function App() {
   const [isAdminRoute, setIsAdminRoute] = useState(() => {
@@ -82,6 +90,18 @@ export default function App() {
       }
     }
     return 'home';
+  });
+  const [overlayScreen, setOverlayScreen] = useState<OverlayScreen>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const tabParam = params.get('tab');
+        const startParam = params.get('tgWebAppStartParam') || params.get('startapp');
+        if (tabParam === 'workshop' || startParam === 'workshop') return 'workshop';
+        if (tabParam === 'trust' || startParam === 'trust') return 'trust';
+      } catch {}
+    }
+    return null;
   });
   const { showBack, hideBack, hapticSelection } = useTelegram();
 
@@ -155,15 +175,19 @@ export default function App() {
   // Hides BackButton when user is on the main Home screen.
   useEffect(() => {
     if (isAdminRoute) return;
-    if (activeTab !== 'home') {
+    if (overlayScreen !== null || activeTab !== 'home') {
       showBack(() => {
         hapticSelection();
-        setActiveTab('home');
+        if (overlayScreen !== null) {
+          setOverlayScreen(null);
+        } else {
+          setActiveTab('home');
+        }
       });
     } else {
       hideBack();
     }
-  }, [isAdminRoute, activeTab, showBack, hideBack, hapticSelection]);
+  }, [isAdminRoute, overlayScreen, activeTab, showBack, hideBack, hapticSelection]);
 
   // If user navigates to /admin, render the SuperTom Command Center
   if (isAdminRoute) {
@@ -194,6 +218,7 @@ export default function App() {
   }
 
   const handleTabChange = (tab: NavTab) => {
+    setOverlayScreen(null);
     if (tab !== activeTab) {
       hapticSelection();
       setActiveTab(tab);
@@ -208,6 +233,12 @@ export default function App() {
       <GameProvider>
         <MiniAppShell
           activeTab={activeTab}
+          overlayScreen={overlayScreen}
+          onOverlayChange={(scr) => {
+            hapticSelection();
+            setOverlayScreen(scr);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
           initialStoreSection={initialStoreSection}
           onTabChange={handleTabChange}
         />
@@ -218,6 +249,8 @@ export default function App() {
 
 interface MiniAppShellProps {
   activeTab: NavTab;
+  overlayScreen: OverlayScreen;
+  onOverlayChange: (screen: OverlayScreen) => void;
   initialStoreSection: StoreSection;
   onTabChange: (tab: NavTab) => void;
 }
@@ -226,6 +259,8 @@ const CRATE_POPUP_DISMISSED_KEY = 'supertom_crate_popup_dismissed';
 
 const MiniAppShell: React.FC<MiniAppShellProps> = ({
   activeTab,
+  overlayScreen,
+  onOverlayChange,
   initialStoreSection,
   onTabChange,
 }) => {
@@ -270,8 +305,8 @@ const MiniAppShell: React.FC<MiniAppShellProps> = ({
       } catch {}
 
       const currentTab = activeTabRef.current;
-      // Do not interrupt payment or market/crates screens or open modals (e.g. spin wheel, feeding, payment)
-      if (currentTab === 'payout' || currentTab === 'store') return;
+      // Do not interrupt payment or market/crates/workshop/trust screens or open modals
+      if (currentTab === 'payout' || currentTab === 'store' || overlayScreen !== null) return;
       if (wheelOpenRef.current) return;
       if (document.querySelector('[data-blocking-modal="true"]') || document.querySelector('.fixed.inset-0.z-50')) {
         return;
@@ -330,38 +365,69 @@ const MiniAppShell: React.FC<MiniAppShellProps> = ({
         {/* Active Tab Screen Content */}
         <main className="flex-1 px-3 pt-2 pb-28 overflow-y-auto">
           <ErrorBoundary>
-            {activeTab === 'home' && (
-              <Home
-                onNavigateToStore={() => {
-                  setStoreSection('plans');
-                  onTabChange('store');
-                }}
-                onNavigateToDeposit={() => onTabChange('payout')}
-                onNavigateToCrates={navigateToCrates}
-                crateQuickInfo={crateQuickInfo}
-              />
+            {overlayScreen === 'workshop' ? (
+              <React.Suspense
+                fallback={
+                  <div className="py-12 text-center text-xs font-bold text-[#F5B014] animate-pulse">
+                    Loading Tom’s Royal Workshop...
+                  </div>
+                }
+              >
+                <RoyalWorkshop
+                  onBack={() => onOverlayChange(null)}
+                  onOpenTrustCenter={() => onOverlayChange('trust')}
+                />
+              </React.Suspense>
+            ) : overlayScreen === 'trust' ? (
+              <React.Suspense
+                fallback={
+                  <div className="py-12 text-center text-xs font-bold text-emerald-300 animate-pulse">
+                    Loading Trust &amp; Transparency Center...
+                  </div>
+                }
+              >
+                <TrustCenter onBack={() => onOverlayChange(null)} />
+              </React.Suspense>
+            ) : (
+              <>
+                {activeTab === 'home' && (
+                  <Home
+                    onNavigateToStore={() => {
+                      setStoreSection('plans');
+                      onTabChange('store');
+                    }}
+                    onNavigateToDeposit={() => onTabChange('payout')}
+                    onNavigateToCrates={navigateToCrates}
+                    onNavigateToWorkshop={() => onOverlayChange('workshop')}
+                    onNavigateToTrustCenter={() => onOverlayChange('trust')}
+                    crateQuickInfo={crateQuickInfo}
+                  />
+                )}
+                {activeTab === 'missions' && (
+                  <Missions onNavigateToDeposit={() => onTabChange('payout')} />
+                )}
+                {activeTab === 'store' && (
+                  <Store
+                    onNavigateToDeposit={() => onTabChange('payout')}
+                    onNavigateToMissions={() => onTabChange('missions')}
+                    onNavigateToWorkshop={() => onOverlayChange('workshop')}
+                    activeSection={storeSection}
+                    onSectionChange={setStoreSection}
+                    crateReadyCount={crateOverview?.stats.readyToOpenCount ?? 0}
+                    autoOpenCrateId={autoOpenCrateId}
+                    onClearAutoOpen={() => setAutoOpenCrateId(null)}
+                  />
+                )}
+                {activeTab === 'payout' && (
+                  <Payout
+                    onNavigateToMissions={() => onTabChange('missions')}
+                    onNavigateToCrates={() => navigateToCrates()}
+                    onNavigateToTrustCenter={() => onOverlayChange('trust')}
+                  />
+                )}
+                {activeTab === 'profile' && <Profile />}
+              </>
             )}
-            {activeTab === 'missions' && (
-              <Missions onNavigateToDeposit={() => onTabChange('payout')} />
-            )}
-            {activeTab === 'store' && (
-              <Store
-                onNavigateToDeposit={() => onTabChange('payout')}
-                onNavigateToMissions={() => onTabChange('missions')}
-                activeSection={storeSection}
-                onSectionChange={setStoreSection}
-                crateReadyCount={crateOverview?.stats.readyToOpenCount ?? 0}
-                autoOpenCrateId={autoOpenCrateId}
-                onClearAutoOpen={() => setAutoOpenCrateId(null)}
-              />
-            )}
-            {activeTab === 'payout' && (
-              <Payout
-                onNavigateToMissions={() => onTabChange('missions')}
-                onNavigateToCrates={() => navigateToCrates()}
-              />
-            )}
-            {activeTab === 'profile' && <Profile />}
           </ErrorBoundary>
         </main>
 

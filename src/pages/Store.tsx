@@ -7,6 +7,7 @@ import {
   Zap,
   Check,
   Gift,
+  Crown,
 } from 'lucide-react';
 import { useGame } from '../context/GameContext';
 import { BISCUIT_CONFIGS, BiscuitConfig } from '../config/gameConfig';
@@ -41,6 +42,7 @@ export type StoreSection = 'plans' | 'crates';
 interface StoreProps {
   onNavigateToDeposit?: () => void;
   onNavigateToMissions?: () => void;
+  onNavigateToWorkshop?: () => void;
   activeSection?: StoreSection;
   onSectionChange?: (section: StoreSection) => void;
   crateReadyCount?: number;
@@ -58,6 +60,7 @@ export const PLAN_USDT_RATES: Record<string, number> = {
 export const Store: React.FC<StoreProps> = ({
   onNavigateToDeposit,
   onNavigateToMissions,
+  onNavigateToWorkshop,
   activeSection,
   onSectionChange,
   crateReadyCount = 0,
@@ -152,6 +155,29 @@ export const Store: React.FC<StoreProps> = ({
           )}
         </button>
       </div>
+
+      {onNavigateToWorkshop && (
+        <button
+          type="button"
+          onClick={onNavigateToWorkshop}
+          className="w-full rounded-2xl bg-gradient-to-r from-[#231042] via-[#170D2E] to-[#1D1307] border border-[#F5B014]/45 p-3 flex items-center justify-between gap-2 shadow-md hover:border-[#F5B014]/75 transition-all cursor-pointer"
+        >
+          <div className="flex items-center gap-2.5 min-w-0 text-left">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#F5B014] to-amber-600 text-slate-950 flex items-center justify-center shrink-0">
+              <Crown className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-black text-white truncate">
+                Tom’s Royal Workshop (Telegram Stars)
+              </div>
+              <div className="text-[10px] text-[#FDE047] truncate">
+                Golden Biscuits, Royal Treasures, Upgrades &amp; Guild Membership
+              </div>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-[#F5B014] shrink-0" />
+        </button>
+      )}
 
       {currentSection === 'crates' ? (
         <React.Suspense

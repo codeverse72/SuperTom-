@@ -4,6 +4,7 @@ import { prisma } from '../../config/database.js';
 import { AuthenticatedAdminRequest, recordAuditLog } from '../../middleware/adminAuth.js';
 import { sendSuccess, sendError } from '../../utils/apiResponse.js';
 import { CampaignService } from '../campaign/campaignService.js';
+import { WorkshopAccountingService } from '../workshop/accountingService.js';
 
 const updateCampaignSchema = z.object({
   isActive: z.boolean().optional(),
@@ -53,6 +54,24 @@ export class AdminCampaignController {
     }
 
     const campaign = await CampaignService.getOrCreateDefaultCampaign();
+
+    // Financial liability & sustainability guard before activating a promotional reward campaign
+    if (parse.data.isActive === true) {
+      const dailyPoops = parse.data.dailyRewardPoops ?? Number(campaign.dailyRewardPoops);
+      const maxDays = parse.data.maxRewardDays ?? campaign.maxRewardDays;
+      const estimatedAddedPoops = BigInt(Math.max(0, dailyPoops * maxDays));
+      const liabilityCheck = await WorkshopAccountingService.evaluateCampaignLiabilitySafety(estimatedAddedPoops);
+      if (!liabilityCheck.safeToActivate) {
+        sendError(
+          res,
+          `Campaign activation blocked by financial liability safeguard: pending withdrawals ($${liabilityCheck.pendingWithdrawalsUsd}) + additional campaign liability ($${liabilityCheck.additionalCampaignLiabilityUsd}) exceed verified reserve threshold ($${liabilityCheck.verifiedCryptoDepositsUsd} + $1,000 operational buffer).`,
+          409,
+          'LIABILITY_CAP_EXCEEDED',
+          liabilityCheck
+        );
+        return;
+      }
+    }
 
     try {
       const updateData: any = {};

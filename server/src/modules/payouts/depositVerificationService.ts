@@ -4,6 +4,7 @@ import { LedgerService } from '../ledger/ledgerService.js';
 import { logger } from '../../utils/logger.js';
 import { CampaignService } from '../campaign/campaignService.js';
 import { WithdrawalEntitlementService } from './withdrawalEntitlementService.js';
+import { WorkshopAccountingService } from '../workshop/accountingService.js';
 
 export interface CryptoPriceMap {
   [currency: string]: number; // price in USD
@@ -684,6 +685,22 @@ Your balance will be credited automatically once confirmed!`;
           logger.error('[DepositVerification] Withdrawal entitlement error:', wErr);
         }
       }
+
+      // 2.6 Record verified real payment receipt in separated accounting ledger
+      await WorkshopAccountingService.recordEntry(tx, {
+        entryType: 'CRYPTO_DEPOSIT_RECEIPT',
+        bucket: 'REAL_RECEIPTS',
+        direction: 'CREDIT',
+        currency: 'USDT',
+        amountDecimal: amountUsdtNum,
+        amountPoops: amountPoops > 0n ? amountPoops : 0n,
+        referenceType: 'Deposit',
+        referenceId: deposit.id,
+        userId: deposit.userId,
+        description: `Verified on-chain ${deposit.network} receipt ($${amountUsdtNum.toFixed(2)} USDT)`,
+        idempotencyKey: `acct_dep_${deposit.id}_${cleanTx}`,
+        metadata: { network: deposit.network, txHash: cleanTx },
+      });
 
       // 3. Dispatch Telegram Notification
       if (deposit.user?.telegramId && !skipBalanceAndCampaignCredits) {

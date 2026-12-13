@@ -15,6 +15,7 @@ import { TonConfigPage } from './pages/TonConfigPage';
 import { CampaignPage } from './pages/CampaignPage';
 import { BroadcastPage } from './pages/BroadcastPage';
 import { CratesPage } from './pages/CratesPage';
+import { WorkshopPage } from './pages/WorkshopPage';
 import { TransactionsPage } from './pages/TransactionsPage';
 import { ReferralsPage } from './pages/ReferralsPage';
 import { AuditLogsPage } from './pages/AuditLogsPage';
@@ -90,6 +91,10 @@ export const App: React.FC = () => {
       title: 'Crates & Musk Coin Management',
       subtitle: 'Configure 6 crate tiers, 100%-normalized probabilities, prize reserves, purchases, and Musk Coin withdrawals.',
     },
+    workshop: {
+      title: 'Royal Workshop, Ledger & Trust Analytics',
+      subtitle: 'Manage Telegram Stars products, memberships, refunds, A/B experiments, separated accounting, and Trust Center support.',
+    },
     transactions: {
       title: 'Double-Entry Audit Ledger',
       subtitle: 'Immutable record of every balance debit, credit, and administrative adjustment.',
@@ -129,6 +134,7 @@ export const App: React.FC = () => {
           {activeTab === 'campaign' && <CampaignPage />}
           {activeTab === 'broadcast' && <BroadcastPage />}
           {activeTab === 'crates' && <CratesPage />}
+          {activeTab === 'workshop' && <WorkshopPage />}
           {activeTab === 'transactions' && <TransactionsPage />}
           {activeTab === 'referrals' && <ReferralsPage />}
           {activeTab === 'audit' && <AuditLogsPage />}

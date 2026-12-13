@@ -13,6 +13,7 @@ import {
   ReferralStats,
   AuditLogItem,
   MaintenanceConfig,
+  AdminWorkshopOverview,
 } from '../types/admin';
 
 const RAW_URL = import.meta.env.VITE_API_BASE_URL || 'https://supertom-backend.onrender.com/api/v1';
@@ -1082,12 +1083,78 @@ class AdminApiClient {
     enabled: boolean;
     message?: string;
     estimatedResumeAt?: string | null;
-    allowedUsernames?: string[] | string;
   }) {
     return this.request<MaintenanceConfig>('/maintenance', {
       method: 'PUT',
       body: JSON.stringify(payload),
     });
+  }
+
+  // === Royal Workshop, Accounting & Trust Analytics ===
+  public async getWorkshopAdminOverview() {
+    return this.request<AdminWorkshopOverview>('/workshop/overview');
+  }
+
+  public async saveWorkshopProduct(payload: {
+    id?: string;
+    name: string;
+    description: string;
+    imageUrl: string;
+    category: string;
+    productType: string;
+    priceStars: number;
+    benefits: string[];
+    rewardPoops?: number;
+    miningBoostPerHour?: number;
+    cosmeticKey?: string | null;
+    membershipDurationDays?: number | null;
+    purchaseLimitPerUser?: number;
+    stockLimit?: number;
+    minLevelRequired?: number;
+    expiresAt?: string | null;
+    sortOrder?: number;
+    isActive?: boolean;
+  }) {
+    const endpoint = payload.id
+      ? `/workshop/products/${encodeURIComponent(payload.id)}`
+      : '/workshop/products';
+    return this.request<{ product: any; message: string }>(endpoint, {
+      method: payload.id ? 'PUT' : 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public async refundWorkshopOrder(orderId: string, reason: string) {
+    return this.request<{ id: string; status: string; message: string }>(
+      `/workshop/orders/${encodeURIComponent(orderId)}/refund`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ reason }),
+      }
+    );
+  }
+
+  public async updateSupportComplaint(
+    id: string,
+    payload: { status: 'OPEN' | 'IN_PROGRESS' | 'RESOLVED'; adminResponse?: string }
+  ) {
+    return this.request<{ complaint: any; message: string }>(
+      `/workshop/complaints/${encodeURIComponent(id)}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      }
+    );
+  }
+
+  public async toggleAbExperiment(id: string, isActive: boolean) {
+    return this.request<{ experiment: any }>(
+      `/workshop/experiments/${encodeURIComponent(id)}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify({ isActive }),
+      }
+    );
   }
 }
 
