@@ -16,7 +16,7 @@
  * - Automatically credits backend ad sessions so passive views count towards the daily "Watch 17 Ads" quest & 5-day withdrawal unlock!
  */
 
-import { runServerVerifiedAdSession, getAdsgramController, AdSessionResult } from '../utils/adexiumRewarded';
+import { runServerVerifiedAdSession, getAdsgramController, getAdexiumWidget, AdSessionResult } from '../utils/adexiumRewarded';
 
 export type AdTriggerReason =
   | 'app_open'
@@ -209,7 +209,8 @@ class AdManager {
    */
   public triggerAppOpenAd(delayMs = 1800): void {
     if (typeof window === 'undefined') return;
-    // Pre-initialize Adsgram controller early so manual "Watch Ad" taps open instantly
+    // Pre-initialize both Adexium (primary) and Adsgram (fallback) early so taps open instantaneously
+    getAdexiumWidget();
     getAdsgramController();
     setTimeout(() => {
       this.triggerAd('app_open', { silent: true }).catch(() => {});
@@ -222,7 +223,8 @@ class AdManager {
    */
   public triggerTabSwitchAd(targetTab?: string): void {
     if (targetTab === 'missions' || targetTab === 'payout') {
-      // Warm Adsgram controller so clicking "Watch Ad" inside Quests launches instantaneously
+      // Warm both providers so clicking "Watch Ad" inside Quests launches or fails over seamlessly
+      getAdexiumWidget();
       getAdsgramController();
       return;
     }

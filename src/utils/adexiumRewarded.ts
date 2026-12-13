@@ -77,7 +77,7 @@ export interface AdSessionResult {
 
 export const DEFAULT_ADSGRAM_BLOCK_ID = '59392';
 export const DEFAULT_ADEXIUM_WID = 'dd81f1ec-401b-498c-a2f3-0a4bb0032b59';
-const AD_LOAD_TIMEOUT_MS = 7_000; // Matches mobile network conditions before failing over
+const AD_LOAD_TIMEOUT_MS = 4_500; // Fast 4.5s timeout before failing over smoothly to Adsgram
 const AD_PLAYBACK_TIMEOUT_MS = 90_000; // 90s max playback safety
 const ADEXIUM_MAX_WIDGET_AGE_MS = 8 * 60 * 1000; // Recreate before Adexium's 10-min afV2 sessionStartTime limit
 const MIN_REWARDED_VIEW_MS = 4_000; // Matches backend MIN_VIEW_DURATION_MS
@@ -298,7 +298,7 @@ async function runAdexiumSession(
   onStateChange?: (state: AdLifecycleState, statusText?: string) => void
 ): Promise<AdSessionResult> {
   let widget = getAdexiumWidget();
-  if (!widget) {
+  if (!widget && typeof window !== 'undefined' && typeof document !== 'undefined' && document.readyState !== 'complete') {
     for (let i = 0; i < 3; i++) {
       await new Promise((r) => setTimeout(r, 250));
       widget = getAdexiumWidget();
@@ -600,8 +600,8 @@ async function runAdsgramSession(
 
 /**
  * Starts a server-verified rewarded ad session.
- * Uses Adsgram Rewarded Video (59392) first for instant, smooth in-app playback,
- * with automatic failover to Adexium (dd81f1ec-401b-498c-a2f3-0a4bb0032b59) when needed.
+ * Gives priority to Adexium (dd81f1ec-401b-498c-a2f3-0a4bb0032b59) to maximize Adexium delivery,
+ * and smoothly fails over to pre-warmed Adsgram (59392) when Adexium quota is exhausted or unavailable.
  */
 export async function runServerVerifiedAdSession(
   onStateChange?: (state: AdLifecycleState, statusText?: string) => void,
@@ -628,10 +628,13 @@ export async function runServerVerifiedAdSession(
       };
     }
 
-    // 2. Adsgram Rewarded Video 1st priority; fail over to Adexium only when Adsgram exhausts/errors
-    const primaryProvider: 'adsgram' | 'adexium' = preferredProvider || 'adsgram';
+    // Pre-warm Adsgram controller synchronously inside tap gesture so failover is instantaneous
+    getAdsgramController();
+
+    // 2. Adexium 1st priority; fail over smoothly to Adsgram when Adexium quota ends or errors
+    const primaryProvider: 'adsgram' | 'adexium' = preferredProvider || 'adexium';
     const fallbackProvider: 'adsgram' | 'adexium' =
-      primaryProvider === 'adsgram' ? 'adexium' : 'adsgram';
+      primaryProvider === 'adexium' ? 'adsgram' : 'adexium';
 
     onStateChange?.('LOADING_AD', `Connecting to ${primaryProvider === 'adsgram' ? 'Adsgram' : 'Adexium'}...`);
 

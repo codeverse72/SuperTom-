@@ -185,6 +185,8 @@ describe('Daily Watch 17 Ads Quest (m7_watch_30_ads)', () => {
     assert.ok(adexiumSrc.includes('requestRewardedAd'), 'Must invoke requestRewardedAd for motivated ads');
     assert.ok(adexiumSrc.includes('handleAdRedirected'), 'Must settle session when adRedirected fires');
     assert.ok(adexiumSrc.includes('ADEXIUM_MAX_WIDGET_AGE_MS'), 'Must refresh widget before 10m afV2 session timeout');
+    assert.ok(adexiumSrc.includes("preferredProvider || 'adexium'"), 'Adexium must be primary priority with Adsgram failover');
+    assert.ok(adexiumSrc.includes('primaryProvider === \'adexium\' ? \'adsgram\' : \'adexium\''), 'Must fail over smoothly to Adsgram when Adexium quota ends or fails');
     assert.ok(indexHtmlSrc.includes('try {') && indexHtmlSrc.includes('new AdexiumWidget'), 'index.html init must be try/catch guarded');
   });
 });
