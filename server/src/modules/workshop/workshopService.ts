@@ -21,6 +21,54 @@ export type WorkshopProductType =
   | 'PROGRESSION_ACCESS'
   | 'MONTHLY_MEMBERSHIP';
 
+export type MembershipTier = 'BRONZE' | 'SILVER' | 'GOLD' | 'DIAMOND';
+
+export const MEMBERSHIP_TIERS: Record<
+  MembershipTier,
+  { tier: MembershipTier; badgeTitle: string; dailyBonusPoops: number; prioritySupport: boolean; themeKey: string }
+> = {
+  BRONZE: {
+    tier: 'BRONZE',
+    badgeTitle: 'Bronze Guild Member',
+    dailyBonusPoops: 100,
+    prioritySupport: false,
+    themeKey: 'royal_bronze_crest',
+  },
+  SILVER: {
+    tier: 'SILVER',
+    badgeTitle: 'Silver Knight Member',
+    dailyBonusPoops: 200,
+    prioritySupport: false,
+    themeKey: 'royal_silver_shield',
+  },
+  GOLD: {
+    tier: 'GOLD',
+    badgeTitle: 'Gold Sovereign Member',
+    dailyBonusPoops: 300,
+    prioritySupport: true,
+    themeKey: 'royal_obsidian_gold',
+  },
+  DIAMOND: {
+    tier: 'DIAMOND',
+    badgeTitle: 'Diamond Crown Sovereign',
+    dailyBonusPoops: 550,
+    prioritySupport: true,
+    themeKey: 'royal_diamond_prism',
+  },
+};
+
+export function resolveMembershipTierMeta(rawTier?: string | null, productId?: string | null) {
+  const upper = (rawTier || '').toUpperCase();
+  if (upper === 'BRONZE' || upper === 'SILVER' || upper === 'GOLD' || upper === 'DIAMOND') {
+    return MEMBERSHIP_TIERS[upper];
+  }
+  const pid = (productId || '').toLowerCase();
+  if (pid.includes('bronze')) return MEMBERSHIP_TIERS.BRONZE;
+  if (pid.includes('silver')) return MEMBERSHIP_TIERS.SILVER;
+  if (pid.includes('diamond')) return MEMBERSHIP_TIERS.DIAMOND;
+  return MEMBERSHIP_TIERS.GOLD;
+}
+
 export const WORKSHOP_CATEGORIES: readonly WorkshopCategory[] = [
   'GOLDEN_BISCUITS',
   'ROYAL_TREASURES',
@@ -42,6 +90,7 @@ export const DEFAULT_WORKSHOP_PRODUCTS: Array<{
   miningBoostPerHour: number;
   cosmeticKey?: string;
   membershipDurationDays?: number;
+  membershipTier?: MembershipTier;
   purchaseLimitPerUser: number;
   stockLimit: number;
   minLevelRequired: number;
@@ -160,30 +209,108 @@ export const DEFAULT_WORKSHOP_PRODUCTS: Array<{
     sortOrder: 6,
   },
   {
+    id: 'royal_membership_bronze',
+    slug: 'royal-guild-bronze-30d',
+    name: 'Bronze Guild Membership (30 Days)',
+    description:
+      'Optional Bronze supporter pass for 30 days. Includes Bronze Guild badge, +100 TomCoins daily member check-in perk, and Bronze Crown cosmetic flair. No guaranteed monetary return.',
+    imageUrl: '/assets/dashboard/biscuit_collection.jpg',
+    category: 'ROYAL_MEMBERSHIP',
+    productType: 'MONTHLY_MEMBERSHIP',
+    priceStars: 99,
+    benefits: [
+      'Bronze Guild Member badge & profile crest (30 days)',
+      'Daily Member Check-In bonus (+100 TomCoins/day)',
+      '+5/hr Workshop progression rate boost during membership',
+      'Cancel anytime — manual Stars renewal only',
+    ],
+    rewardPoops: 0n,
+    miningBoostPerHour: 5,
+    cosmeticKey: 'royal_bronze_crest',
+    membershipDurationDays: 30,
+    membershipTier: 'BRONZE',
+    purchaseLimitPerUser: 0,
+    stockLimit: 0,
+    minLevelRequired: 1,
+    sortOrder: 7,
+  },
+  {
+    id: 'royal_membership_silver',
+    slug: 'royal-guild-silver-30d',
+    name: 'Silver Knight Membership (30 Days)',
+    description:
+      'Optional Silver tier pass for 30 days. Unlocks Silver Knight badge, exclusive +200 TomCoins daily check-in perk, and Silver Shield Workshop flair. No guaranteed monetary return.',
+    imageUrl: '/assets/dashboard/crown_3d.png',
+    category: 'ROYAL_MEMBERSHIP',
+    productType: 'MONTHLY_MEMBERSHIP',
+    priceStars: 175,
+    benefits: [
+      'Silver Knight badge & exclusive achievement flair (30 days)',
+      'Daily Member Check-In bonus (+200 TomCoins/day)',
+      '+10/hr permanent Workshop progression boost while active',
+      'Cancel anytime — never auto-billed without confirmation',
+    ],
+    rewardPoops: 0n,
+    miningBoostPerHour: 10,
+    cosmeticKey: 'royal_silver_shield',
+    membershipDurationDays: 30,
+    membershipTier: 'SILVER',
+    purchaseLimitPerUser: 0,
+    stockLimit: 0,
+    minLevelRequired: 1,
+    sortOrder: 8,
+  },
+  {
     id: 'royal_membership_monthly',
     slug: 'royal-guild-membership-30d',
-    name: 'Royal Guild Membership (30 Days)',
+    name: 'Gold Sovereign Membership (30 Days)',
     description:
-      '30-day VIP Workshop Pass unlocking Royal Guild badge, exclusive daily member check-in perk (+300 TomCoins/day), Royal Obsidian theme, and member achievements. No guaranteed monetary return.',
+      '30-day Gold VIP Workshop Pass unlocking Gold Sovereign badge, exclusive +300 TomCoins daily member perk, Royal Obsidian & Gold theme, and Priority Support. No guaranteed monetary return.',
     imageUrl: '/assets/dashboard/cat_throne_coins.png',
     category: 'ROYAL_MEMBERSHIP',
     productType: 'MONTHLY_MEMBERSHIP',
     priceStars: 250,
     benefits: [
-      'Special Royal Guild badge & crown flair for 30 days',
+      'Gold Sovereign badge & Royal Obsidian Gold theme (30 days)',
       'Exclusive daily Member Bonus claim (+300 TomCoins/day)',
-      'Royal Obsidian & Gold dashboard theme unlock',
-      'Exclusive Royal Guild progression achievement tracking',
+      'Priority Support queue routing in Trust Center',
       'Cancel anytime — access remains active until expiration date',
     ],
     rewardPoops: 0n,
     miningBoostPerHour: 15,
     cosmeticKey: 'royal_obsidian_gold',
     membershipDurationDays: 30,
+    membershipTier: 'GOLD',
     purchaseLimitPerUser: 0,
     stockLimit: 0,
     minLevelRequired: 1,
-    sortOrder: 7,
+    sortOrder: 9,
+  },
+  {
+    id: 'royal_membership_diamond',
+    slug: 'royal-guild-diamond-30d',
+    name: 'Diamond Crown Membership (30 Days)',
+    description:
+      'Top-tier Diamond Guild pass for 30 days. Grants Diamond Sovereign prestige badge, Diamond Prism visual flair, +550 TomCoins daily check-in perk, and Priority Support. No guaranteed monetary return.',
+    imageUrl: '/assets/dashboard/wheel_3d.png',
+    category: 'ROYAL_MEMBERSHIP',
+    productType: 'MONTHLY_MEMBERSHIP',
+    priceStars: 450,
+    benefits: [
+      'Diamond Crown Sovereign prestige badge & Diamond Prism theme',
+      'Highest daily Member Check-In perk (+550 TomCoins/day)',
+      'VIP Priority Support + Royal Guild Collector status',
+      'Manual 30-day Telegram Stars renewal — cancel anytime',
+    ],
+    rewardPoops: 0n,
+    miningBoostPerHour: 30,
+    cosmeticKey: 'royal_diamond_prism',
+    membershipDurationDays: 30,
+    membershipTier: 'DIAMOND',
+    purchaseLimitPerUser: 0,
+    stockLimit: 0,
+    minLevelRequired: 1,
+    sortOrder: 10,
   },
 ];
 
@@ -243,6 +370,7 @@ export class WorkshopService {
                 miningBoostPerHour: p.miningBoostPerHour,
                 cosmeticKey: p.cosmeticKey ?? null,
                 membershipDurationDays: p.membershipDurationDays ?? null,
+                membershipTier: p.membershipTier ?? null,
                 purchaseLimitPerUser: p.purchaseLimitPerUser,
                 stockLimit: p.stockLimit,
                 minLevelRequired: p.minLevelRequired,
@@ -304,6 +432,7 @@ export class WorkshopService {
       miningBoostPerHour: p.miningBoostPerHour,
       cosmeticKey: p.cosmeticKey || null,
       membershipDurationDays: p.membershipDurationDays || null,
+      membershipTier: p.membershipTier || null,
       purchaseLimitPerUser: p.purchaseLimitPerUser,
       stockLimit: p.stockLimit,
       soldCount: p.soldCount,
@@ -351,8 +480,10 @@ export class WorkshopService {
     }
 
     const active = effectiveStatus === 'ACTIVE' && new Date(row.expiresAt) > now;
+    const tierMeta = resolveMembershipTierMeta((row as any).tier, row.productId);
     return {
       id: row.id,
+      tier: tierMeta.tier,
       status: effectiveStatus as 'ACTIVE' | 'EXPIRED' | 'CANCELLED',
       isActive: active,
       startedAt: row.startedAt.toISOString(),
@@ -360,8 +491,10 @@ export class WorkshopService {
       cancelledAt: row.cancelledAt ? row.cancelledAt.toISOString() : null,
       autoRenewNote: row.autoRenewNote || 'Manual 30-day Telegram Stars renewal (never auto-billed without consent).',
       benefits: this.parseBenefits(row.benefitsJson),
-      badgeTitle: row.badgeTitle,
-      themeKey: row.themeKey,
+      badgeTitle: row.badgeTitle || tierMeta.badgeTitle,
+      themeKey: row.themeKey || tierMeta.themeKey,
+      dailyBonusPoops: tierMeta.dailyBonusPoops,
+      prioritySupport: tierMeta.prioritySupport,
       renewalCount: row.renewalCount,
       daysRemaining: active
         ? Math.max(1, Math.ceil((new Date(row.expiresAt).getTime() - now.getTime()) / (24 * 3600 * 1000)))
@@ -818,6 +951,7 @@ export class WorkshopService {
             : now.getTime();
         const nextExpiresAt = new Date(anchorMs + days * 24 * 3600 * 1000);
         isRenewal = Boolean(existingMem);
+        const tierMeta = resolveMembershipTierMeta((order.product as any).membershipTier, order.productId);
 
         await tx.royalMembership.upsert({
           where: { userId: order.userId },
@@ -825,22 +959,25 @@ export class WorkshopService {
             id: crypto.randomUUID(),
             userId: order.userId,
             productId: order.productId,
+            tier: tierMeta.tier,
             status: 'ACTIVE',
             startedAt: now,
             expiresAt: nextExpiresAt,
             benefitsJson: order.product.benefitsJson,
-            badgeTitle: 'Royal Guild Member',
-            themeKey: order.product.cosmeticKey || 'royal_obsidian_gold',
+            badgeTitle: tierMeta.badgeTitle,
+            themeKey: order.product.cosmeticKey || tierMeta.themeKey,
             lastOrderId: order.id,
             renewalCount: 0,
           },
           update: {
             productId: order.productId,
+            tier: tierMeta.tier,
             status: 'ACTIVE',
             cancelledAt: null,
             expiresAt: nextExpiresAt,
             benefitsJson: order.product.benefitsJson,
-            themeKey: order.product.cosmeticKey || 'royal_obsidian_gold',
+            badgeTitle: tierMeta.badgeTitle,
+            themeKey: order.product.cosmeticKey || tierMeta.themeKey,
             lastOrderId: order.id,
             renewalCount: { increment: 1 },
           },
@@ -1124,7 +1261,7 @@ export class WorkshopService {
 
     const utcDayKey = now.toISOString().slice(0, 10);
     const idempotencyKey = `royal_member_daily_${userId}_${utcDayKey}`;
-    const MEMBER_PERK_POOPS = 300n;
+    const MEMBER_PERK_POOPS = BigInt(mem.dailyBonusPoops || 300);
 
     return prisma.$transaction(async (tx) => {
       const already = await tx.ledgerEntry.findFirst({
@@ -1132,7 +1269,7 @@ export class WorkshopService {
         select: { id: true },
       });
       if (already) {
-        throw new Error('Today’s Royal Member bonus (+300 TomCoins) has already been claimed.');
+        throw new Error(`Today’s ${mem.tier} Member bonus (+${Number(MEMBER_PERK_POOPS)} TomCoins) has already been claimed.`);
       }
 
       const { balanceAfter } = await LedgerService.executeBalanceTransaction(tx, {
@@ -1314,6 +1451,7 @@ export class WorkshopService {
       miningBoostPerHour?: number;
       cosmeticKey?: string | null;
       membershipDurationDays?: number | null;
+      membershipTier?: MembershipTier | null;
       purchaseLimitPerUser?: number;
       stockLimit?: number;
       minLevelRequired?: number;
@@ -1341,6 +1479,7 @@ export class WorkshopService {
       miningBoostPerHour: Math.max(0, Math.round(data.miningBoostPerHour || 0)),
       cosmeticKey: data.cosmeticKey?.trim() || null,
       membershipDurationDays: data.membershipDurationDays ? Math.max(1, Math.round(data.membershipDurationDays)) : null,
+      membershipTier: data.membershipTier || null,
       purchaseLimitPerUser: Math.max(0, Math.round(data.purchaseLimitPerUser || 0)),
       stockLimit: Math.max(0, Math.round(data.stockLimit || 0)),
       minLevelRequired: Math.max(1, Math.round(data.minLevelRequired || 1)),

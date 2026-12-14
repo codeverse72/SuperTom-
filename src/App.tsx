@@ -425,7 +425,9 @@ const MiniAppShell: React.FC<MiniAppShellProps> = ({
                     onNavigateToTrustCenter={() => onOverlayChange('trust')}
                   />
                 )}
-                {activeTab === 'profile' && <Profile />}
+                {activeTab === 'profile' && (
+                  <Profile onNavigateToTrustCenter={() => onOverlayChange('trust')} />
+                )}
               </>
             )}
           </ErrorBoundary>

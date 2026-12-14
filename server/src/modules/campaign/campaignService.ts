@@ -437,7 +437,7 @@ export class CampaignService {
   public static async getAdminCampaignStats() {
     const campaign = await CampaignService.getOrCreateDefaultCampaign();
 
-    const [totalParticipants, activeParticipants, completedParticipants, totalCashbackStats, totalDailyRewardsStats, recentParticipations] =
+    const [totalParticipants, activeParticipants, completedParticipants, totalCashbackStats, totalDailyRewardsStats, recentParticipations, allCampaigns] =
       await Promise.all([
         prisma.userCampaignParticipation.count({ where: { campaignId: campaign.id } }),
         prisma.userCampaignParticipation.count({ where: { campaignId: campaign.id, status: 'ACTIVE' } }),
@@ -469,6 +469,7 @@ export class CampaignService {
           orderBy: { createdAt: 'desc' },
           take: 50,
         }),
+        prisma.campaign.findMany({ orderBy: { createdAt: 'desc' } }),
       ]);
 
     return {
@@ -485,9 +486,24 @@ export class CampaignService {
         minRewardDays: campaign.minRewardDays,
         maxRewardDays: campaign.maxRewardDays,
         allowMultipleCashbacks: campaign.allowMultipleCashbacks,
+        budgetUsd: (campaign as any).budgetUsd ? Number((campaign as any).budgetUsd) : null,
+        targetAudience: (campaign as any).targetAudience || 'ALL',
         startDate: campaign.startDate.toISOString(),
         endDate: campaign.endDate ? campaign.endDate.toISOString() : null,
       },
+      allCampaigns: allCampaigns.map((c) => ({
+        id: c.id,
+        slug: c.slug,
+        title: c.title,
+        isActive: c.isActive,
+        minDepositUsdt: Number(c.minDepositUsdt),
+        maxDepositUsdt: Number(c.maxDepositUsdt),
+        cashbackPercent: Number(c.cashbackPercent),
+        budgetUsd: (c as any).budgetUsd ? Number((c as any).budgetUsd) : null,
+        targetAudience: (c as any).targetAudience || 'ALL',
+        startDate: c.startDate.toISOString(),
+        endDate: c.endDate ? c.endDate.toISOString() : null,
+      })),
       stats: {
         totalParticipants,
         activeParticipants,

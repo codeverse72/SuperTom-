@@ -24,6 +24,8 @@ export class TrustService {
 
     const [
       completedWithdrawals,
+      pendingWithdrawals,
+      failedWithdrawals,
       completedMuskWithdrawals,
       withdrawalStatusCounts,
       reviewedCompletedWithdrawals,
@@ -35,6 +37,22 @@ export class TrustService {
       prisma.withdrawal.findMany({
         where: { status: 'COMPLETED' },
         take: 25,
+        orderBy: { reviewedAt: 'desc' },
+        include: {
+          user: { select: { username: true, firstName: true, telegramId: true } },
+        },
+      }),
+      prisma.withdrawal.findMany({
+        where: { status: { in: ['PENDING', 'APPROVED', 'PROCESSING'] } },
+        take: 15,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          user: { select: { username: true, firstName: true, telegramId: true } },
+        },
+      }),
+      prisma.withdrawal.findMany({
+        where: { status: 'REJECTED' },
+        take: 10,
         orderBy: { reviewedAt: 'desc' },
         include: {
           user: { select: { username: true, firstName: true, telegramId: true } },
@@ -183,6 +201,23 @@ export class TrustService {
         explorerUrl: w.txHash ? DepositVerificationService.getExplorerUrl(w.network, w.txHash) : null,
         completedAt: (w.reviewedAt || w.createdAt).toISOString(),
       })),
+      pendingWithdrawals: pendingWithdrawals.map((w) => ({
+        id: w.id,
+        player: maskPlayerLabel(w.user.username, w.user.firstName, w.user.telegramId),
+        amountUsdt: Number(w.amountUsdt),
+        network: w.network,
+        status: w.status,
+        createdAt: w.createdAt.toISOString(),
+      })),
+      failedWithdrawals: failedWithdrawals.map((w) => ({
+        id: w.id,
+        player: maskPlayerLabel(w.user.username, w.user.firstName, w.user.telegramId),
+        amountUsdt: Number(w.amountUsdt),
+        network: w.network,
+        status: w.status,
+        reason: w.rejectionReason || 'Declined during manual compliance check',
+        reviewedAt: (w.reviewedAt || w.createdAt).toISOString(),
+      })),
       completedMuskWithdrawals: completedMuskWithdrawals.map((m) => ({
         id: m.id,
         assetType: 'MUSK',
@@ -221,6 +256,19 @@ export class TrustService {
           'Withdrawal pass: Activated by $1.00 deposit (3 requests), $3.00+ deposit (unlimited), Watch 17 Ads/Day for 5 Days, or Invite 10 Friends.',
           'All withdrawal requests enter manual administrative review (Pending -> Approved -> Processing -> Paid) to protect against fraud.',
         ],
+        rewardCalculation: [
+          'Passive Hourly Mining: Base 10 TomCoins/hr + permanent biscuit & Workshop upgrades, capped at 24h accumulation per settlement.',
+          'Lucky Spin Wheel: 3 progressive cooldown milestones (2h, 4h, 8h) powered by backend CSPRNG draws.',
+          'Daily Quests & Watch Ads: 17 sponsored ad completions per UTC day and community tasks grant instant TomCoins.',
+          'Referral Commissions: 20% reward on Level 1 referrals and 10% on Level 2 referrals from legitimate active accounts.',
+        ],
+        depositInstructions: [
+          '$1.00 Verification Guarantee: Any $1.00 deposit is for anti-bot wallet verification only — 100% ($1.00 / 2,000 TomCoins) is credited straight back to your withdrawable balance upon confirmation + 3 free withdrawals unlocked.',
+          'Select your network (TON, BEP20, TRC20, SOL, or Base) and enter your exact USD amount (Min $1.00).',
+          'Send the exact quoted crypto amount using Tonkeeper, Trust Wallet, or manual copy — excluding your wallet gas fee.',
+          'For TON deposits, always copy and attach the exact Memo/Reference (DEP-...) so the blockchain listener matches your payment.',
+          'After transferring, tap Check Payment Status or paste your transaction hash for automated confirmation checks.',
+        ],
       },
       support: {
         telegramUsername: `@${cleanSupport}`,
@@ -250,6 +298,85 @@ export class TrustService {
         'Wallet link blocked by browser/device? Copy the payment link or transfer details manually, send from Trust Wallet or Tonkeeper, then tap Check Payment Status.',
       ],
       myActivity,
+    };
+  }
+
+  /**
+   * Public Payout Verification Lookup:
+   * Allows any user or auditor to look up a withdrawal ID, Musk Coin ref, or on-chain txHash
+   * against verified backend database records.
+   */
+  public static async verifyPublicPayout(rawQuery: string) {
+    const q = (rawQuery || '').trim();
+    if (q.length < 6) {
+      throw new Error('Enter at least 6 characters of a transaction hash or payout reference ID.');
+    }
+
+    const [wd, muskWd] = await Promise.all([
+      prisma.withdrawal.findFirst({
+        where: {
+          OR: [
+            { id: { equals: q, mode: 'insensitive' } },
+            { txHash: { equals: q, mode: 'insensitive' } },
+            ...(q.length >= 10 ? [{ txHash: { contains: q, mode: 'insensitive' as const } }] : []),
+          ],
+        },
+        include: {
+          user: { select: { username: true, firstName: true, telegramId: true } },
+        },
+      }),
+      prisma.muskCoinWithdrawal.findFirst({
+        where: {
+          OR: [
+            { id: { equals: q, mode: 'insensitive' } },
+            { transactionRef: { equals: q, mode: 'insensitive' } },
+            { txHash: { equals: q, mode: 'insensitive' } },
+            ...(q.length >= 10 ? [{ txHash: { contains: q, mode: 'insensitive' as const } }] : []),
+          ],
+        },
+        include: {
+          user: { select: { username: true, firstName: true, telegramId: true } },
+        },
+      }),
+    ]);
+
+    if (wd) {
+      return {
+        found: true,
+        recordType: 'USDT_WITHDRAWAL' as const,
+        id: wd.id,
+        player: maskPlayerLabel(wd.user.username, wd.user.firstName, wd.user.telegramId),
+        status: wd.status,
+        amountDisplay: `$${Number(wd.amountUsdt).toFixed(2)} USDT (${Number(wd.amountPoops).toLocaleString()} TomCoins)`,
+        network: wd.network,
+        txHash: wd.txHash,
+        explorerUrl: wd.txHash ? DepositVerificationService.getExplorerUrl(wd.network, wd.txHash) : null,
+        rejectionReason: wd.rejectionReason,
+        createdAt: wd.createdAt.toISOString(),
+        reviewedAt: wd.reviewedAt ? wd.reviewedAt.toISOString() : null,
+      };
+    }
+
+    if (muskWd) {
+      return {
+        found: true,
+        recordType: 'MUSK_WITHDRAWAL' as const,
+        id: muskWd.id,
+        player: maskPlayerLabel(muskWd.user.username, muskWd.user.firstName, muskWd.user.telegramId),
+        status: muskWd.status,
+        amountDisplay: `${Number(muskWd.amountMusk)} MUSK ($${Number(muskWd.referenceUsd).toFixed(2)} Ref · 0% Fee)`,
+        network: muskWd.network,
+        txHash: muskWd.txHash,
+        explorerUrl: muskWd.txHash ? DepositVerificationService.getExplorerUrl(muskWd.network, muskWd.txHash) : null,
+        rejectionReason: muskWd.rejectionReason,
+        createdAt: muskWd.createdAt.toISOString(),
+        reviewedAt: muskWd.reviewedAt ? muskWd.reviewedAt.toISOString() : null,
+      };
+    }
+
+    return {
+      found: false,
+      query: q,
     };
   }
 

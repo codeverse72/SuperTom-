@@ -64,6 +64,7 @@ const adminProductSchema = z.object({
   miningBoostPerHour: z.coerce.number().int().min(0).optional(),
   cosmeticKey: z.string().trim().nullable().optional(),
   membershipDurationDays: z.coerce.number().int().min(1).max(365).nullable().optional(),
+  membershipTier: z.enum(['BRONZE', 'SILVER', 'GOLD', 'DIAMOND']).nullable().optional(),
   purchaseLimitPerUser: z.coerce.number().int().min(0).optional(),
   stockLimit: z.coerce.number().int().min(0).optional(),
   minLevelRequired: z.coerce.number().int().min(1).optional(),
@@ -296,6 +297,16 @@ export class WorkshopController {
     }
   }
 
+  public static async verifyPublicPayout(req: Request, res: Response): Promise<void> {
+    const q = (req.query.q as string) || '';
+    try {
+      const result = await TrustService.verifyPublicPayout(q);
+      sendSuccess(res, result);
+    } catch (err: unknown) {
+      sendError(res, err instanceof Error ? err.message : 'Verification lookup failed', 400, 'TRUST_VERIFY_ERROR');
+    }
+  }
+
   public static async submitSupportTicket(req: AuthenticatedRequest, res: Response): Promise<void> {
     const userId = req.user?.userId;
     if (!userId) {
@@ -332,7 +343,7 @@ export class WorkshopController {
         WorkshopService.getAdminWorkshopOverview(),
         TrustService.getAdminTrustAnalytics(),
       ]);
-      sendSuccess(res, { workshop, trustAnalytics });
+      sendSuccess(res, { workshop, trust: trustAnalytics });
     } catch (err: unknown) {
       sendError(res, err instanceof Error ? err.message : 'Failed to load admin workshop data', 500, 'ADMIN_WORKSHOP_ERROR');
     }

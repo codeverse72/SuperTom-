@@ -473,6 +473,11 @@ export const RoyalWorkshop: React.FC<RoyalWorkshopProps> = ({
                 <span className="text-xs font-black text-white">
                   {overview.membership.badgeTitle}
                 </span>
+                {overview.membership.tier && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-[#F5B014]/20 border border-[#F5B014]/45 text-[9px] font-black text-[#FDE047]">
+                    {overview.membership.tier}
+                  </span>
+                )}
                 <span
                   className={`px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase ${
                     overview.membership.isActive
@@ -505,7 +510,7 @@ export const RoyalWorkshop: React.FC<RoyalWorkshopProps> = ({
                   {actionBusyId === 'member_perk'
                     ? 'Claiming...'
                     : overview.canClaimMemberDailyPerk
-                    ? 'Claim +300 Daily'
+                    ? `Claim +${overview.membership.dailyBonusPoops ?? 300} Daily`
                     : 'Claimed Today'}
                 </button>
                 <button

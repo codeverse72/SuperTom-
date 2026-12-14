@@ -523,17 +523,22 @@ export class PayoutController {
               'TRUST_WALLET_TRON_ADDRESS',
               'TRUST_WALLET_TON_ADDRESS',
               'TRUST_WALLET_SOL_ADDRESS',
+              'TREASURY_EVM_ADDRESS',
+              'TREASURY_TRON_ADDRESS',
+              'TREASURY_TON_ADDRESS',
+              'TREASURY_SOL_ADDRESS',
+              'TREASURY_SOLANA_ADDRESS',
             ],
           },
         },
       });
       const settingsMap: Record<string, string> = {};
-      dbSettings.forEach((s) => { settingsMap[s.key] = s.value; });
+      dbSettings.forEach((s) => { settingsMap[s.key] = (s.value || '').trim(); });
 
-      const evmAddr = settingsMap['TRUST_WALLET_EVM_ADDRESS'] || settingsMap['TREASURY_EVM_ADDRESS'] || process.env.TREASURY_EVM_ADDRESS || process.env.TRUST_WALLET_EVM_ADDRESS || '0xc25C9522eD01EC3C857d44133F33F7A765aB7eB1';
-      const tronAddr = settingsMap['TRUST_WALLET_TRON_ADDRESS'] || settingsMap['TREASURY_TRON_ADDRESS'] || process.env.TREASURY_TRON_ADDRESS || process.env.TREASURY_TRON_ADORESS || process.env.TRUST_WALLET_TRON_ADDRESS || 'TJLEgXHdGG3fxwn1UiHvpDoqz29FmJshCv';
-      const tonAddr = tonConfig?.tonReceivingAddress || settingsMap['TRUST_WALLET_TON_ADDRESS'] || settingsMap['TREASURY_TON_ADDRESS'] || process.env.TREASURY_TON_ADDRESS || process.env.TRUST_WALLET_TON_ADDRESS || 'UQBGdgDogsxtpbFIvzAFnIByU3E3PlXsdkt_xyuG4S-gzvgR';
-      const solAddr = settingsMap['TRUST_WALLET_SOL_ADDRESS'] || settingsMap['TREASURY_SOL_ADDRESS'] || settingsMap['TREASURY_SOLANA_ADDRESS'] || process.env.TREASURY_SOL_ADDRESS || process.env.TREASURY_SOLANA_ADDRESS || process.env.TRUST_WALLET_SOL_ADDRESS || 'ER74j5s2PgVPx9dsT7wqyMSM7RgY4LKrFt9c1NFp92Qk';
+      const evmAddr = (settingsMap['TRUST_WALLET_EVM_ADDRESS'] || settingsMap['TREASURY_EVM_ADDRESS'] || process.env.TREASURY_EVM_ADDRESS || process.env.TRUST_WALLET_EVM_ADDRESS || '0xc25C9522eD01EC3C857d44133F33F7A765aB7eB1').trim();
+      const tronAddr = (settingsMap['TRUST_WALLET_TRON_ADDRESS'] || settingsMap['TREASURY_TRON_ADDRESS'] || process.env.TREASURY_TRON_ADDRESS || process.env.TREASURY_TRON_ADORESS || process.env.TRUST_WALLET_TRON_ADDRESS || 'TJLEgXHdGG3fxwn1UiHvpDoqz29FmJshCv').trim();
+      const tonAddr = (tonConfig?.tonReceivingAddress || settingsMap['TRUST_WALLET_TON_ADDRESS'] || settingsMap['TREASURY_TON_ADDRESS'] || process.env.TREASURY_TON_ADDRESS || process.env.TRUST_WALLET_TON_ADDRESS || 'UQBGdgDogsxtpbFIvzAFnIByU3E3PlXsdkt_xyuG4S-gzvgR').trim();
+      const solAddr = (settingsMap['TRUST_WALLET_SOL_ADDRESS'] || settingsMap['TREASURY_SOL_ADDRESS'] || settingsMap['TREASURY_SOLANA_ADDRESS'] || process.env.TREASURY_SOL_ADDRESS || process.env.TREASURY_SOLANA_ADDRESS || process.env.TRUST_WALLET_SOL_ADDRESS || 'ER74j5s2PgVPx9dsT7wqyMSM7RgY4LKrFt9c1NFp92Qk').trim();
 
       const netUpper = network.toUpperCase();
       const currUpper = currency.toUpperCase();
@@ -590,34 +595,62 @@ export class PayoutController {
       const amountPoops = BigInt(Math.round(amountUsdt * env.POOPS_PER_USDT));
 
       // 4. Synchronize deposit intent with WAITING_FOR_PAYMENT status
-      // Reuse active unsubmitted intent if one already exists for this user to avoid database spam
+      // Reuse active unsubmitted intent ONLY when network, currency, amount, and type match cleanly
+      // so existing paymentReference memo codes remain valid and crate/promo quotes are never overwritten.
       const expiryMinutes = tonConfig?.depositExpiryMinutes || 1440;
       const requiredConfirmations = DepositVerificationService.getRequiredConfirmations(network);
+      const isSpecialDeposit = Boolean(notes?.includes('[CRATE_PURCHASE]') || notes?.includes('[PROMOTION_LISTING]'));
+
+      const existingIntent = isSpecialDeposit
+        ? null
+        : await prisma.deposit.findFirst({
+            where: {
+              userId,
+              status: 'WAITING_FOR_PAYMENT',
+              txHash: null,
+              currency: quote.currency,
+              network,
+            },
+            orderBy: { createdAt: 'desc' },
+          });
+
+      const canReuseExisting =
+        existingIntent &&
+        Math.abs(Number(existingIntent.amountUsdt) - amountUsdt) < 0.0001 &&
+        !existingIntent.notes?.includes('[CRATE_PURCHASE]') &&
+        !existingIntent.notes?.includes('[PROMOTION_LISTING]');
+
+      const effectiveRef = canReuseExisting && existingIntent.paymentReference
+        ? existingIntent.paymentReference
+        : paymentReference;
+
+      const finalQuote =
+        effectiveRef === paymentReference
+          ? quote
+          : await DepositVerificationService.calculateMultiChainQuote(
+              amountUsdt,
+              currency,
+              network,
+              depositAddress,
+              effectiveRef
+            );
+
       const depositData = {
         amountUsdt,
         amountPoops,
-        currency: quote.currency,
+        currency: finalQuote.currency,
         network,
         depositAddress,
-        paymentReference,
-        expectedCryptoAmount: quote.cryptoAmount,
-        tokenContract: quote.tokenContract,
+        paymentReference: effectiveRef,
+        expectedCryptoAmount: finalQuote.cryptoAmount,
+        tokenContract: finalQuote.tokenContract,
         requiredConfirmations,
         status: 'WAITING_FOR_PAYMENT' as const,
-        notes: notes ? notes.trim() : `Deposit intent for ${amountUsdt} USDT (${quote.cryptoAmount} ${quote.currency})`,
+        notes: notes ? notes.trim() : `Deposit intent for ${amountUsdt} USDT (${finalQuote.cryptoAmount} ${finalQuote.currency})`,
         expiresAt: new Date(Date.now() + expiryMinutes * 60 * 1000),
       };
 
-      const existingIntent = await prisma.deposit.findFirst({
-        where: {
-          userId,
-          status: 'WAITING_FOR_PAYMENT',
-          txHash: null,
-        },
-        orderBy: { createdAt: 'desc' },
-      });
-
-      const deposit = existingIntent
+      const deposit = canReuseExisting && existingIntent
         ? await prisma.deposit.update({
             where: { id: existingIntent.id },
             data: depositData,
@@ -638,28 +671,28 @@ export class PayoutController {
         network: deposit.network,
         depositAddress: deposit.depositAddress,
         paymentReference: deposit.paymentReference,
-        expectedCryptoAmount: quote.cryptoAmount,
-        cryptoPriceUsd: quote.cryptoPriceUsd,
-        rawUnits: quote.rawUnits,
-        decimals: quote.decimals,
-        tokenContract: quote.tokenContract,
-        nanoTonAmount: quote.currency === 'TON' ? quote.rawUnits : undefined,
-        tonPriceUsd: quote.currency === 'TON' ? quote.cryptoPriceUsd : undefined,
+        expectedCryptoAmount: finalQuote.cryptoAmount,
+        cryptoPriceUsd: finalQuote.cryptoPriceUsd,
+        rawUnits: finalQuote.rawUnits,
+        decimals: finalQuote.decimals,
+        tokenContract: finalQuote.tokenContract,
+        nanoTonAmount: finalQuote.currency === 'TON' ? finalQuote.rawUnits : undefined,
+        tonPriceUsd: finalQuote.currency === 'TON' ? finalQuote.cryptoPriceUsd : undefined,
         // Two-Wallet Protocol Links
-        keeperSupported: quote.walletLinks.keeperSupported,
-        keeperReasonIfNotSupported: quote.walletLinks.keeperReasonIfNotSupported,
-        keeperUniversalUrl: quote.walletLinks.keeperUniversalUrl,
-        keeperDeepLink: quote.walletLinks.keeperDeepLink,
-        trustWalletSupported: quote.walletLinks.trustWalletSupported,
-        trustWalletUrl: quote.walletLinks.trustWalletUrl,
-        tonkeeperUniversalUrl: quote.walletLinks.tonkeeperUniversalUrl,
-        tonDeepLink: quote.walletLinks.tonDeepLink,
-        webLauncherUrl: quote.walletLinks.webLauncherUrl,
-        eip681Uri: quote.walletLinks.eip681Uri,
-        tronUri: quote.walletLinks.tronUri,
-        solanaPayUri: quote.walletLinks.solanaPayUri,
-        phantomUrl: quote.walletLinks.phantomUrl,
-        walletLinks: quote.walletLinks,
+        keeperSupported: finalQuote.walletLinks.keeperSupported,
+        keeperReasonIfNotSupported: finalQuote.walletLinks.keeperReasonIfNotSupported,
+        keeperUniversalUrl: finalQuote.walletLinks.keeperUniversalUrl,
+        keeperDeepLink: finalQuote.walletLinks.keeperDeepLink,
+        trustWalletSupported: finalQuote.walletLinks.trustWalletSupported,
+        trustWalletUrl: finalQuote.walletLinks.trustWalletUrl,
+        tonkeeperUniversalUrl: finalQuote.walletLinks.tonkeeperUniversalUrl,
+        tonDeepLink: finalQuote.walletLinks.tonDeepLink,
+        webLauncherUrl: finalQuote.walletLinks.webLauncherUrl,
+        eip681Uri: finalQuote.walletLinks.eip681Uri,
+        tronUri: finalQuote.walletLinks.tronUri,
+        solanaPayUri: finalQuote.walletLinks.solanaPayUri,
+        phantomUrl: finalQuote.walletLinks.phantomUrl,
+        walletLinks: finalQuote.walletLinks,
         minDeposit: 1.0,
         status: deposit.status,
         expiresAt: deposit.expiresAt?.getTime(),
@@ -786,12 +819,18 @@ export class PayoutController {
         return;
       }
 
-      // Check transaction hash uniqueness across all other completed deposits
+      const hashCheck = DepositVerificationService.validateTxHashFormat(deposit.network, cleanTx);
+      if (!hashCheck.valid) {
+        sendError(res, hashCheck.reason || 'Transaction hash does not match the selected network.', 422, 'INVALID_TX_HASH');
+        return;
+      }
+
+      // Check transaction hash uniqueness across all other deposits (case-insensitive to block EVM case replay)
       const existingHash = await prisma.deposit.findFirst({
         where: {
-          txHash: cleanTx,
+          txHash: { equals: cleanTx, mode: 'insensitive' },
           id: { not: id },
-          status: { in: ['CONFIRMED', 'COMPLETED', 'CREDITED', 'SUCCESS'] },
+          status: { in: ['CONFIRMED', 'COMPLETED', 'CREDITED', 'SUCCESS', 'AWAITING_CONFIRMATIONS', 'VERIFYING'] },
         },
       });
 

@@ -267,10 +267,10 @@ export const CampaignBanner: React.FC<CampaignBannerProps> = ({ onApplyDeposit }
         </div>
         <div className="min-w-0">
           <h4 className="text-sm font-black text-[#F9FAFB] leading-tight font-display tracking-tight">
-            Account Activation &amp; 30% Cashback + $1/Day
+            100% Credited Back · Verification &amp; Mining Perks
           </h4>
           <p className="text-[11px] text-[#9CA3AF] mt-0.5 leading-snug">
-            Activate withdrawals with a <strong className="text-[#F5B014] font-mono">$5–$10 USDT</strong> deposit to unlock 30% instant cashback &amp; up to <strong className="text-[#34D399] font-bold">13 days</strong> of daily TomCoin rewards.
+            Verify with <strong className="text-emerald-300 font-mono">$1.00 USDT</strong> (100% refunded to your withdrawable balance + <strong>3 free withdrawals</strong>), or deposit <strong className="text-[#F5B014] font-mono">$5–$10 USDT</strong> for 30% instant cashback &amp; up to <strong className="text-[#34D399] font-bold">13 days</strong> of daily TomCoin rewards.
           </p>
         </div>
       </div>

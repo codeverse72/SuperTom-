@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { adminApi } from '../services/adminApiClient';
-import { UserListItem, UserDetail } from '../types/admin';
+import { UserListItem, UserDetail, UserJourneyDto } from '../types/admin';
 import { Badge } from '../components/Badge';
 import { Modal } from '../components/Modal';
 import { useAdminAuth } from '../context/AdminAuthContext';
@@ -27,11 +27,14 @@ export const UsersPage: React.FC = () => {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [walletFilter, setWalletFilter] = useState<'all' | 'has_wallet' | 'no_wallet'>('all');
+  const [depositFilter, setDepositFilter] = useState<'all' | 'deposited' | 'never_deposited'>('all');
+  const [buyerFilter, setBuyerFilter] = useState<'all' | 'buyer' | 'non_buyer'>('all');
   const [copiedWalletId, setCopiedWalletId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   // Selected User for Details Modal
   const [selectedUserDetail, setSelectedUserDetail] = useState<UserDetail | null>(null);
+  const [selectedUserJourney, setSelectedUserJourney] = useState<UserJourneyDto | null>(null);
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
 
   // Status Change Modal
@@ -55,6 +58,8 @@ export const UsersPage: React.FC = () => {
       search: search || undefined,
       status: statusFilter || undefined,
       hasWallet: walletFilter === 'has_wallet' ? 'true' : walletFilter === 'no_wallet' ? 'false' : undefined,
+      depositStatus: depositFilter !== 'all' ? depositFilter : undefined,
+      buyerStatus: buyerFilter !== 'all' ? buyerFilter : undefined,
     });
     if (res.success && res.data) {
       setUsers(res.data.users);
@@ -62,7 +67,7 @@ export const UsersPage: React.FC = () => {
       setTotalPages(res.data.totalPages);
     }
     setIsLoading(false);
-  }, [page, search, statusFilter, walletFilter]);
+  }, [page, search, statusFilter, walletFilter, depositFilter, buyerFilter]);
 
   useEffect(() => {
     fetchUsers();
@@ -71,9 +76,16 @@ export const UsersPage: React.FC = () => {
   const handleOpenDetail = async (userId: string) => {
     setIsLoadingDetail(true);
     setSelectedUserDetail(null);
-    const res = await adminApi.getUserDetail(userId);
-    if (res.success && res.data) {
-      setSelectedUserDetail(res.data);
+    setSelectedUserJourney(null);
+    const [detailRes, journeyRes] = await Promise.all([
+      adminApi.getUserDetail(userId),
+      adminApi.getUserJourney(userId),
+    ]);
+    if (detailRes.success && detailRes.data) {
+      setSelectedUserDetail(detailRes.data);
+    }
+    if (journeyRes.success && journeyRes.data) {
+      setSelectedUserJourney(journeyRes.data);
     }
     setIsLoadingDetail(false);
   };
@@ -191,6 +203,30 @@ export const UsersPage: React.FC = () => {
               {st || 'ALL STATUS'}
             </button>
           ))}
+          <select
+            value={depositFilter}
+            onChange={(e) => {
+              setDepositFilter(e.target.value as any);
+              setPage(1);
+            }}
+            className="px-2.5 py-1.5 rounded-xl bg-[#090414] border border-purple-900/60 text-xs font-bold text-slate-200"
+          >
+            <option value="all">Deposits: All</option>
+            <option value="deposited">Verified Depositors</option>
+            <option value="never_deposited">Never Deposited</option>
+          </select>
+          <select
+            value={buyerFilter}
+            onChange={(e) => {
+              setBuyerFilter(e.target.value as any);
+              setPage(1);
+            }}
+            className="px-2.5 py-1.5 rounded-xl bg-[#090414] border border-purple-900/60 text-xs font-bold text-slate-200"
+          >
+            <option value="all">Stars Buyers: All</option>
+            <option value="buyer">Stars Buyers</option>
+            <option value="non_buyer">No Purchases Yet</option>
+          </select>
           <button
             onClick={fetchUsers}
             disabled={isLoading}
@@ -500,6 +536,113 @@ export const UsersPage: React.FC = () => {
                 ))}
               </div>
             </div>
+
+            {/* User Journey Analytics (Module 6) */}
+            {selectedUserJourney && (
+              <div className="rounded-2xl bg-[#090414] border border-cyan-500/30 p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-purple-900/30 pb-2">
+                  <h5 className="font-black text-cyan-300 uppercase tracking-wider">
+                    User Journey Analytics
+                  </h5>
+                  {selectedUserJourney.membership && (
+                    <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold">
+                      {selectedUserJourney.membership.tier} Membership ({selectedUserJourney.membership.status})
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                  <div className="p-2 rounded-xl bg-purple-950/30 border border-purple-900/30">
+                    <span className="text-slate-400 block">Registered</span>
+                    <span className="font-bold text-white">
+                      {new Date(selectedUserJourney.registeredAt).toLocaleDateString()}
+                    </span>
+                  </div>
+                  <div className="p-2 rounded-xl bg-purple-950/30 border border-purple-900/30">
+                    <span className="text-slate-400 block">Last Active</span>
+                    <span className="font-bold text-emerald-300">
+                      {new Date(selectedUserJourney.lastActiveAt).toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="p-2 rounded-xl bg-purple-950/30 border border-purple-900/30">
+                    <span className="text-slate-400 block">Missions Done</span>
+                    <span className="font-bold text-white font-mono">
+                      {selectedUserJourney.missionsCompleted}
+                    </span>
+                  </div>
+                  <div className="p-2 rounded-xl bg-purple-950/30 border border-purple-900/30">
+                    <span className="text-slate-400 block">Earned / Balance</span>
+                    <span className="font-bold text-amber-300 font-mono">
+                      +{selectedUserJourney.tomCoinsEarned.toLocaleString()} /{' '}
+                      {selectedUserJourney.tomCoinsBalance.toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="p-2 rounded-xl bg-purple-950/30 border border-purple-900/30">
+                    <span className="text-slate-400 block">Store / Product Views</span>
+                    <span className="font-bold text-white font-mono">
+                      {selectedUserJourney.funnel.storeVisits} / {selectedUserJourney.funnel.productViews}
+                    </span>
+                  </div>
+                  <div className="p-2 rounded-xl bg-purple-950/30 border border-purple-900/30">
+                    <span className="text-slate-400 block">Checkout Attempts</span>
+                    <span className="font-bold text-sky-300 font-mono">
+                      {selectedUserJourney.funnel.checkoutAttempts}
+                    </span>
+                  </div>
+                  <div className="p-2 rounded-xl bg-purple-950/30 border border-purple-900/30">
+                    <span className="text-slate-400 block">Deposit Attempts / Wallet</span>
+                    <span className="font-bold text-white font-mono">
+                      {selectedUserJourney.funnel.depositAttempts} / {selectedUserJourney.funnel.walletOpened}
+                    </span>
+                  </div>
+                  <div className="p-2 rounded-xl bg-purple-950/30 border border-purple-900/30">
+                    <span className="text-slate-400 block">Verified Deposits</span>
+                    <span className="font-bold text-emerald-300 font-mono">
+                      {selectedUserJourney.funnel.verifiedDepositsCount} (${selectedUserJourney.funnel.verifiedDepositsUsd.toFixed(2)})
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11px]">
+                  <div className="space-y-1">
+                    <div className="font-bold text-slate-300">
+                      Workshop Purchase History ({selectedUserJourney.purchaseHistory.length})
+                    </div>
+                    {selectedUserJourney.purchaseHistory.length === 0 ? (
+                      <div className="text-slate-500 italic">No Stars orders yet.</div>
+                    ) : (
+                      selectedUserJourney.purchaseHistory.slice(0, 5).map((o) => (
+                        <div key={o.id} className="p-1.5 rounded bg-purple-950/25 flex justify-between">
+                          <span className="text-slate-200 truncate">{o.productName}</span>
+                          <span className="text-amber-300 font-mono shrink-0 ml-2">
+                            {o.priceStars}⭐ ({o.status})
+                          </span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="font-bold text-slate-300">
+                      Withdrawals &amp; Support ({selectedUserJourney.withdrawalHistory.length}W /{' '}
+                      {selectedUserJourney.supportRequests.length}T)
+                    </div>
+                    {selectedUserJourney.withdrawalHistory.slice(0, 3).map((w) => (
+                      <div key={w.id} className="p-1.5 rounded bg-purple-950/25 flex justify-between">
+                        <span className="text-slate-200">${w.amountUsdt.toFixed(2)} ({w.network})</span>
+                        <span className="text-sky-300 font-mono">{w.status}</span>
+                      </div>
+                    ))}
+                    {selectedUserJourney.supportRequests.slice(0, 3).map((s) => (
+                      <div key={s.id} className="p-1.5 rounded bg-rose-950/20 flex justify-between">
+                        <span className="text-slate-200 truncate">{s.subject}</span>
+                        <span className="text-rose-300 font-mono shrink-0 ml-2">{s.status}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </Modal>

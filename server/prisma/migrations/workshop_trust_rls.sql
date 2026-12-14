@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS "workshop_products" (
   "miningBoostPerHour" INTEGER NOT NULL DEFAULT 0,
   "cosmeticKey" TEXT,
   "membershipDurationDays" INTEGER,
+  "membershipTier" TEXT,
   "purchaseLimitPerUser" INTEGER NOT NULL DEFAULT 0,
   "stockLimit" INTEGER NOT NULL DEFAULT 0,
   "soldCount" INTEGER NOT NULL DEFAULT 0,
@@ -95,6 +96,7 @@ CREATE TABLE IF NOT EXISTS "royal_memberships" (
   "id" TEXT NOT NULL PRIMARY KEY,
   "userId" TEXT NOT NULL UNIQUE REFERENCES "User"("id") ON DELETE CASCADE,
   "productId" TEXT,
+  "tier" TEXT NOT NULL DEFAULT 'GOLD',
   "status" TEXT NOT NULL DEFAULT 'EXPIRED',
   "startedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "expiresAt" TIMESTAMP(3) NOT NULL,
@@ -263,3 +265,9 @@ CREATE POLICY "service_role_full_support_complaints"
   ON "support_complaints" FOR ALL
   TO service_role
   USING (true) WITH CHECK (true);
+
+-- Idempotent forward-compatible column additions for existing SuperTom databases
+ALTER TABLE "workshop_products" ADD COLUMN IF NOT EXISTS "membershipTier" TEXT;
+ALTER TABLE "royal_memberships" ADD COLUMN IF NOT EXISTS "tier" TEXT NOT NULL DEFAULT 'GOLD';
+ALTER TABLE "Campaign" ADD COLUMN IF NOT EXISTS "budgetUsd" DECIMAL(12, 2);
+ALTER TABLE "Campaign" ADD COLUMN IF NOT EXISTS "targetAudience" TEXT DEFAULT 'ALL';

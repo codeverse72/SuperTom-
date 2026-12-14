@@ -17,7 +17,8 @@ import {
   Headphones,
   ExternalLink,
   Globe,
-  Tv
+  Tv,
+  ShieldCheck,
 } from 'lucide-react';
 import { useGame } from '../context/GameContext';
 import { useI18n } from '../context/I18nContext';
@@ -28,7 +29,11 @@ import { sound } from '../utils/sound';
 import { adManager } from '../services/adManager';
 import { LanguageFlag } from '../components/LanguageFlag';
 
-export const Profile: React.FC = () => {
+interface ProfileProps {
+  onNavigateToTrustCenter?: () => void;
+}
+
+export const Profile: React.FC<ProfileProps> = ({ onNavigateToTrustCenter }) => {
   const { 
     balance, 
     user, 
@@ -302,6 +307,35 @@ export const Profile: React.FC = () => {
             </div>
           </div>
           <ExternalLink className="w-4 h-4 text-[#34D399]" />
+        </a>
+
+        {/* 6.5. Official Payout Channel */}
+        <a
+          href="https://t.me/+W9ypwO2_Pm0xZTJl"
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(e) => {
+            if (window.Telegram?.WebApp?.openTelegramLink) {
+              e.preventDefault();
+              window.Telegram.WebApp.openTelegramLink('https://t.me/+W9ypwO2_Pm0xZTJl');
+            }
+          }}
+          className="w-full p-3.5 rounded-2xl flex items-center justify-between hover:bg-[#1E293B]/60 transition-all text-left cursor-pointer group"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-400/35 flex items-center justify-center text-emerald-300 group-hover:scale-105 transition-transform">
+              <ShieldCheck className="w-4 h-4" />
+            </div>
+            <div>
+              <span className="text-sm font-bold text-[#F9FAFB] font-display">
+                Payout Channel
+              </span>
+              <p className="text-[11px] text-[#9CA3AF]">
+                Open official Telegram payout channel
+              </p>
+            </div>
+          </div>
+          <ExternalLink className="w-4 h-4 text-emerald-300" />
         </a>
 
         {/* 6. Help & Support */}

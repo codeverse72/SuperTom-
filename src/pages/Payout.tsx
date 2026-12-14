@@ -1844,6 +1844,9 @@ Payment Reference / Memo: ${memo}`;
             )}
           </div>
           <div className="text-[10px] text-slate-400 space-y-1 leading-relaxed">
+            <div className="p-2 rounded-xl bg-emerald-500/10 border border-emerald-400/30 text-[10px] text-emerald-200 leading-snug mb-1">
+              🛡️ <strong>$1.00 Verification Guarantee:</strong> Used strictly for wallet verification — your full $1.00 (2,000 TomCoins) is credited right back to your withdrawable balance + <strong>3 free withdrawals</strong> upon confirmation.
+            </div>
             <div>• Match exact network (<span className="text-emerald-300 font-semibold">{cur.network}</span>) and send the full quoted amount excluding wallet gas fees.</div>
             <div>• Min deposit: <span className="text-white font-semibold">${cur.minDepositUsd.toFixed(2)} USDT</span>. Typical confirmations: TON/SOL (~15s), BEP20/ETH (~1m), TRC20 (~2m).</div>
             {cur.hasMemoSupport && (
@@ -2108,12 +2111,19 @@ Payment Reference / Memo: ${memo}`;
 
         {/* Deposit Amount Selector */}
         <div className="rounded-2xl bg-[#111827] border border-[#1F2937] p-3.5 space-y-3 shadow-xl">
+          <div className="rounded-xl bg-emerald-500/10 border border-emerald-400/30 px-3 py-2 text-[10px] text-emerald-200 leading-snug flex items-start gap-2">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-300 shrink-0 mt-0.5" />
+            <span>
+              <strong>Verification Only · 100% Back to Balance:</strong> A $1.00 deposit verifies your wallet against bots, credits the full $1.00 (2,000 TomCoins) right back into your withdrawable balance immediately, and unlocks <strong>3 free withdrawals</strong>.
+            </span>
+          </div>
+
           <div className="flex items-center justify-between text-xs">
             <span className="font-bold text-[#F9FAFB]">
               Select Deposit Amount (USD):
             </span>
             <span className="text-[#34D399] font-mono font-bold text-[11px] px-2 py-0.5 rounded-full bg-[#10B981]/12 border border-[#10B981]/25">
-              Min: $1.00
+              Min: $1.00 · 100% Credited
             </span>
           </div>
 
@@ -2159,13 +2169,17 @@ Payment Reference / Memo: ${memo}`;
                     <span className={`block text-[8px] font-mono font-bold uppercase tracking-tight ${isSelected ? 'text-[#F9FAFB]' : 'text-[#F59E0B]'}`}>
                       Biscuit Price
                     </span>
+                  ) : amt === 1 ? (
+                    <span className={`block text-[8px] font-mono font-bold ${isSelected ? 'text-[#F9FAFB]' : 'text-emerald-300'}`}>
+                      Verify + 3 Free
+                    </span>
                   ) : amt === 3 ? (
                     <span className={`block text-[8px] font-mono font-bold ${isSelected ? 'text-[#F9FAFB]' : 'text-[#9CA3AF]'}`}>
-                      3 Withdrawals
+                      Unlimited Pass
                     </span>
                   ) : amt === 5 ? (
                     <span className={`block text-[8px] font-mono font-bold ${isSelected ? 'text-[#F9FAFB]' : 'text-[#F59E0B]'}`}>
-                      Unlimited Payouts
+                      Unlimited +30%
                     </span>
                   ) : amt === 10 ? (
                     <span className={`block text-[8px] font-mono font-bold ${isSelected ? 'text-[#F9FAFB]' : 'text-[#34D399]'}`}>
@@ -2551,7 +2565,7 @@ Payment Reference / Memo: ${memo}`;
         />
       )}
 
-      {/* 5. Live Payout Proofs Banner (Yield Pill Style) */}
+      {/* 5. Official Payout Channel Banner */}
       <a
         href="https://t.me/+W9ypwO2_Pm0xZTJl"
         target="_blank"
@@ -2571,41 +2585,17 @@ Payment Reference / Memo: ${memo}`;
             </div>
             <div>
               <span className="text-xs font-black text-[#34D399] flex items-center gap-1">
-                <span>Live Payout Proofs</span>
+                <span>Payout Channel</span>
                 <span className="w-1.5 h-1.5 rounded-full bg-[#34D399] animate-pulse" />
               </span>
               <p className="text-[11px] text-[#9CA3AF] font-medium font-sans">
-                View verified receipts on Telegram
+                Open official Telegram payout channel
               </p>
             </div>
           </div>
           <ChevronRight className="w-4 h-4 text-[#34D399]" />
         </div>
       </a>
-
-      {/* 5.25. Trust & Transparency Center Quick Entry */}
-      {onNavigateToTrustCenter && (
-        <button
-          type="button"
-          onClick={onNavigateToTrustCenter}
-          className="w-full rounded-2xl p-2.5 bg-gradient-to-r from-[#0F2721] via-[#111827] to-[#170D2E] border border-emerald-400/35 hover:border-emerald-400/65 transition-all shadow-md flex items-center justify-between cursor-pointer active:scale-[0.99]"
-        >
-          <div className="flex items-center gap-2.5 text-left">
-            <div className="w-7 h-7 rounded-full bg-emerald-500/15 border border-emerald-400/35 flex items-center justify-center text-emerald-300 shrink-0">
-              <ShieldCheck className="w-3.5 h-3.5" />
-            </div>
-            <div>
-              <span className="text-xs font-black text-white block">
-                Trust &amp; Transparency Center
-              </span>
-              <span className="text-[11px] text-emerald-300/90 font-medium block">
-                Public withdrawal audit, FAQs &amp; direct support tickets
-              </span>
-            </div>
-          </div>
-          <ChevronRight className="w-4 h-4 text-emerald-300 shrink-0" />
-        </button>
-      )}
 
       {/* 5.5. Withdrawal Entitlement Status Banner */}
       {activeTab === 'payout' && entitlement && (
@@ -2671,8 +2661,8 @@ Payment Reference / Memo: ${memo}`;
                     <span className="text-xs font-black text-white font-display">WITHDRAWALS LOCKED</span>
                     <span className="px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-300 text-[9px] font-black uppercase tracking-wider">UNLOCK REQUIRED</span>
                   </div>
-                  <p className="text-[10px] text-slate-300">
-                    Deposit $1, watch 17 ads/day for 5 days, or invite 10 friends.
+                  <p className="text-[10px] text-slate-300 leading-snug">
+                    $1.00 verification deposit (100% credited right back to balance + 3 free withdrawals), watch 17 ads/day for 5 days, or invite 10 friends.
                   </p>
                 </div>
               </div>
@@ -2762,6 +2752,21 @@ Payment Reference / Memo: ${memo}`;
 
       {/* 6. CURRENCIES LIST (Matching Screenshot 2 for Deposit, Screenshot 4 for Payout) */}
       <div className="space-y-2">
+        {activeTab === 'deposit' && (
+          <div className="rounded-2xl bg-gradient-to-r from-[#0F2721] via-[#111827] to-[#0C1829] border border-emerald-400/35 p-3 flex items-start gap-2.5 shadow-md">
+            <div className="w-7 h-7 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center justify-center shrink-0 mt-0.5">
+              <ShieldCheck className="w-4 h-4" />
+            </div>
+            <div className="text-[11px] text-slate-200 leading-snug">
+              <div className="font-black text-emerald-300">
+                100% Back to Your Balance · Instant Verification Refund Guarantee
+              </div>
+              <p className="text-[10px] text-slate-300 mt-0.5">
+                Any $1.00 deposit is strictly for wallet &amp; anti-bot verification — the full $1.00 (2,000 TomCoins) is credited straight back to your withdrawable balance upon confirmation, plus <strong>3 free withdrawals</strong> unlocked.
+              </p>
+            </div>
+          </div>
+        )}
         {activeTab === 'payout' && onNavigateToCrates && (
           <div className="rounded-2xl bg-gradient-to-r from-[#1D1206] via-[#170D2C] to-[#120A1E] border border-[#F5B014]/45 p-3 flex items-center justify-between gap-2.5 shadow-lg">
             <div className="min-w-0">
@@ -3087,13 +3092,13 @@ Payment Reference / Memo: ${memo}`;
                 Activate Withdrawals
               </h3>
               <p className="text-[11px] text-slate-300 leading-snug px-1">
-                To guarantee security and instant blockchain payouts, choose an activation deposit or complete a free unlock quest:
+                Strictly for wallet verification only — 100% of your $1.00 verification deposit is credited right back to your withdrawable balance plus 3 free withdrawals, or choose a free unlock quest:
               </p>
             </div>
 
             {/* Plan Options */}
             <div className="space-y-2.5">
-              {/* Option 1: $1 Deposit */}
+              {/* Option 1: $1 Verification Deposit */}
               <div className="rounded-2xl bg-gradient-to-br from-[#0c162c] to-[#070b15] border border-cyan-500/40 p-3 space-y-2 shadow-md hover:border-cyan-400 transition-all">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -3101,33 +3106,39 @@ Payment Reference / Memo: ${memo}`;
                       <Check className="w-4 h-4 stroke-[3]" />
                     </div>
                     <div>
-                      <h4 className="text-xs font-black text-white">Starter Access</h4>
-                      <span className="text-[10px] text-cyan-300 font-bold">3 Free Withdrawals</span>
+                      <h4 className="text-xs font-black text-white">Wallet Verification Pass</h4>
+                      <span className="text-[10px] text-emerald-300 font-bold">
+                        100% Credited Back + 3 Free Withdrawals
+                      </span>
                     </div>
                   </div>
                   <div className="text-right">
                     <span className="text-sm font-black text-cyan-400 font-mono">$1.00</span>
-                    <span className="block text-[8px] text-slate-400 font-mono">USDT / Crypto</span>
+                    <span className="block text-[8px] text-emerald-300 font-mono">Refunded to Balance</span>
                   </div>
                 </div>
 
                 <div className="p-2 rounded-xl bg-[#040711] border border-cyan-950/80 text-[10px] text-slate-300 space-y-1">
-                  <div className="flex items-center gap-1.5 text-cyan-200">
-                    <Check className="w-3 h-3 text-cyan-400 shrink-0" />
-                    <span>Unlocks your next 3 withdrawal requests</span>
+                  <div className="flex items-start gap-1.5 text-emerald-300 font-semibold">
+                    <Check className="w-3 h-3 text-emerald-400 shrink-0 mt-0.5" />
+                    <span>For verification purpose only — instant 100% credit ($1.00 / 2,000 TomCoins) straight back to your withdrawable balance</span>
                   </div>
-                  <div className="flex items-center gap-1.5 text-slate-300">
-                    <Check className="w-3 h-3 text-cyan-400 shrink-0" />
-                    <span>Full $1.00 (2,000 TomCoins) credited to balance</span>
+                  <div className="flex items-start gap-1.5 text-cyan-200">
+                    <Check className="w-3 h-3 text-cyan-400 shrink-0 mt-0.5" />
+                    <span>Unlocks 3 free withdrawals immediately so you can withdraw anytime</span>
+                  </div>
+                  <div className="flex items-start gap-1.5 text-slate-300">
+                    <Check className="w-3 h-3 text-cyan-400 shrink-0 mt-0.5" />
+                    <span>Zero hidden fees · 100% transparent on-chain verification</span>
                   </div>
                 </div>
 
                 <button
                   type="button"
-                  onClick={() => handleSelectUnlockTier(1, '3 Free Withdrawals ($1.00)')}
+                  onClick={() => handleSelectUnlockTier(1, 'Wallet Verification ($1.00 — 100% Credited Back + 3 Free Withdrawals)')}
                   className="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:brightness-110 active:scale-95 text-white font-black text-xs uppercase tracking-wider shadow-md transition-all cursor-pointer flex items-center justify-center gap-1.5"
                 >
-                  <span>Deposit $1 (Get 3 Withdrawals)</span>
+                  <span>Verify With $1 (100% Back + 3 Free Withdrawals)</span>
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -3401,8 +3412,8 @@ Payment Reference / Memo: ${memo}`;
             </div>
 
             {/* Note */}
-            <p className="text-[10px] text-slate-400 text-center leading-tight">
-              ✨ 100% of your deposit is credited to your TomCoin balance and can be mined or withdrawn!
+            <p className="text-[10px] text-emerald-300 text-center leading-snug">
+              🛡️ $1.00 is for wallet verification only — 100% is credited straight back to your withdrawable TomCoin balance immediately upon confirmation, never held or locked!
             </p>
 
             {/* Dismiss */}

@@ -92,6 +92,26 @@ export const workshopService = {
     return apiClient.get<TrustOverviewDto>('/trust/overview');
   },
 
+  async verifyPublicPayout(query: string): Promise<
+    ApiResponse<{
+      found: boolean;
+      recordType?: 'USDT_WITHDRAWAL' | 'MUSK_WITHDRAWAL';
+      id?: string;
+      player?: string;
+      status?: string;
+      amountDisplay?: string;
+      network?: string;
+      txHash?: string | null;
+      explorerUrl?: string | null;
+      rejectionReason?: string | null;
+      createdAt?: string;
+      reviewedAt?: string | null;
+      query?: string;
+    }>
+  > {
+    return apiClient.get(`/trust/verify?q=${encodeURIComponent(query.trim())}`);
+  },
+
   async submitSupportTicket(payload: {
     category: 'DEPOSIT' | 'STARS_PAYMENT' | 'MEMBERSHIP' | 'WITHDRAWAL' | 'GENERAL';
     orderId?: string;

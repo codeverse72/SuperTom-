@@ -324,6 +324,7 @@ export interface AdminWorkshopOverview {
       miningBoostPerHour: number;
       cosmeticKey: string | null;
       membershipDurationDays: number | null;
+      membershipTier?: 'BRONZE' | 'SILVER' | 'GOLD' | 'DIAMOND' | null;
       purchaseLimitPerUser: number;
       stockLimit: number;
       soldCount: number;
@@ -465,5 +466,115 @@ export interface AdminWorkshopOverview {
       totalComplaintsCount: number;
     };
   };
+}
+
+export interface AdminRevenueIntelligenceDto {
+  generatedAt: string;
+  users: {
+    registeredUsers: number;
+    dau: number;
+    wau: number;
+    mau: number;
+  };
+  monetization: {
+    firstTimePurchasers: number;
+    repeatPurchasers: number;
+    totalPurchasers: number;
+    verifiedDepositors: number;
+    totalVerifiedDepositUsd: number;
+    avgDepositUsd: number;
+    avgPurchaseStars: number;
+    completedStarsOrders: number;
+    completedStarsRevenueXtr: number;
+  };
+  funnelAndHealth: {
+    storeVisits: number;
+    checkoutInitiated: number;
+    storeConversionPct: number;
+    checkoutAbandonmentPct: number;
+    failedPaymentPct: number;
+    withdrawalCompletionPct: number;
+    completedWithdrawalsCount: number;
+    totalWithdrawalsCount: number;
+    refundRatePct: number;
+    refundedOrdersCount: number;
+  };
+  liabilitiesAndAccounting: {
+    outstandingRewardLiabilityPoops: number;
+    outstandingRewardLiabilityUsd: number;
+    pendingWithdrawalsUsd: number;
+    completedWithdrawalsUsd: number;
+    starsNetXtr: number;
+    disclaimer: string;
+  };
+}
+
+export interface UserJourneyDto {
+  userId: string;
+  telegramId: string;
+  username: string;
+  accountStatus: string;
+  registeredAt: string;
+  lastActiveAt: string;
+  missionsCompleted: number;
+  tomCoinsEarned: number;
+  tomCoinsBalance: number;
+  funnel: {
+    storeVisits: number;
+    productViews: number;
+    checkoutAttempts: number;
+    depositAttempts: number;
+    walletOpened: number;
+    verifiedDepositsCount: number;
+    verifiedDepositsUsd: number;
+  };
+  membership: {
+    tier: string;
+    status: string;
+    expiresAt: string;
+  } | null;
+  purchaseHistory: Array<{
+    id: string;
+    productName: string;
+    category: string;
+    priceStars: number;
+    status: string;
+    telegramPaymentChargeId: string | null;
+    createdAt: string;
+  }>;
+  verifiedDeposits: Array<{
+    id: string;
+    amountUsdt: number;
+    currency: string;
+    network: string;
+    txHash: string | null;
+    status: string;
+    createdAt: string;
+  }>;
+  depositAttemptsHistory: Array<{
+    id: string;
+    amountUsdt: number;
+    network: string;
+    status: string;
+    txHash: string | null;
+    createdAt: string;
+  }>;
+  withdrawalHistory: Array<{
+    id: string;
+    amountUsdt: number;
+    amountPoops: number;
+    network: string;
+    status: string;
+    txHash: string | null;
+    createdAt: string;
+  }>;
+  supportRequests: Array<{
+    id: string;
+    category: string;
+    subject: string;
+    status: string;
+    adminResponse: string | null;
+    createdAt: string;
+  }>;
 }
 

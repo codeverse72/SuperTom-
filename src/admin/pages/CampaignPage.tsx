@@ -36,6 +36,11 @@ export const CampaignPage: React.FC = () => {
   const [minRewardDays, setMinRewardDays] = useState(5);
   const [maxRewardDays, setMaxRewardDays] = useState(13);
   const [allowMultipleCashbacks, setAllowMultipleCashbacks] = useState(false);
+  const [budgetUsd, setBudgetUsd] = useState<string>('');
+  const [targetAudience, setTargetAudience] = useState<'ALL' | 'FIRST_TIME' | 'REPEAT' | 'LEVEL_3_PLUS'>('ALL');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [isCreatingNewCampaign, setIsCreatingNewCampaign] = useState(false);
 
   const fetchCampaign = useCallback(async () => {
     setIsLoading(true);
@@ -55,6 +60,10 @@ export const CampaignPage: React.FC = () => {
         setMinRewardDays(c.minRewardDays);
         setMaxRewardDays(c.maxRewardDays);
         setAllowMultipleCashbacks(c.allowMultipleCashbacks);
+        setBudgetUsd(c.budgetUsd ? String(c.budgetUsd) : '');
+        setTargetAudience(c.targetAudience || 'ALL');
+        setStartDate(c.startDate ? c.startDate.slice(0, 16) : '');
+        setEndDate(c.endDate ? c.endDate.slice(0, 16) : '');
       } else {
         setErrorMessage(res.error || 'Failed to load campaign data');
       }
@@ -76,7 +85,7 @@ export const CampaignPage: React.FC = () => {
     setErrorMessage(null);
 
     try {
-      const res = await (adminApi as any).updateCampaignConfig({
+      const payload = {
         isActive,
         title,
         description,
@@ -87,13 +96,25 @@ export const CampaignPage: React.FC = () => {
         minRewardDays: Number(minRewardDays),
         maxRewardDays: Number(maxRewardDays),
         allowMultipleCashbacks,
-      });
+        budgetUsd: budgetUsd ? Number(budgetUsd) : null,
+        targetAudience,
+        startDate: startDate ? new Date(startDate).toISOString() : null,
+        endDate: endDate ? new Date(endDate).toISOString() : null,
+      };
+      const res = isCreatingNewCampaign
+        ? await adminApi.createCampaign(payload)
+        : await (adminApi as any).updateCampaignConfig(payload);
 
       if (res.success) {
-        setSaveMessage('Campaign configuration updated successfully!');
+        setSaveMessage(
+          isCreatingNewCampaign
+            ? 'New promotional campaign created successfully!'
+            : 'Campaign configuration updated successfully!'
+        );
+        setIsCreatingNewCampaign(false);
         fetchCampaign();
       } else {
-        setErrorMessage(res.error || 'Failed to update campaign configuration');
+        setErrorMessage(res.error || 'Failed to save campaign configuration');
       }
     } catch {
       setErrorMessage('Network error updating campaign configuration');
@@ -269,9 +290,22 @@ export const CampaignPage: React.FC = () => {
                 Campaign Rules & Eligibility Settings
               </h3>
               <p className="text-xs text-slate-400">
-                Configure minimum thresholds, percentages, and multi-deposit rules.
+                Configure thresholds, campaign budget, audience eligibility, start/end schedule, and pause controls.
               </p>
             </div>
+            <button
+              type="button"
+              onClick={() => {
+                setIsCreatingNewCampaign((v) => !v);
+                if (!isCreatingNewCampaign) {
+                  setTitle('');
+                  setDescription('');
+                }
+              }}
+              className="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300 font-bold text-xs cursor-pointer"
+            >
+              {isCreatingNewCampaign ? 'Edit Active Campaign' : '+ New Campaign'}
+            </button>
           </div>
 
           <form onSubmit={handleSaveConfig} className="space-y-4 text-xs">
@@ -402,7 +436,75 @@ export const CampaignPage: React.FC = () => {
               />
             </div>
 
-            <div className="pt-2 flex justify-end">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">
+                  Campaign Title
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="e.g. Spring Loyalty Campaign"
+                  className="w-full px-3 py-2 rounded-xl bg-[#05020d] border border-purple-900/60 text-white font-bold focus:border-amber-400 outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">
+                  Target Audience Eligibility
+                </label>
+                <select
+                  value={targetAudience}
+                  onChange={(e) => setTargetAudience(e.target.value as any)}
+                  className="w-full px-3 py-2 rounded-xl bg-[#05020d] border border-purple-900/60 text-white font-bold focus:border-amber-400 outline-none"
+                >
+                  <option value="ALL">All Players (ALL)</option>
+                  <option value="FIRST_TIME">First-Time Purchasers / Depositors</option>
+                  <option value="REPEAT">Repeat Buyers (Loyalty)</option>
+                  <option value="LEVEL_3_PLUS">Active Miners (Level 3+)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">
+                  Campaign Budget Cap ($ USDT, opt)
+                </label>
+                <input
+                  type="number"
+                  step="1"
+                  min="0"
+                  value={budgetUsd}
+                  onChange={(e) => setBudgetUsd(e.target.value)}
+                  placeholder="Unlimited"
+                  className="w-full px-3 py-2 rounded-xl bg-[#05020d] border border-purple-900/60 text-white font-mono font-bold focus:border-amber-400 outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-slate-300 font-semibold mb-1">Start Date</label>
+                  <input
+                    type="datetime-local"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    className="w-full px-2 py-2 rounded-xl bg-[#05020d] border border-purple-900/60 text-white text-[11px]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-300 font-semibold mb-1">End Date (opt)</label>
+                  <input
+                    type="datetime-local"
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    className="w-full px-2 py-2 rounded-xl bg-[#05020d] border border-purple-900/60 text-white text-[11px]"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-2 flex justify-end gap-2">
               <button
                 type="submit"
                 disabled={isSaving}
@@ -413,7 +515,7 @@ export const CampaignPage: React.FC = () => {
                 ) : (
                   <Save className="w-3.5 h-3.5" />
                 )}
-                <span>Save Campaign Settings</span>
+                <span>{isCreatingNewCampaign ? 'Create Campaign' : 'Save Campaign Settings'}</span>
               </button>
             </div>
           </form>
@@ -481,6 +583,48 @@ export const CampaignPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* All Configured Campaigns (Pause / Resume & Budget Tracker) */}
+      {Array.isArray(data?.allCampaigns) && data.allCampaigns.length > 0 && (
+        <div className="p-5 rounded-2xl bg-[#0c061a] border border-purple-900/40 shadow-xl space-y-3">
+          <h3 className="text-sm font-black text-white font-display">
+            Configured Campaigns ({data.allCampaigns.length})
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            {data.allCampaigns.map((c: any) => (
+              <div
+                key={c.id}
+                className="p-3 rounded-xl bg-purple-950/25 border border-purple-900/40 flex items-center justify-between gap-2"
+              >
+                <div>
+                  <div className="font-bold text-white">{c.title}</div>
+                  <div className="text-[11px] text-slate-400 mt-0.5">
+                    Audience: {c.targetAudience || 'ALL'} · Budget:{' '}
+                    {c.budgetUsd ? `$${c.budgetUsd}` : 'Uncapped'} · {c.cashbackPercent}% cashback
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await (adminApi as any).updateCampaignConfig({
+                      campaignId: c.id,
+                      isActive: !c.isActive,
+                    });
+                    fetchCampaign();
+                  }}
+                  className={`px-3 py-1 rounded-lg font-bold text-[11px] cursor-pointer ${
+                    c.isActive
+                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                      : 'bg-slate-800 text-slate-400'
+                  }`}
+                >
+                  {c.isActive ? 'ACTIVE (Pause)' : 'PAUSED (Resume)'}
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Participants Table */}
       <div className="p-5 rounded-2xl bg-[#0c061a] border border-purple-900/40 shadow-xl space-y-4">

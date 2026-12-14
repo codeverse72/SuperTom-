@@ -17,6 +17,7 @@ import { PayoutAutomationController } from '../payoutAutomation/payoutAutomation
 import { MaintenanceController } from '../system/maintenanceController.js';
 import { CrateController } from '../crates/crateController.js';
 import { WorkshopController } from '../workshop/workshopController.js';
+import { AdminIntelligenceController } from './adminIntelligenceController.js';
 
 export const adminRouter = Router();
 
@@ -44,6 +45,7 @@ adminRouter.put(
 // User Management
 adminRouter.get('/users', AdminUserController.listUsers);
 adminRouter.get('/users/:id', AdminUserController.getUserDetail);
+adminRouter.get('/users/:id/journey', AdminIntelligenceController.getUserJourney);
 adminRouter.patch(
   '/users/:id/status',
   requireAdminRole(['SUPER_ADMIN', 'ADMIN']),
@@ -194,6 +196,11 @@ adminRouter.get('/referrals', AdminReferralController.getReferralStats);
 
 // 5K Celebration Campaign Management
 adminRouter.get('/campaign', AdminCampaignController.getCampaignConfig);
+adminRouter.post(
+  '/campaign',
+  requireAdminRole(['SUPER_ADMIN', 'ADMIN']),
+  AdminCampaignController.createCampaign
+);
 adminRouter.put(
   '/campaign',
   requireAdminRole(['SUPER_ADMIN', 'ADMIN']),
@@ -385,5 +392,10 @@ adminRouter.put(
   requireAdminRole(['SUPER_ADMIN', 'ADMIN']),
   WorkshopController.toggleAdminExperiment
 );
+
+// =============================================================================
+// 11. SUPERTOM 2.0 REVENUE INTELLIGENCE
+// =============================================================================
+adminRouter.get('/intelligence/overview', AdminIntelligenceController.getRevenueIntelligence);
 
 

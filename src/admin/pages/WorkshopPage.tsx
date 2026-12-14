@@ -37,6 +37,7 @@ export const WorkshopPage: React.FC = () => {
   const [rewardPoops, setRewardPoops] = useState(0);
   const [miningBoostPerHour, setMiningBoostPerHour] = useState(0);
   const [membershipDurationDays, setMembershipDurationDays] = useState<string>('');
+  const [membershipTier, setMembershipTier] = useState<string>('');
   const [purchaseLimitPerUser, setPurchaseLimitPerUser] = useState(0);
   const [stockLimit, setStockLimit] = useState(0);
   const [minLevelRequired, setMinLevelRequired] = useState(1);
@@ -86,6 +87,7 @@ export const WorkshopPage: React.FC = () => {
     setRewardPoops(0);
     setMiningBoostPerHour(0);
     setMembershipDurationDays('');
+    setMembershipTier('');
     setPurchaseLimitPerUser(0);
     setStockLimit(0);
     setMinLevelRequired(1);
@@ -105,6 +107,7 @@ export const WorkshopPage: React.FC = () => {
     setRewardPoops(p.rewardPoops);
     setMiningBoostPerHour(p.miningBoostPerHour);
     setMembershipDurationDays(p.membershipDurationDays ? String(p.membershipDurationDays) : '');
+    setMembershipTier((p as any).membershipTier || '');
     setPurchaseLimitPerUser(p.purchaseLimitPerUser);
     setStockLimit(p.stockLimit);
     setMinLevelRequired(p.minLevelRequired);
@@ -154,6 +157,7 @@ export const WorkshopPage: React.FC = () => {
         rewardPoops: Number(rewardPoops) || 0,
         miningBoostPerHour: Number(miningBoostPerHour) || 0,
         membershipDurationDays: membershipDurationDays ? Number(membershipDurationDays) : null,
+        membershipTier: (membershipTier || null) as any,
         purchaseLimitPerUser: Number(purchaseLimitPerUser) || 0,
         stockLimit: Number(stockLimit) || 0,
         minLevelRequired: Number(minLevelRequired) || 1,
@@ -436,9 +440,9 @@ export const WorkshopPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-3 gap-2">
               <div>
-                <label className="text-[10px] text-slate-400 block mb-1">Membership Days (opt)</label>
+                <label className="text-[10px] text-slate-400 block mb-1">Member Days</label>
                 <input
                   type="number"
                   min={1}
@@ -449,12 +453,26 @@ export const WorkshopPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="text-[10px] text-slate-400 block mb-1">Expires At (opt)</label>
+                <label className="text-[10px] text-slate-400 block mb-1">Member Tier</label>
+                <select
+                  value={membershipTier}
+                  onChange={(e) => setMembershipTier(e.target.value)}
+                  className="w-full rounded-xl bg-[#090414] border border-purple-900/50 px-2 py-1.5 text-xs text-white"
+                >
+                  <option value="">None</option>
+                  <option value="BRONZE">Bronze</option>
+                  <option value="SILVER">Silver</option>
+                  <option value="GOLD">Gold</option>
+                  <option value="DIAMOND">Diamond</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-[10px] text-slate-400 block mb-1">Expires At</label>
                 <input
                   type="datetime-local"
                   value={expiresAt}
                   onChange={(e) => setExpiresAt(e.target.value)}
-                  className="w-full rounded-xl bg-[#090414] border border-purple-900/50 px-2.5 py-1.5 text-xs text-white"
+                  className="w-full rounded-xl bg-[#090414] border border-purple-900/50 px-2 py-1.5 text-xs text-white"
                 />
               </div>
             </div>

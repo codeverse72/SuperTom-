@@ -29,6 +29,8 @@ export class AdminUserController {
       const search = (req.query.search as string)?.trim();
       const status = req.query.status as AccountStatus | undefined;
       const hasWallet = req.query.hasWallet as string | undefined;
+      const depositStatus = req.query.depositStatus as string | undefined;
+      const buyerStatus = req.query.buyerStatus as string | undefined;
 
       const where: any = {};
       if (status && ['ACTIVE', 'SUSPENDED', 'BANNED'].includes(status)) {
@@ -39,6 +41,19 @@ export class AdminUserController {
         where.wallets = { some: {} };
       } else if (hasWallet === 'false') {
         where.wallets = { none: {} };
+      }
+
+      const verifiedStatuses = ['CREDITED', 'COMPLETED', 'CONFIRMED', 'SUCCESS', 'VERIFIED'];
+      if (depositStatus === 'deposited') {
+        where.deposits = { some: { status: { in: verifiedStatuses } } };
+      } else if (depositStatus === 'never_deposited') {
+        where.deposits = { none: { status: { in: verifiedStatuses } } };
+      }
+
+      if (buyerStatus === 'buyer') {
+        where.workshopOrders = { some: { status: 'COMPLETED' } };
+      } else if (buyerStatus === 'non_buyer') {
+        where.workshopOrders = { none: { status: 'COMPLETED' } };
       }
 
       if (search) {

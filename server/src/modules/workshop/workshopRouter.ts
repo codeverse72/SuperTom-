@@ -28,4 +28,5 @@ trustRouter.get('/overview', (req, res, next) => {
     next();
   }
 }, WorkshopController.getTrustOverview);
+trustRouter.get('/verify', telemetryLimiter, WorkshopController.verifyPublicPayout);
 trustRouter.post('/support', requireAuth, checkoutLimiter, WorkshopController.submitSupportTicket);

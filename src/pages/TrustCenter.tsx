@@ -36,6 +36,13 @@ export const TrustCenter: React.FC<TrustCenterProps> = ({ onBack }) => {
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  const openPayoutChannel = (e?: React.MouseEvent) => {
+    if (window.Telegram?.WebApp?.openTelegramLink) {
+      e?.preventDefault();
+      window.Telegram.WebApp.openTelegramLink('https://t.me/+W9ypwO2_Pm0xZTJl');
+    }
+  };
+
   const loadTrustData = useCallback(async () => {
     setLoading(true);
     try {
@@ -117,11 +124,11 @@ export const TrustCenter: React.FC<TrustCenterProps> = ({ onBack }) => {
         <div className="flex items-center justify-between gap-3">
           <div>
             <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-[10px] font-black uppercase tracking-wider text-emerald-300 mb-1">
-              <ShieldCheck className="w-3 h-3" /> Verified Live Records Only
+              <ShieldCheck className="w-3 h-3" /> Official Policies &amp; Support
             </div>
             <h1 className="text-lg font-black text-white">Trust &amp; Transparency Center</h1>
             <p className="text-[11px] text-slate-300 mt-0.5">
-              Real on-chain withdrawal proofs, blockchain verification stats, withdrawal requirements &amp; direct support.
+              Reward rules, deposit instructions, personal receipts, payout channel link &amp; direct support.
             </p>
           </div>
           <div className="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 shrink-0">
@@ -230,8 +237,8 @@ export const TrustCenter: React.FC<TrustCenterProps> = ({ onBack }) => {
             </div>
           </div>
 
-          {/* Transparent Valuation & Requirements Card */}
-          <div className="rounded-2xl bg-[#141926] border border-amber-400/30 p-3.5 space-y-2">
+          {/* Transparent Valuation, Reward Calculation, Deposit Instructions & Withdrawal Rules */}
+          <div className="rounded-2xl bg-[#141926] border border-amber-400/30 p-3.5 space-y-2.5">
             <div className="flex items-center gap-1.5 text-xs font-black text-[#FDE047]">
               <Sparkles className="w-4 h-4 text-[#F5B014]" />
               Reward Accounting &amp; Withdrawal Rules
@@ -247,90 +254,53 @@ export const TrustCenter: React.FC<TrustCenterProps> = ({ onBack }) => {
                 </div>
               ))}
             </div>
-          </div>
-
-          {/* Live Completed Payout History */}
-          <div className="rounded-2xl bg-[#141926] border border-[#1F2937] p-3.5 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xs font-black uppercase tracking-wider text-white">
-                Verified Completed Withdrawals
-              </h2>
-              <span className="text-[10px] text-emerald-300 font-semibold">
-                Real On-Chain Hashes
-              </span>
-            </div>
-
-            {data.completedWithdrawals.length === 0 &&
-            data.completedMuskWithdrawals.length === 0 ? (
-              <div className="py-5 text-center text-xs text-slate-400">
-                No completed withdrawals recorded in the database yet. Verified payouts appear here automatically once completed by an admin.
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {data.completedWithdrawals.map((w) => (
-                  <div
-                    key={w.id}
-                    className="rounded-xl bg-[#0B0E17] border border-slate-800 p-2.5 flex items-center justify-between gap-2"
-                  >
-                    <div className="min-w-0">
-                      <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                        <span>${w.amountUsdt.toFixed(2)} USDT</span>
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-bold">
-                          {w.network}
-                        </span>
-                      </div>
-                      <div className="text-[10px] text-slate-400 mt-0.5">
-                        {w.player} · {new Date(w.completedAt).toLocaleString()}
-                      </div>
-                    </div>
-                    {w.explorerUrl ? (
-                      <a
-                        href={w.explorerUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-[10px] font-bold text-sky-300 shrink-0"
-                      >
-                        Explorer <ExternalLink className="w-3 h-3" />
-                      </a>
-                    ) : w.txHash ? (
-                      <span className="text-[10px] font-mono text-slate-400">
-                        {w.txHash.slice(0, 10)}...
-                      </span>
-                    ) : null}
+            {data.rewardAccounting.rewardCalculation && (
+              <div className="pt-2 border-t border-slate-800 space-y-1">
+                <div className="text-[10px] font-black uppercase text-amber-300">
+                  How Rewards Are Calculated
+                </div>
+                {data.rewardAccounting.rewardCalculation.map((line, i) => (
+                  <div key={i} className="text-[10px] text-slate-300 leading-relaxed">
+                    • {line}
                   </div>
                 ))}
-
-                {data.completedMuskWithdrawals.map((m) => (
-                  <div
-                    key={m.id}
-                    className="rounded-xl bg-[#0B0E17] border border-amber-500/25 p-2.5 flex items-center justify-between gap-2"
-                  >
-                    <div className="min-w-0">
-                      <div className="text-xs font-bold text-[#FDE047] flex items-center gap-1.5">
-                        <span>{m.amountMusk} MUSK COIN</span>
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 font-bold">
-                          {m.network} · 0% Fee
-                        </span>
-                      </div>
-                      <div className="text-[10px] text-slate-400 mt-0.5">
-                        {m.player} · {new Date(m.completedAt).toLocaleString()}
-                      </div>
-                    </div>
-                    {m.explorerUrl ? (
-                      <a
-                        href={m.explorerUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-500/10 text-[10px] font-bold text-amber-300 shrink-0"
-                      >
-                        Proof <ExternalLink className="w-3 h-3" />
-                      </a>
-                    ) : null}
+              </div>
+            )}
+            {data.rewardAccounting.depositInstructions && (
+              <div className="pt-2 border-t border-slate-800 space-y-1">
+                <div className="text-[10px] font-black uppercase text-sky-300">
+                  Deposit Instructions
+                </div>
+                {data.rewardAccounting.depositInstructions.map((line, i) => (
+                  <div key={i} className="text-[10px] text-slate-300 leading-relaxed">
+                    • {line}
                   </div>
                 ))}
               </div>
             )}
           </div>
+
+          {/* Official Telegram Payout Channel Redirect */}
+          <a
+            href="https://t.me/+W9ypwO2_Pm0xZTJl"
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={openPayoutChannel}
+            className="block rounded-2xl bg-gradient-to-r from-emerald-500/15 via-[#141926] to-[#170D2E] border border-emerald-400/45 p-3.5 hover:border-emerald-400/75 transition-all"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="text-xs font-black text-emerald-300 flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>Official Telegram Payout Channel</span>
+                </div>
+                <p className="text-[11px] text-slate-300 mt-0.5">
+                  Tap here to open our Telegram payout channel for live updates and announcements.
+                </p>
+              </div>
+              <ExternalLink className="w-4 h-4 text-emerald-300 shrink-0" />
+            </div>
+          </a>
         </div>
       ) : section === 'mine' ? (
         <div className="space-y-3">

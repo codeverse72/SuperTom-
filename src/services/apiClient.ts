@@ -10,7 +10,7 @@ import { ApiResponse } from './types';
 
 // Sanitize base URL by stripping trailing slashes, default to live Render backend
 const RAW_BASE_URL = import.meta.env.VITE_API_BASE_URL;
-const PRODUCTION_BACKEND_URL = 'https://supertom-backend.onrender.com/api/v1';
+const PRODUCTION_BACKEND_URL = 'https://supertom-2-0.onrender.com/api/v1';
 const API_BASE_URL = (RAW_BASE_URL && RAW_BASE_URL.trim().length > 0)
   ? RAW_BASE_URL.replace(/\/+$/, '') 
   : PRODUCTION_BACKEND_URL;

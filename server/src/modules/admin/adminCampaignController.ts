@@ -17,7 +17,11 @@ const updateCampaignSchema = z.object({
   minRewardDays: z.number().int().min(1).max(30).optional(),
   maxRewardDays: z.number().int().min(1).max(60).optional(),
   allowMultipleCashbacks: z.boolean().optional(),
+  budgetUsd: z.number().min(0).max(1_000_000).nullable().optional(),
+  targetAudience: z.enum(['ALL', 'FIRST_TIME', 'REPEAT', 'LEVEL_3_PLUS']).optional(),
+  startDate: z.string().nullable().optional(),
   endDate: z.string().nullable().optional(),
+  campaignId: z.string().optional(),
 });
 
 export class AdminCampaignController {
@@ -53,7 +57,10 @@ export class AdminCampaignController {
       return;
     }
 
-    const campaign = await CampaignService.getOrCreateDefaultCampaign();
+    const campaign = parse.data.campaignId
+      ? (await prisma.campaign.findUnique({ where: { id: parse.data.campaignId } })) ||
+        (await CampaignService.getOrCreateDefaultCampaign())
+      : await CampaignService.getOrCreateDefaultCampaign();
 
     // Financial liability & sustainability guard before activating a promotional reward campaign
     if (parse.data.isActive === true) {
@@ -85,6 +92,9 @@ export class AdminCampaignController {
       if (parse.data.minRewardDays !== undefined) updateData.minRewardDays = parse.data.minRewardDays;
       if (parse.data.maxRewardDays !== undefined) updateData.maxRewardDays = parse.data.maxRewardDays;
       if (parse.data.allowMultipleCashbacks !== undefined) updateData.allowMultipleCashbacks = parse.data.allowMultipleCashbacks;
+      if (parse.data.budgetUsd !== undefined) updateData.budgetUsd = parse.data.budgetUsd;
+      if (parse.data.targetAudience !== undefined) updateData.targetAudience = parse.data.targetAudience;
+      if (parse.data.startDate) updateData.startDate = new Date(parse.data.startDate);
       if (parse.data.endDate !== undefined) {
         updateData.endDate = parse.data.endDate ? new Date(parse.data.endDate) : null;
       }
@@ -120,11 +130,85 @@ export class AdminCampaignController {
           minRewardDays: updated.minRewardDays,
           maxRewardDays: updated.maxRewardDays,
           allowMultipleCashbacks: updated.allowMultipleCashbacks,
+          budgetUsd: (updated as any).budgetUsd ? Number((updated as any).budgetUsd) : null,
+          targetAudience: (updated as any).targetAudience || 'ALL',
+          startDate: updated.startDate.toISOString(),
+          endDate: updated.endDate ? updated.endDate.toISOString() : null,
         },
       });
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to update campaign configuration';
       sendError(res, msg, 500, 'CAMPAIGN_UPDATE_ERROR');
+    }
+  }
+
+  /**
+   * POST /api/v1/admin/campaign
+   * Create a new budgeted promotional campaign with explicit dates and eligibility.
+   */
+  public static async createCampaign(req: AuthenticatedAdminRequest, res: Response): Promise<void> {
+    const adminId = req.admin?.adminId;
+    if (!adminId) {
+      sendError(res, 'Unauthorized', 401, 'UNAUTHORIZED');
+      return;
+    }
+
+    const parse = updateCampaignSchema.safeParse(req.body);
+    if (!parse.success || !parse.data.title) {
+      sendError(res, 'Campaign title and valid configuration are required', 422, 'VALIDATION_ERROR');
+      return;
+    }
+
+    const slug = `${parse.data.title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_|_$/g, '')}_${Date.now().toString(36)}`;
+
+    try {
+      const created = await prisma.campaign.create({
+        data: {
+          slug,
+          title: parse.data.title,
+          description: parse.data.description || 'Promotional campaign',
+          isActive: parse.data.isActive ?? true,
+          minDepositUsdt: parse.data.minDepositUsdt ?? 5.0,
+          maxDepositUsdt: parse.data.maxDepositUsdt ?? 10.0,
+          cashbackPercent: parse.data.cashbackPercent ?? 30.0,
+          dailyRewardPoops: BigInt(parse.data.dailyRewardPoops ?? 2000),
+          minRewardDays: parse.data.minRewardDays ?? 5,
+          maxRewardDays: parse.data.maxRewardDays ?? 13,
+          allowMultipleCashbacks: parse.data.allowMultipleCashbacks ?? false,
+          budgetUsd: parse.data.budgetUsd ?? null,
+          targetAudience: parse.data.targetAudience ?? 'ALL',
+          startDate: parse.data.startDate ? new Date(parse.data.startDate) : new Date(),
+          endDate: parse.data.endDate ? new Date(parse.data.endDate) : null,
+        },
+      });
+
+      await recordAuditLog({
+        adminId,
+        action: 'CREATE_CAMPAIGN',
+        targetEntity: 'Campaign',
+        targetId: created.id,
+        newValue: { slug: created.slug, title: created.title, budgetUsd: parse.data.budgetUsd },
+        req,
+      });
+
+      sendSuccess(res, {
+        message: `Campaign "${created.title}" created successfully.`,
+        campaign: {
+          id: created.id,
+          slug: created.slug,
+          title: created.title,
+          isActive: created.isActive,
+          budgetUsd: created.budgetUsd ? Number(created.budgetUsd) : null,
+          targetAudience: created.targetAudience || 'ALL',
+          startDate: created.startDate.toISOString(),
+          endDate: created.endDate ? created.endDate.toISOString() : null,
+        },
+      });
+    } catch (err: unknown) {
+      sendError(res, err instanceof Error ? err.message : 'Failed to create campaign', 400, 'CAMPAIGN_CREATE_ERROR');
     }
   }
 

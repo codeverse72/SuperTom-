@@ -663,6 +663,7 @@ export interface WorkshopProductDto {
 
 export interface RoyalMembershipDto {
   id: string;
+  tier?: 'BRONZE' | 'SILVER' | 'GOLD' | 'DIAMOND';
   status: 'ACTIVE' | 'EXPIRED' | 'CANCELLED';
   isActive: boolean;
   startedAt: string;
@@ -672,6 +673,8 @@ export interface RoyalMembershipDto {
   benefits: string[];
   badgeTitle: string;
   themeKey: string;
+  dailyBonusPoops?: number;
+  prioritySupport?: boolean;
   renewalCount: number;
   daysRemaining: number;
 }
@@ -724,6 +727,23 @@ export interface TrustOverviewDto {
     explorerUrl: string | null;
     completedAt: string;
   }>;
+  pendingWithdrawals?: Array<{
+    id: string;
+    player: string;
+    amountUsdt: number;
+    network: string;
+    status: string;
+    createdAt: string;
+  }>;
+  failedWithdrawals?: Array<{
+    id: string;
+    player: string;
+    amountUsdt: number;
+    network: string;
+    status: string;
+    reason: string;
+    reviewedAt: string;
+  }>;
   completedMuskWithdrawals: Array<{
     id: string;
     assetType: 'MUSK';
@@ -756,6 +776,8 @@ export interface TrustOverviewDto {
     poopsPerUsdt: number;
     valuationNote: string;
     withdrawalRequirements: string[];
+    rewardCalculation?: string[];
+    depositInstructions?: string[];
   };
   support: {
     telegramUsername: string;

@@ -330,7 +330,12 @@ export class TelegramBotController {
     if (!token || token === 'TEST_BOT_TOKEN_PLACEHOLDER') return;
 
     try {
-      const webhookUrl = 'https://supertom-backend.onrender.com/api/v1/bot/webhook';
+      const baseBackendUrl = (
+        process.env.BACKEND_PUBLIC_URL ||
+        process.env.RENDER_EXTERNAL_URL ||
+        'https://supertom-2-0.onrender.com'
+      ).replace(/\/+$/, '');
+      const webhookUrl = `${baseBackendUrl}/api/v1/bot/webhook`;
       const infoRes = await fetch(`https://api.telegram.org/bot${token}/getWebhookInfo`);
       const infoData: any = await infoRes.json();
 

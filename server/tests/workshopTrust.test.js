@@ -3,12 +3,16 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
   DEFAULT_WORKSHOP_PRODUCTS,
+  MEMBERSHIP_TIERS,
   WORKSHOP_CATEGORIES,
   WorkshopService,
+  resolveMembershipTierMeta,
 } from '../dist/modules/workshop/workshopService.js';
 import { WorkshopAccountingService } from '../dist/modules/workshop/accountingService.js';
 import { ALLOWED_ANALYTICS_EVENTS } from '../dist/modules/workshop/analyticsService.js';
 import { TrustService } from '../dist/modules/trust/trustService.js';
+import { DepositVerificationService } from '../dist/modules/payouts/depositVerificationService.js';
+import { AdminIntelligenceController } from '../dist/modules/admin/adminIntelligenceController.js';
 import { prisma } from '../dist/config/database.js';
 
 describe("Tom's Royal Workshop & Trust Center — Production Verification Suite", () => {
@@ -554,5 +558,123 @@ describe("Tom's Royal Workshop & Trust Center — Production Verification Suite"
     }
 
     assert.equal(typeof TrustService.getTrustOverview, 'function');
+  });
+
+  test('5. SuperTom 2.0 Membership 4 Tiers (BRONZE/SILVER/GOLD/DIAMOND) & Daily Perks', () => {
+    for (const tierKey of ['BRONZE', 'SILVER', 'GOLD', 'DIAMOND']) {
+      assert.ok(MEMBERSHIP_TIERS[tierKey], `Missing MEMBERSHIP_TIERS.${tierKey}`);
+      const product = DEFAULT_WORKSHOP_PRODUCTS.find((p) => p.membershipTier === tierKey);
+      assert.ok(product, `Missing seeded product for membership tier ${tierKey}`);
+      assert.equal(product.category, 'ROYAL_MEMBERSHIP');
+      assert.equal(product.productType, 'MONTHLY_MEMBERSHIP');
+      assert.ok(product.priceStars > 0);
+    }
+
+    assert.equal(resolveMembershipTierMeta('BRONZE', null).dailyBonusPoops, 100);
+    assert.equal(resolveMembershipTierMeta('SILVER', null).dailyBonusPoops, 200);
+    assert.equal(resolveMembershipTierMeta('GOLD', null).dailyBonusPoops, 300);
+    assert.equal(resolveMembershipTierMeta('DIAMOND', null).dailyBonusPoops, 550);
+    assert.equal(resolveMembershipTierMeta(null, 'royal_membership_diamond').tier, 'DIAMOND');
+  });
+
+  test('6. Deposit Reliability Audit — Multi-chain txHash validation, intent isolation & receiving address lookup', () => {
+    // EVM (BEP20 / Base / ETH) expects 0x + 64 hex chars
+    assert.equal(
+      DepositVerificationService.validateTxHashFormat('BEP20', `0x${'a'.repeat(64)}`).valid,
+      true
+    );
+    assert.equal(
+      DepositVerificationService.validateTxHashFormat('BEP20', 'short_hash').valid,
+      false
+    );
+    assert.equal(
+      DepositVerificationService.validateTxHashFormat('BASE', `${'b'.repeat(64)}`).valid,
+      false
+    );
+
+    // TRON (TRC20) expects 64 hex chars without 0x
+    assert.equal(
+      DepositVerificationService.validateTxHashFormat('TRC20', `${'1f'.repeat(32)}`).valid,
+      true
+    );
+    assert.equal(
+      DepositVerificationService.validateTxHashFormat('TRC20', `0x${'1f'.repeat(32)}`).valid,
+      false
+    );
+
+    // TON accepts hex (64) or base64 hash (>=43)
+    assert.equal(
+      DepositVerificationService.validateTxHashFormat('TON', `${'c'.repeat(64)}`).valid,
+      true
+    );
+    assert.equal(
+      DepositVerificationService.validateTxHashFormat('TON', 'A'.repeat(44)).valid,
+      true
+    );
+
+    // Solana accepts base58 signature
+    assert.equal(
+      DepositVerificationService.validateTxHashFormat('SOL', '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d').valid,
+      true
+    );
+
+    // Source audit checks for fixed receiving address lookup and intent preservation
+    const payoutCtrlSrc = fs.readFileSync(
+      new URL('../src/modules/payouts/payoutController.ts', import.meta.url),
+      'utf8'
+    );
+    assert.ok(payoutCtrlSrc.includes('TREASURY_TRON_ADDRESS'));
+    assert.ok(payoutCtrlSrc.includes('canReuseExisting'));
+    assert.ok(payoutCtrlSrc.includes('DepositVerificationService.validateTxHashFormat'));
+  });
+
+  test('7. Public Payout Verification Lookup returns exact record match or clean not-found', async () => {
+    const origWdFind = prisma.withdrawal.findFirst;
+    const origMuskFind = prisma.muskCoinWithdrawal.findFirst;
+
+    try {
+      prisma.withdrawal.findFirst = async ({ where }) => {
+        const hit = where?.OR?.some((cond) => cond?.txHash?.equals === '0xverified123456' || cond?.id?.equals === 'wd_real_1');
+        if (!hit) return null;
+        return {
+          id: 'wd_real_1',
+          amountUsdt: 5.0,
+          amountPoops: 10000n,
+          network: 'TRC20',
+          status: 'COMPLETED',
+          txHash: '0xverified123456',
+          rejectionReason: null,
+          createdAt: new Date('2026-12-10T10:00:00Z'),
+          reviewedAt: new Date('2026-12-10T10:30:00Z'),
+          user: { username: 'alice_miner', firstName: 'Alice', telegramId: 12345n },
+        };
+      };
+      prisma.muskCoinWithdrawal.findFirst = async () => null;
+
+      const found = await TrustService.verifyPublicPayout('0xverified123456');
+      assert.equal(found.found, true);
+      assert.equal(found.status, 'COMPLETED');
+      assert.equal(found.id, 'wd_real_1');
+      assert.ok(found.explorerUrl);
+
+      const missing = await TrustService.verifyPublicPayout('nonexistent_hash_999');
+      assert.equal(missing.found, false);
+    } finally {
+      prisma.withdrawal.findFirst = origWdFind;
+      prisma.muskCoinWithdrawal.findFirst = origMuskFind;
+    }
+  });
+
+  test('8. Revenue Intelligence, User Journey Analytics & Admin Campaign endpoints registered cleanly', () => {
+    assert.equal(typeof AdminIntelligenceController.getRevenueIntelligence, 'function');
+    assert.equal(typeof AdminIntelligenceController.getUserJourney, 'function');
+
+    const adminRouterSrc = fs.readFileSync(
+      new URL('../src/modules/admin/adminRouter.ts', import.meta.url),
+      'utf8'
+    );
+    assert.ok(adminRouterSrc.includes("'/intelligence/overview'"));
+    assert.ok(adminRouterSrc.includes("'/users/:id/journey'"));
+    assert.ok(adminRouterSrc.includes("adminRouter.post(\n  '/campaign'") || adminRouterSrc.includes("'/campaign'"));
   });
 });

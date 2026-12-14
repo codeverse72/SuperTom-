@@ -14,9 +14,11 @@ import {
   AuditLogItem,
   MaintenanceConfig,
   AdminWorkshopOverview,
+  AdminRevenueIntelligenceDto,
+  UserJourneyDto,
 } from '../types/admin';
 
-const RAW_URL = import.meta.env.VITE_API_BASE_URL || 'https://supertom-backend.onrender.com/api/v1';
+const RAW_URL = import.meta.env.VITE_API_BASE_URL || 'https://supertom-2-0.onrender.com/api/v1';
 const BASE_URL = RAW_URL.replace(/\/+$/, '');
 
 class AdminApiClient {
@@ -171,13 +173,23 @@ class AdminApiClient {
   }
 
   // === Users ===
-  public async getUsers(params: { page?: number; limit?: number; search?: string; status?: string; hasWallet?: string }) {
+  public async getUsers(params: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    status?: string;
+    hasWallet?: string;
+    depositStatus?: string;
+    buyerStatus?: string;
+  }) {
     const q = new URLSearchParams();
     if (params.page) q.set('page', params.page.toString());
     if (params.limit) q.set('limit', params.limit.toString());
     if (params.search) q.set('search', params.search);
     if (params.status) q.set('status', params.status);
     if (params.hasWallet) q.set('hasWallet', params.hasWallet);
+    if (params.depositStatus) q.set('depositStatus', params.depositStatus);
+    if (params.buyerStatus) q.set('buyerStatus', params.buyerStatus);
     return this.request<{
       total: number;
       page: number;
@@ -189,6 +201,10 @@ class AdminApiClient {
 
   public async getUserDetail(userId: string) {
     return this.request<UserDetail>(`/users/${userId}`);
+  }
+
+  public async getUserJourney(userId: string) {
+    return this.request<UserJourneyDto>(`/users/${userId}/journey`);
   }
 
   public async updateUserStatus(userId: string, status: 'ACTIVE' | 'SUSPENDED' | 'BANNED', reason?: string) {
@@ -1108,6 +1124,7 @@ class AdminApiClient {
     miningBoostPerHour?: number;
     cosmeticKey?: string | null;
     membershipDurationDays?: number | null;
+    membershipTier?: string | null;
     purchaseLimitPerUser?: number;
     stockLimit?: number;
     minLevelRequired?: number;
@@ -1155,6 +1172,18 @@ class AdminApiClient {
         body: JSON.stringify({ isActive }),
       }
     );
+  }
+
+  // === Revenue Intelligence & Campaign Creation ===
+  public async getRevenueIntelligence() {
+    return this.request<AdminRevenueIntelligenceDto>('/intelligence/overview');
+  }
+
+  public async createCampaign(payload: Record<string, unknown>) {
+    return this.request<{ message: string; campaign: any }>('/campaign', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
   }
 }
 

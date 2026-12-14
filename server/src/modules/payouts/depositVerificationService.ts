@@ -509,6 +509,39 @@ Your balance will be credited automatically once confirmed!`;
     return `https://bscscan.com/tx/${cleanTx}`;
   }
 
+  public static validateTxHashFormat(network: string, txHash: string): { valid: boolean; reason?: string } {
+    const clean = (txHash || '').trim();
+    if (clean.length < 16 || /\s/.test(clean)) {
+      return { valid: false, reason: 'Transaction hash must be a single continuous string of at least 16 characters.' };
+    }
+    const net = (network || '').toUpperCase();
+    if (net.includes('BEP20') || net.includes('BSC') || net.includes('BNB') || net.includes('BASE') || net.includes('ETH') || net.includes('EVM')) {
+      if (!/^0x[a-fA-F0-9]{64}$/.test(clean)) {
+        return { valid: false, reason: `Invalid ${network} transaction hash. Expected 66-character 0x... hex hash.` };
+      }
+      return { valid: true };
+    }
+    if (net.includes('TRON') || net.includes('TRC20') || net.includes('TRX')) {
+      if (!/^[a-fA-F0-9]{64}$/.test(clean)) {
+        return { valid: false, reason: 'Invalid TRON TRC20 transaction hash. Expected 64-character hex TXID.' };
+      }
+      return { valid: true };
+    }
+    if (net.includes('TON')) {
+      if (!/^([a-fA-F0-9]{64}|[A-Za-z0-9+/_-]{43,88}={0,2})$/.test(clean)) {
+        return { valid: false, reason: 'Invalid TON transaction hash. Copy the hex or base64 hash from Tonviewer / Tonkeeper.' };
+      }
+      return { valid: true };
+    }
+    if (net.includes('SOL')) {
+      if (!/^[1-9A-HJ-NP-Za-km-z]{32,96}$/.test(clean)) {
+        return { valid: false, reason: 'Invalid Solana transaction signature.' };
+      }
+      return { valid: true };
+    }
+    return { valid: true };
+  }
+
   /**
    * Required confirmation threshold per network to guarantee finality.
    */

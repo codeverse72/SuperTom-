@@ -123,21 +123,28 @@ export const Home: React.FC<HomeProps> = ({
           </div>
         </button>
 
-        <button
-          type="button"
-          onClick={() => onNavigateToTrustCenter?.()}
+        <a
+          href="https://t.me/+W9ypwO2_Pm0xZTJl"
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(e) => {
+            if (window.Telegram?.WebApp?.openTelegramLink) {
+              e.preventDefault();
+              window.Telegram.WebApp.openTelegramLink('https://t.me/+W9ypwO2_Pm0xZTJl');
+            }
+          }}
           className="rounded-2xl bg-gradient-to-br from-[#0F2721] via-[#111827] to-[#170D2E] border border-emerald-400/40 p-2.5 text-left shadow-md hover:border-emerald-400/75 active:scale-[0.98] transition-all cursor-pointer flex items-center gap-2.5"
         >
           <div className="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center justify-center shrink-0">
             <ShieldCheck className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <div className="text-[11px] font-black text-white truncate">Trust Center</div>
+            <div className="text-[11px] font-black text-white truncate">Payout Channel</div>
             <div className="text-[9px] text-emerald-300 font-semibold truncate">
-              Live Proofs &amp; Help
+              Official Updates &amp; News
             </div>
           </div>
-        </button>
+        </a>
       </div>
 
       {/* 5. TomCoin Production Rate (+10/hr) & Next Level */}

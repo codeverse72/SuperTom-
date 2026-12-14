@@ -102,7 +102,11 @@ async function bootstrap() {
   // Render Anti-Sleep Keepalive: Pings public health endpoint every 10 minutes to prevent free-tier spin-down
   const keepAliveInterval = setInterval(async () => {
     try {
-      const publicBackendUrl = process.env.BACKEND_PUBLIC_URL || 'https://supertom-backend.onrender.com';
+      const publicBackendUrl = (
+        process.env.BACKEND_PUBLIC_URL ||
+        process.env.RENDER_EXTERNAL_URL ||
+        'https://supertom-2-0.onrender.com'
+      ).replace(/\/+$/, '');
       await fetch(`${publicBackendUrl}/health`, {
         headers: { 'User-Agent': 'SuperTom-AntiSleep/1.0' },
       });

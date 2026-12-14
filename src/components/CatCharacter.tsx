@@ -17,7 +17,7 @@ interface CatCharacterProps {
 
 const CAT_SPEECHES = [
   { text: 'Feed me biscuits to mine faster! 😻', isDeposit: false },
-  { text: '⚡ Activate wallet to unlock withdrawals & +30% perks! 💰', isDeposit: true },
+  { text: '🛡️ $1.00 wallet verification is 100% credited back + 3 free withdrawals!', isDeposit: true },
   { text: 'Purr... your biscuits boost my hourly rate! 🚀', isDeposit: false },
 ];
 

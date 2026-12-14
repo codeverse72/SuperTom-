@@ -16,6 +16,7 @@ import { CampaignPage } from './pages/CampaignPage';
 import { BroadcastPage } from './pages/BroadcastPage';
 import { CratesPage } from './pages/CratesPage';
 import { WorkshopPage } from './pages/WorkshopPage';
+import { RevenueIntelligencePage } from './pages/RevenueIntelligencePage';
 import { TransactionsPage } from './pages/TransactionsPage';
 import { ReferralsPage } from './pages/ReferralsPage';
 import { AuditLogsPage } from './pages/AuditLogsPage';
@@ -95,6 +96,10 @@ export const App: React.FC = () => {
       title: 'Royal Workshop, Ledger & Trust Analytics',
       subtitle: 'Manage Telegram Stars products, memberships, refunds, A/B experiments, separated accounting, and Trust Center support.',
     },
+    intelligence: {
+      title: 'SuperTom 2.0 — Revenue Intelligence',
+      subtitle: 'DAU/WAU/MAU cohorts, first-time vs repeat buyers, conversion/abandonment funnels, and liabilities.',
+    },
     transactions: {
       title: 'Double-Entry Audit Ledger',
       subtitle: 'Immutable record of every balance debit, credit, and administrative adjustment.',
@@ -135,6 +140,7 @@ export const App: React.FC = () => {
           {activeTab === 'broadcast' && <BroadcastPage />}
           {activeTab === 'crates' && <CratesPage />}
           {activeTab === 'workshop' && <WorkshopPage />}
+          {activeTab === 'intelligence' && <RevenueIntelligencePage />}
           {activeTab === 'transactions' && <TransactionsPage />}
           {activeTab === 'referrals' && <ReferralsPage />}
           {activeTab === 'audit' && <AuditLogsPage />}

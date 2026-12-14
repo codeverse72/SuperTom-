@@ -23,13 +23,16 @@ export const VipDepositBanner: React.FC<VipDepositBannerProps> = ({ onNavigateTo
                 </span>
               </div>
               <h3 className="text-xs sm:text-sm font-black text-white font-display leading-tight mt-0.5">
-                Unlock Instant Crypto Withdrawals!
+                Verify Wallet ($1.00 Back + 3 Free Withdrawals)
               </h3>
+              <p className="text-[10px] text-emerald-300 mt-0.5">
+                $1.00 verification deposit is 100% credited right back to your withdrawable balance immediately after confirmation.
+              </p>
             </div>
           </div>
 
           <div className="text-right shrink-0">
-            <span className="text-[11px] font-black text-amber-400 font-mono">FROM $1.00</span>
+            <span className="text-[11px] font-black text-amber-400 font-mono">100% BACK</span>
             <span className="block text-[8px] text-slate-400 font-mono">USDT / TON / BSC</span>
           </div>
         </div>
@@ -37,8 +40,8 @@ export const VipDepositBanner: React.FC<VipDepositBannerProps> = ({ onNavigateTo
         {/* 3 Key Selling Points */}
         <div className="grid grid-cols-3 gap-1.5 text-[9px] sm:text-[10px]">
           <div className="p-1.5 rounded-lg bg-purple-950/60 border border-purple-500/20 text-center">
-            <span className="block font-black text-emerald-400">⚡ $1.00</span>
-            <span className="text-slate-300">3 Payouts</span>
+            <span className="block font-black text-emerald-400">🛡️ $1.00 Back</span>
+            <span className="text-slate-300">+3 Free Payouts</span>
           </div>
           <div className="p-1.5 rounded-lg bg-amber-950/50 border border-amber-400/30 text-center relative overflow-hidden">
             <span className="block font-black text-amber-300">👑 $3.00 VIP</span>
